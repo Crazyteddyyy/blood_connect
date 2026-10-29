@@ -93,4 +93,20 @@ class AppTextStyles {
     color: AppColors.textSecondary,
     height: 1.4,
   );
+
+  static const TextStyle labelSmall = TextStyle(
+    fontFamily: _font,
+    fontSize: 10,
+    fontWeight: FontWeight.w500,
+    color: AppColors.textMuted,
+    height: 1.4,
+  );
+
+  static const TextStyle headlineSmall = TextStyle(
+    fontFamily: _font,
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+    height: 1.4,
+  );
 }

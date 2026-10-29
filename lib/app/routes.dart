@@ -7,25 +7,55 @@ import '../features/auth/screens/forgot_password_screen.dart';
 import '../features/auth/screens/reset_link_sent_screen.dart';
 import '../features/home/screens/home_screen.dart';
 import '../features/emergency/screens/emergency_screen.dart';
+import '../features/emergency/screens/donate_confirmed_screen.dart';
+import '../features/emergency/screens/route_screen.dart';
 import '../features/appointments/screens/appointments_screen.dart';
 import '../features/history/screens/history_screen.dart';
 import '../features/campaigns/screens/campaigns_screen.dart';
 import '../features/profile/screens/profile_screen.dart';
 
+/// Convenience aliases — use these in Navigator.pushNamed calls
+/// so you never repeat the raw string.
 class AppRoutes {
   AppRoutes._();
 
+  // ── Auth ──
+  static const String splash = AppConstants.routeSplash;
+  static const String login = AppConstants.routeLogin;
+  static const String register = AppConstants.routeRegister;
+  static const String forgotPassword = AppConstants.routeForgotPassword;
+  static const String resetLinkSent = AppConstants.routeResetLinkSent;
+
+  // ── Donor ──
+  static const String home = AppConstants.routeHome;
+  static const String emergency = AppConstants.routeEmergency;
+  static const String donateConfirmed = AppConstants.routeDonateConfirmed;
+  static const String route = AppConstants.routeRouteToHospital;
+  static const String nearbyMap = AppConstants.routeNearbyMap;
+  static const String appointments = AppConstants.routeAppointments;
+  static const String bookAppointment = AppConstants.routeBookAppointment;
+  static const String appointmentDetail = AppConstants.routeAppointmentDetail;
+  static const String reschedule = AppConstants.routeReschedule;
+  static const String cancelAppointment = AppConstants.routeCancelAppointment;
+  static const String history = AppConstants.routeHistory;
+  static const String pastAppointmentDetail = AppConstants.routePastAppointmentDetail;
+  static const String campaigns = AppConstants.routeCampaigns;
+  static const String campaignDetail = AppConstants.routeCampaignDetail;
+  static const String profile = AppConstants.routeProfile;
+
   static Map<String, WidgetBuilder> get routes => {
-        AppConstants.routeSplash: (_) => const SplashScreen(),
-        AppConstants.routeLogin: (_) => const LoginScreen(),
-        AppConstants.routeRegister: (_) => const RegisterScreen(),
-        AppConstants.routeForgotPassword: (_) => const ForgotPasswordScreen(),
-        AppConstants.routeResetLinkSent: (_) => const ResetLinkSentScreen(),
-        AppConstants.routeHome: (_) => const HomeScreen(),
-        AppConstants.routeEmergency: (_) => const EmergencyScreen(),
-        AppConstants.routeAppointments: (_) => const AppointmentsScreen(),
-        AppConstants.routeHistory: (_) => const HistoryScreen(),
-        AppConstants.routeCampaigns: (_) => const CampaignsScreen(),
-        AppConstants.routeProfile: (_) => const ProfileScreen(),
+        splash: (_) => const SplashScreen(),
+        login: (_) => const LoginScreen(),
+        register: (_) => const RegisterScreen(),
+        forgotPassword: (_) => const ForgotPasswordScreen(),
+        resetLinkSent: (_) => const ResetLinkSentScreen(),
+        home: (_) => const HomeScreen(),
+        emergency: (_) => const EmergencyScreen(),
+        donateConfirmed: (_) => const DonateConfirmedScreen(),
+        route: (_) => const RouteScreen(),
+        appointments: (_) => const AppointmentsScreen(),
+        history: (_) => const HistoryScreen(),
+        campaigns: (_) => const CampaignsScreen(),
+        profile: (_) => const ProfileScreen(),
       };
 }

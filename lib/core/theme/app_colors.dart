@@ -29,6 +29,15 @@ class AppColors {
   static const Color info = Color(0xFF1565C0);
   static const Color infoLight = Color(0xFFE3F2FD);
 
+  // Status borders
+  static const Color successBorder = Color(0xFFC8E6C9);
+  static const Color errorBorder = Color(0xFFFFCDD2);
+  static const Color infoBorder = Color(0xFFBBDEFB);
+  static const Color warningBorder = Color(0xFFFFE0B2);
+
+  // Aliases
+  static const Color textMuted = textHint;
+
   // Disabled / divider
   static const Color disabled = Color(0xFFBDBDBD);
   static const Color divider = Color(0xFFE0E0E0);
