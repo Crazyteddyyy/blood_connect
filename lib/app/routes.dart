@@ -17,6 +17,7 @@ import '../features/appointments/screens/cancel_appointment_screen.dart';
 import '../features/appointments/screens/past_appointment_detail_screen.dart';
 import '../features/history/screens/history_screen.dart';
 import '../features/campaigns/screens/campaigns_screen.dart';
+import '../features/campaigns/screens/campaign_detail_screen.dart';
 import '../features/profile/screens/profile_screen.dart';
 
 /// Convenience aliases — use these instead of raw strings in Navigator calls.
@@ -65,6 +66,7 @@ class AppRoutes {
         pastAppointmentDetail: (_) => const PastAppointmentDetailScreen(),
         history: (_) => const HistoryScreen(),
         campaigns: (_) => const CampaignsScreen(),
+        campaignDetail: (_) => const CampaignDetailScreen(),
         profile: (_) => const ProfileScreen(),
       };
 }

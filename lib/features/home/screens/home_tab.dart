@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../auth/auth_provider.dart';
+import '../widgets/featured_campaigns.dart';
 
 class HomeTab extends StatelessWidget {
   const HomeTab({super.key});
@@ -41,7 +43,8 @@ class HomeTab extends StatelessWidget {
 
           // Emergency card
           _EmergencyBanner(
-            onTap: () => Navigator.pushNamed(context, AppConstants.routeEmergency),
+            onTap: () =>
+                Navigator.pushNamed(context, AppConstants.routeEmergency),
           ),
           const SizedBox(height: 24),
 
@@ -56,55 +59,64 @@ class HomeTab extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _QuickActionCard(
-                  icon: Icons.calendar_today_outlined,
-                  label: 'Book\nAppointment',
-                  color: AppColors.infoLight,
-                  iconColor: AppColors.info,
-                  onTap: () => Navigator.pushNamed(
-                    context,
-                    AppConstants.routeBookAppointment,
+          // IntrinsicHeight + stretch: all tiles match the tallest one,
+          // so a one-line label ("Campaigns") isn't shorter than two-line ones.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _QuickActionCard(
+                    icon: Icons.calendar_today_outlined,
+                    label: 'Book\nAppointment',
+                    color: AppColors.infoLight,
+                    iconColor: AppColors.info,
+                    onTap: () => Navigator.pushNamed(
+                      context,
+                      AppConstants.routeBookAppointment,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _QuickActionCard(
-                  icon: Icons.history,
-                  label: 'Donation\nHistory',
-                  color: AppColors.successLight,
-                  iconColor: AppColors.success,
-                  onTap: () => Navigator.pushNamed(
-                    context,
-                    AppConstants.routeHistory,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _QuickActionCard(
+                    icon: Icons.history,
+                    label: 'Donation\nHistory',
+                    color: AppColors.successLight,
+                    iconColor: AppColors.success,
+                    onTap: () =>
+                        Navigator.pushNamed(context, AppConstants.routeHistory),
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _QuickActionCard(
-                  icon: Icons.campaign_outlined,
-                  label: 'Campaigns',
-                  color: AppColors.warningLight,
-                  iconColor: AppColors.warning,
-                  onTap: () => Navigator.pushNamed(
-                    context,
-                    AppConstants.routeCampaigns,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _QuickActionCard(
+                    icon: Icons.campaign_outlined,
+                    label: 'Campaigns',
+                    color: AppColors.warningLight,
+                    iconColor: AppColors.warning,
+                    onTap: () => Navigator.pushNamed(
+                      context,
+                      AppConstants.routeCampaigns,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
+          const SizedBox(height: 24),
+
+          // Featured campaigns (blood-type matches first)
+          FeaturedCampaigns(bloodGroup: user?.bloodGroup),
           const SizedBox(height: 24),
 
           // Donation stats
           _StatsCard(
             donations: 0,
             livesSaved: 0,
-            nextEligible: user?.isEligible == true ? 'Eligible now' : 'Check eligibility',
+            nextEligible: user?.isEligible == true
+                ? 'Eligible now'
+                : 'Check eligibility',
           ),
           const SizedBox(height: 24),
 
@@ -253,6 +265,7 @@ class _QuickActionCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(icon, color: iconColor, size: 28),
             const SizedBox(height: 8),
@@ -307,11 +320,11 @@ class _StatsCard extends StatelessWidget {
   }
 
   Widget _divider() => Container(
-        width: 1,
-        height: 40,
-        color: AppColors.divider,
-        margin: const EdgeInsets.symmetric(horizontal: 16),
-      );
+    width: 1,
+    height: 40,
+    color: AppColors.divider,
+    margin: const EdgeInsets.symmetric(horizontal: 16),
+  );
 }
 
 class _Stat extends StatelessWidget {
@@ -319,11 +332,7 @@ class _Stat extends StatelessWidget {
   final String label;
   final bool small;
 
-  const _Stat({
-    required this.value,
-    required this.label,
-    this.small = false,
-  });
+  const _Stat({required this.value, required this.label, this.small = false});
 
   @override
   Widget build(BuildContext context) {
