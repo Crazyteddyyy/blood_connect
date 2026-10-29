@@ -93,8 +93,16 @@ class PastAppointmentDetailScreen extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             TextButton(
-              onPressed: () =>
-                  Navigator.pushNamed(context, AppRoutes.history),
+              // If History is already below us, go back to it instead of
+              // pushing a second copy (History → Detail → History → ...).
+              onPressed: () {
+                var found = false;
+                Navigator.popUntil(context, (r) {
+                  if (r.settings.name == AppRoutes.history) found = true;
+                  return found || r.isFirst;
+                });
+                if (!found) Navigator.pushNamed(context, AppRoutes.history);
+              },
               child: Text('View in History',
                   style: AppTextStyles.labelLarge
                       .copyWith(color: AppColors.textSecondary)),
