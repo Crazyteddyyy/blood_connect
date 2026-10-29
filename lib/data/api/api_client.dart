@@ -63,6 +63,7 @@ class ApiClient {
 
   // ─── Internal helpers (ready for backend wiring) ───────────────────────────
 
+  // ignore: unused_element
   Future<Map<String, dynamic>> _get(String path) async {
     final token = await getToken();
     final response = await _client.get(
@@ -72,6 +73,7 @@ class ApiClient {
     return _handleResponse(response);
   }
 
+  // ignore: unused_element
   Future<Map<String, dynamic>> _post(
     String path,
     Map<String, dynamic> body,
