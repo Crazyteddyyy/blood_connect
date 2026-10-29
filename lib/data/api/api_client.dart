@@ -61,6 +61,14 @@ class ApiClient {
     return token != null && token.isNotEmpty;
   }
 
+  Future<void> saveUserData(String json) async {
+    await _storage.write(key: AppConstants.userKey, value: json);
+  }
+
+  Future<String?> getUserData() async {
+    return _storage.read(key: AppConstants.userKey);
+  }
+
   // ─── Internal helpers (ready for backend wiring) ───────────────────────────
 
   // ignore: unused_element

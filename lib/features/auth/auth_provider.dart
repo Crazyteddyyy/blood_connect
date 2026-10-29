@@ -1,0 +1,152 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import '../../data/api/api_client.dart';
+import 'user_model.dart';
+
+enum AuthStatus { unknown, authenticated, unauthenticated }
+
+class AuthProvider extends ChangeNotifier {
+  AuthStatus _status = AuthStatus.unknown;
+  UserModel? _user;
+  String? _errorMessage;
+  bool _isLoading = false;
+
+  AuthStatus get status => _status;
+  UserModel? get user => _user;
+  String? get errorMessage => _errorMessage;
+  bool get isLoading => _isLoading;
+  bool get isLoggedIn => _status == AuthStatus.authenticated;
+
+  /// Called at app start — checks for a stored token.
+  Future<void> checkAuth() async {
+    final hasToken = await ApiClient.instance.hasToken();
+    if (hasToken) {
+      final userJson = await ApiClient.instance.getUserData();
+      if (userJson != null) {
+        try {
+          _user = UserModel.fromJson(
+            jsonDecode(userJson) as Map<String, dynamic>,
+          );
+          _status = AuthStatus.authenticated;
+        } catch (_) {
+          _status = AuthStatus.unauthenticated;
+        }
+      } else {
+        _status = AuthStatus.unauthenticated;
+      }
+    } else {
+      _status = AuthStatus.unauthenticated;
+    }
+    notifyListeners();
+  }
+
+  Future<bool> login({
+    required String email,
+    required String password,
+  }) async {
+    _setLoading(true);
+    _clearError();
+    try {
+      final response = await ApiClient.instance.login(
+        email: email,
+        password: password,
+      );
+      final token = response['token'] as String;
+      final userJson = response['user'] as Map<String, dynamic>;
+      _user = UserModel.fromJson(userJson);
+      await ApiClient.instance.saveToken(token);
+      await ApiClient.instance.saveUserData(jsonEncode(_user!.toJson()));
+      _status = AuthStatus.authenticated;
+      notifyListeners();
+      return true;
+    } on ApiException catch (e) {
+      _setError(e.message);
+      return false;
+    } catch (_) {
+      _setError('Login failed. Please try again.');
+      return false;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<bool> register({
+    required String name,
+    required String email,
+    required String password,
+    required String phone,
+    required String icNumber,
+    required String bloodGroup,
+    required String dateOfBirth,
+  }) async {
+    _setLoading(true);
+    _clearError();
+    try {
+      final response = await ApiClient.instance.register(
+        name: name,
+        email: email,
+        password: password,
+        phone: phone,
+        icNumber: icNumber,
+        bloodGroup: bloodGroup,
+        dateOfBirth: dateOfBirth,
+      );
+      final token = response['token'] as String;
+      final userJson = response['user'] as Map<String, dynamic>;
+      _user = UserModel.fromJson(userJson);
+      await ApiClient.instance.saveToken(token);
+      await ApiClient.instance.saveUserData(jsonEncode(_user!.toJson()));
+      _status = AuthStatus.authenticated;
+      notifyListeners();
+      return true;
+    } on ApiException catch (e) {
+      _setError(e.message);
+      return false;
+    } catch (_) {
+      _setError('Registration failed. Please try again.');
+      return false;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<bool> forgotPassword({required String email}) async {
+    _setLoading(true);
+    _clearError();
+    try {
+      await ApiClient.instance.forgotPassword(email: email);
+      return true;
+    } on ApiException catch (e) {
+      _setError(e.message);
+      return false;
+    } catch (_) {
+      _setError('Could not send reset email. Please try again.');
+      return false;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<void> logout() async {
+    await ApiClient.instance.logout();
+    _user = null;
+    _status = AuthStatus.unauthenticated;
+    notifyListeners();
+  }
+
+  // ─── Helpers ───────────────────────────────────────────────────────────────
+
+  void _setLoading(bool value) {
+    _isLoading = value;
+    notifyListeners();
+  }
+
+  void _setError(String message) {
+    _errorMessage = message;
+    notifyListeners();
+  }
+
+  void _clearError() {
+    _errorMessage = null;
+  }
+}

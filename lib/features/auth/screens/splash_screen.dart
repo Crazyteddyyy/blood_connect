@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
-import '../../../data/api/api_client.dart';
+import '../auth_provider.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -14,17 +15,18 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _navigate();
+    _init();
   }
 
-  Future<void> _navigate() async {
+  Future<void> _init() async {
     await Future.delayed(const Duration(seconds: 2));
     if (!mounted) return;
-    final hasToken = await ApiClient.instance.hasToken();
+    final auth = context.read<AuthProvider>();
+    await auth.checkAuth();
     if (!mounted) return;
     Navigator.pushReplacementNamed(
       context,
-      hasToken ? AppConstants.routeHome : AppConstants.routeLogin,
+      auth.isLoggedIn ? AppConstants.routeHome : AppConstants.routeLogin,
     );
   }
 
