@@ -1,0 +1,111 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+import '../../core/constants/app_constants.dart';
+
+/// HTTP client for the Blood Connect Java REST API.
+/// All methods are stubbed — replace the `throw UnimplementedError` bodies
+/// with real `_get` / `_post` calls when the backend is ready.
+class ApiClient {
+  ApiClient._();
+  static final ApiClient instance = ApiClient._();
+
+  final _storage = const FlutterSecureStorage();
+  final _client = http.Client();
+
+  // ─── Auth ──────────────────────────────────────────────────────────────────
+
+  Future<Map<String, dynamic>> login({
+    required String email,
+    required String password,
+  }) async {
+    // TODO: replace with real call
+    // return _post('/auth/login', {'email': email, 'password': password});
+    throw UnimplementedError('login not wired to backend yet');
+  }
+
+  Future<Map<String, dynamic>> register({
+    required String name,
+    required String email,
+    required String password,
+    required String phone,
+    required String icNumber,
+    required String bloodGroup,
+    required String dateOfBirth,
+  }) async {
+    throw UnimplementedError('register not wired to backend yet');
+  }
+
+  Future<void> forgotPassword({required String email}) async {
+    throw UnimplementedError('forgotPassword not wired to backend yet');
+  }
+
+  Future<void> logout() async {
+    await _storage.delete(key: AppConstants.tokenKey);
+    await _storage.delete(key: AppConstants.userKey);
+  }
+
+  // ─── Token helpers ─────────────────────────────────────────────────────────
+
+  Future<void> saveToken(String token) async {
+    await _storage.write(key: AppConstants.tokenKey, value: token);
+  }
+
+  Future<String?> getToken() async {
+    return _storage.read(key: AppConstants.tokenKey);
+  }
+
+  Future<bool> hasToken() async {
+    final token = await _storage.read(key: AppConstants.tokenKey);
+    return token != null && token.isNotEmpty;
+  }
+
+  // ─── Internal helpers (ready for backend wiring) ───────────────────────────
+
+  Future<Map<String, dynamic>> _get(String path) async {
+    final token = await getToken();
+    final response = await _client.get(
+      Uri.parse('${AppConstants.baseUrl}$path'),
+      headers: _headers(token),
+    );
+    return _handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> _post(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    final token = await getToken();
+    final response = await _client.post(
+      Uri.parse('${AppConstants.baseUrl}$path'),
+      headers: _headers(token),
+      body: jsonEncode(body),
+    );
+    return _handleResponse(response);
+  }
+
+  Map<String, String> _headers(String? token) => {
+        'Content-Type': 'application/json',
+        if (token != null) 'Authorization': 'Bearer $token',
+      };
+
+  Map<String, dynamic> _handleResponse(http.Response response) {
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return body;
+    }
+    final message = body['message'] as String? ?? 'Something went wrong';
+    debugPrint('API error ${response.statusCode}: $message');
+    throw ApiException(message, response.statusCode);
+  }
+}
+
+class ApiException implements Exception {
+  final String message;
+  final int statusCode;
+  const ApiException(this.message, this.statusCode);
+
+  @override
+  String toString() => 'ApiException($statusCode): $message';
+}
