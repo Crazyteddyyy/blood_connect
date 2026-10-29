@@ -127,6 +127,23 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Dev-only: loads a hardcoded donor so the UI can be tested without a backend.
+  Future<void> loginWithMockUser() async {
+    _user = const UserModel(
+      id: 'dev-001',
+      name: 'Jayson Wong',
+      email: 'jayson@example.com',
+      phone: '011-12345678',
+      icNumber: '001231101234',
+      bloodGroup: 'O+',
+      dateOfBirth: '2000-12-31',
+      role: 'donor',
+      isEligible: true,
+    );
+    _status = AuthStatus.authenticated;
+    notifyListeners();
+  }
+
   Future<void> logout() async {
     await ApiClient.instance.logout();
     _user = null;

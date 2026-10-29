@@ -18,9 +18,20 @@ class BloodConnectApp extends StatelessWidget {
         title: 'Blood Connect',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
+        scrollBehavior: const _NoStretchScrollBehavior(),
         initialRoute: AppConstants.routeSplash,
         routes: AppRoutes.routes,
       ),
     );
   }
+}
+
+
+/// Disables the rubber-band overscroll stretch on iOS and all platforms.
+class _NoStretchScrollBehavior extends ScrollBehavior {
+  const _NoStretchScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const ClampingScrollPhysics();
 }

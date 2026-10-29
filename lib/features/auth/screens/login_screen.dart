@@ -186,6 +186,33 @@ class _LoginScreenState extends State<LoginScreen> {
                   ],
                 ),
                 const SizedBox(height: 32),
+
+                // ── Dev bypass (remove before production) ──────────────────
+                const Divider(),
+                const SizedBox(height: 8),
+                Center(
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      await context.read<AuthProvider>().loginWithMockUser();
+                      if (context.mounted) {
+                        Navigator.pushReplacementNamed(
+                          context,
+                          AppConstants.routeHome,
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.developer_mode, size: 16),
+                    label: const Text(
+                      'Dev: Skip Login',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
               ],
             ),
           ),
