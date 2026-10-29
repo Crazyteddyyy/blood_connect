@@ -1,0 +1,251 @@
+import 'package:flutter/material.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_text_styles.dart';
+import '../../../app/routes.dart';
+import '../appointment_model.dart';
+
+class BookAppointmentScreen extends StatefulWidget {
+  const BookAppointmentScreen({super.key});
+
+  @override
+  State<BookAppointmentScreen> createState() => _BookAppointmentScreenState();
+}
+
+class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
+  static const _centres = [
+    'Pusat Darah Negara',
+    'Hospital Kuala Lumpur',
+    'Hospital Selayang',
+  ];
+
+  static const _times = [
+    '9:00 AM', '10:00 AM', '11:00 AM', '2:00 PM', '3:00 PM',
+  ];
+
+  String _centre = _centres.first;
+  DonationType _donationType = DonationType.wholeBlood;
+  DateTime _date = DateTime.now().add(const Duration(days: 7));
+  String _time = '10:00 AM';
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('Book Appointment'),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Eligibility notice
+            _NoticeCard(
+              icon: Icons.check_circle_outline_rounded,
+              color: AppColors.success,
+              bg: AppColors.successLight,
+              border: AppColors.successBorder,
+              title: 'You are eligible to donate',
+              body: 'Last donation 3 Sep 2026 · 56-day cooldown passed',
+            ),
+            const SizedBox(height: 16),
+
+            // Centre
+            _FormLabel('SELECT CENTRE'),
+            DropdownButtonFormField<String>(
+              value: _centre,
+              decoration: _inputDecoration(),
+              items: _centres
+                  .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                  .toList(),
+              onChanged: (v) => setState(() => _centre = v!),
+            ),
+            const SizedBox(height: 14),
+
+            // Donation type
+            _FormLabel('DONATION TYPE'),
+            DropdownButtonFormField<DonationType>(
+              value: _donationType,
+              decoration: _inputDecoration(),
+              items: DonationType.values
+                  .map((t) =>
+                      DropdownMenuItem(value: t, child: Text(t.label)))
+                  .toList(),
+              onChanged: (v) => setState(() => _donationType = v!),
+            ),
+            const SizedBox(height: 14),
+
+            // Date
+            _FormLabel('PREFERRED DATE'),
+            GestureDetector(
+              onTap: _pickDate,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border.all(color: AppColors.border),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${_date.day} ${_monthFull(_date.month)} ${_date.year}',
+                        style: AppTextStyles.bodyMedium,
+                      ),
+                    ),
+                    const Icon(Icons.calendar_today_outlined,
+                        color: AppColors.textSecondary, size: 18),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // Time
+            _FormLabel('PREFERRED TIME'),
+            DropdownButtonFormField<String>(
+              value: _time,
+              decoration: _inputDecoration(),
+              items: _times
+                  .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                  .toList(),
+              onChanged: (v) => setState(() => _time = v!),
+            ),
+            const SizedBox(height: 24),
+
+            ElevatedButton(
+              onPressed: () => Navigator.pushNamedAndRemoveUntil(
+                context,
+                AppRoutes.appointmentDetail,
+                (r) => r.settings.name == AppRoutes.appointments,
+                arguments: {
+                  'appt': AppointmentModel(
+                    id: 'appt-new',
+                    centreName: _centre,
+                    centreAddress: '',
+                    dateTime: _date,
+                    donationType: _donationType,
+                    status: AppointmentStatus.confirmed,
+                    bloodGroup: 'O−',
+                  ),
+                  'from': 'appointments',
+                },
+              ),
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                textStyle: AppTextStyles.labelLarge,
+              ),
+              child: const Text('Confirm Booking'),
+            ),
+            const SizedBox(height: 10),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('Cancel',
+                  style: AppTextStyles.labelLarge
+                      .copyWith(color: AppColors.textSecondary)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime.now().add(const Duration(days: 1)),
+      lastDate: DateTime.now().add(const Duration(days: 90)),
+    );
+    if (picked != null) setState(() => _date = picked);
+  }
+
+  InputDecoration _inputDecoration() => InputDecoration(
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+        ),
+      );
+
+  static String _monthFull(int m) =>
+      ['', 'January', 'February', 'March', 'April', 'May', 'June',
+       'July', 'August', 'September', 'October', 'November', 'December'][m];
+}
+
+class _FormLabel extends StatelessWidget {
+  final String text;
+  const _FormLabel(this.text);
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(
+        text,
+        style: AppTextStyles.labelSmall.copyWith(
+          color: AppColors.textSecondary,
+          letterSpacing: 0.3,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+class _NoticeCard extends StatelessWidget {
+  final IconData icon;
+  final Color color, bg, border;
+  final String title, body;
+  const _NoticeCard({
+    required this.icon,
+    required this.color,
+    required this.bg,
+    required this.border,
+    required this.title,
+    required this.body,
+  });
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: bg,
+        border: Border.all(color: border),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color, size: 18),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: AppTextStyles.labelMedium
+                        .copyWith(color: color, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 2),
+                Text(body,
+                    style: AppTextStyles.bodySmall
+                        .copyWith(color: AppColors.textSecondary)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

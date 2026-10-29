@@ -10,12 +10,16 @@ import '../features/emergency/screens/emergency_screen.dart';
 import '../features/emergency/screens/donate_confirmed_screen.dart';
 import '../features/emergency/screens/route_screen.dart';
 import '../features/appointments/screens/appointments_screen.dart';
+import '../features/appointments/screens/book_appointment_screen.dart';
+import '../features/appointments/screens/appointment_detail_screen.dart';
+import '../features/appointments/screens/reschedule_screen.dart';
+import '../features/appointments/screens/cancel_appointment_screen.dart';
+import '../features/appointments/screens/past_appointment_detail_screen.dart';
 import '../features/history/screens/history_screen.dart';
 import '../features/campaigns/screens/campaigns_screen.dart';
 import '../features/profile/screens/profile_screen.dart';
 
-/// Convenience aliases — use these in Navigator.pushNamed calls
-/// so you never repeat the raw string.
+/// Convenience aliases — use these instead of raw strings in Navigator calls.
 class AppRoutes {
   AppRoutes._();
 
@@ -37,8 +41,8 @@ class AppRoutes {
   static const String appointmentDetail = AppConstants.routeAppointmentDetail;
   static const String reschedule = AppConstants.routeReschedule;
   static const String cancelAppointment = AppConstants.routeCancelAppointment;
-  static const String history = AppConstants.routeHistory;
   static const String pastAppointmentDetail = AppConstants.routePastAppointmentDetail;
+  static const String history = AppConstants.routeHistory;
   static const String campaigns = AppConstants.routeCampaigns;
   static const String campaignDetail = AppConstants.routeCampaignDetail;
   static const String profile = AppConstants.routeProfile;
@@ -54,6 +58,11 @@ class AppRoutes {
         donateConfirmed: (_) => const DonateConfirmedScreen(),
         route: (_) => const RouteScreen(),
         appointments: (_) => const AppointmentsScreen(),
+        bookAppointment: (_) => const BookAppointmentScreen(),
+        appointmentDetail: (_) => const AppointmentDetailScreen(),
+        reschedule: (_) => const RescheduleScreen(),
+        cancelAppointment: (_) => const CancelAppointmentScreen(),
+        pastAppointmentDetail: (_) => const PastAppointmentDetailScreen(),
         history: (_) => const HistoryScreen(),
         campaigns: (_) => const CampaignsScreen(),
         profile: (_) => const ProfileScreen(),
