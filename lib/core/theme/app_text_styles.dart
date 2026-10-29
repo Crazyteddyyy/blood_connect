@@ -4,10 +4,10 @@ import 'app_colors.dart';
 class AppTextStyles {
   AppTextStyles._();
 
-  static const String _fontFamily = 'Inter';
+  static const String _font = 'Inter';
 
   static const TextStyle displayLarge = TextStyle(
-    fontFamily: _fontFamily,
+    fontFamily: _font,
     fontSize: 32,
     fontWeight: FontWeight.w700,
     color: AppColors.textPrimary,
@@ -15,7 +15,7 @@ class AppTextStyles {
   );
 
   static const TextStyle displayMedium = TextStyle(
-    fontFamily: _fontFamily,
+    fontFamily: _font,
     fontSize: 24,
     fontWeight: FontWeight.w700,
     color: AppColors.textPrimary,
@@ -23,7 +23,7 @@ class AppTextStyles {
   );
 
   static const TextStyle headlineLarge = TextStyle(
-    fontFamily: _fontFamily,
+    fontFamily: _font,
     fontSize: 20,
     fontWeight: FontWeight.w600,
     color: AppColors.textPrimary,
@@ -31,7 +31,7 @@ class AppTextStyles {
   );
 
   static const TextStyle headlineMedium = TextStyle(
-    fontFamily: _fontFamily,
+    fontFamily: _font,
     fontSize: 18,
     fontWeight: FontWeight.w600,
     color: AppColors.textPrimary,
@@ -39,7 +39,7 @@ class AppTextStyles {
   );
 
   static const TextStyle titleLarge = TextStyle(
-    fontFamily: _fontFamily,
+    fontFamily: _font,
     fontSize: 16,
     fontWeight: FontWeight.w600,
     color: AppColors.textPrimary,
@@ -47,7 +47,7 @@ class AppTextStyles {
   );
 
   static const TextStyle titleMedium = TextStyle(
-    fontFamily: _fontFamily,
+    fontFamily: _font,
     fontSize: 14,
     fontWeight: FontWeight.w600,
     color: AppColors.textPrimary,
@@ -55,7 +55,7 @@ class AppTextStyles {
   );
 
   static const TextStyle bodyLarge = TextStyle(
-    fontFamily: _fontFamily,
+    fontFamily: _font,
     fontSize: 16,
     fontWeight: FontWeight.w400,
     color: AppColors.textPrimary,
@@ -63,7 +63,7 @@ class AppTextStyles {
   );
 
   static const TextStyle bodyMedium = TextStyle(
-    fontFamily: _fontFamily,
+    fontFamily: _font,
     fontSize: 14,
     fontWeight: FontWeight.w400,
     color: AppColors.textPrimary,
@@ -71,7 +71,7 @@ class AppTextStyles {
   );
 
   static const TextStyle bodySmall = TextStyle(
-    fontFamily: _fontFamily,
+    fontFamily: _font,
     fontSize: 12,
     fontWeight: FontWeight.w400,
     color: AppColors.textSecondary,
@@ -79,7 +79,7 @@ class AppTextStyles {
   );
 
   static const TextStyle labelLarge = TextStyle(
-    fontFamily: _fontFamily,
+    fontFamily: _font,
     fontSize: 14,
     fontWeight: FontWeight.w500,
     color: AppColors.textPrimary,
@@ -87,7 +87,7 @@ class AppTextStyles {
   );
 
   static const TextStyle labelMedium = TextStyle(
-    fontFamily: _fontFamily,
+    fontFamily: _font,
     fontSize: 12,
     fontWeight: FontWeight.w500,
     color: AppColors.textSecondary,

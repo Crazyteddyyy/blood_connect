@@ -4,7 +4,7 @@ class AppColors {
   AppColors._();
 
   // Primary
-  static const Color primary = Color(0xFFC62828); // deep red
+  static const Color primary = Color(0xFFC62828);
   static const Color primaryDark = Color(0xFF8E0000);
   static const Color primaryLight = Color(0xFFFF5F52);
 
