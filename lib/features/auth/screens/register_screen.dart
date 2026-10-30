@@ -185,9 +185,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 16),
 
                 // Blood group dropdown
-                // ignore: deprecated_member_use
                 DropdownButtonFormField<String>(
-                  value: _selectedBloodGroup,
+                  initialValue: _selectedBloodGroup,
                   decoration: InputDecoration(
                     labelText: 'Blood Group',
                     prefixIcon: const Icon(Icons.bloodtype_outlined, size: 20),
