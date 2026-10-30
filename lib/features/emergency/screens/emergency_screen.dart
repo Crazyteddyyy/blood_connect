@@ -134,10 +134,10 @@ class _IneligibleView extends StatelessWidget {
               icon: const Icon(Icons.block_rounded),
               label: const Text('Cannot Donate — Not Eligible'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary.withOpacity(0.4),
+                backgroundColor: AppColors.primary.withValues(alpha: 0.4),
                 foregroundColor: Colors.white,
-                disabledBackgroundColor: AppColors.primary.withOpacity(0.4),
-                disabledForegroundColor: Colors.white.withOpacity(0.7),
+                disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.4),
+                disabledForegroundColor: Colors.white.withValues(alpha: 0.7),
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 textStyle: AppTextStyles.labelLarge,
               ),
@@ -252,7 +252,7 @@ class _Chip extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: fg.withOpacity(0.3)),
+        border: Border.all(color: fg.withValues(alpha: 0.3)),
       ),
       child: Text(label,
           style: AppTextStyles.labelSmall.copyWith(color: fg, fontWeight: FontWeight.w700)),
@@ -297,7 +297,7 @@ class _MapMock extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.9),
+                color: Colors.white.withValues(alpha: 0.9),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text('2.4 km',

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../auth/auth_provider.dart';
+import '../../history/donation_record_model.dart';
 import '../widgets/featured_campaigns.dart';
 
 class HomeTab extends StatelessWidget {
@@ -110,10 +111,10 @@ class HomeTab extends StatelessWidget {
           FeaturedCampaigns(bloodGroup: user?.bloodGroup),
           const SizedBox(height: 24),
 
-          // Donation stats
+          // Donation stats (counted the same way as History and Profile)
           _StatsCard(
-            donations: 0,
-            livesSaved: 0,
+            donations: DonationRecord.mock.length,
+            livesSaved: DonationRecord.mock.length * 3,
             nextEligible: user?.isEligible == true
                 ? 'Eligible now'
                 : 'Check eligibility',

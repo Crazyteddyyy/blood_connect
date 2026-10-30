@@ -84,7 +84,7 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
 
             _FormLabel('NEW TIME'),
             DropdownButtonFormField<String>(
-              value: _time,
+              initialValue: _time,
               decoration: _inputDeco(),
               items: _times.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
               onChanged: (v) => setState(() => _time = v!),
@@ -93,7 +93,7 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
 
             _FormLabel('REASON (OPTIONAL)'),
             DropdownButtonFormField<String>(
-              value: _reason,
+              initialValue: _reason,
               decoration: _inputDeco(),
               items: _reasons.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
               onChanged: (v) => setState(() => _reason = v!),

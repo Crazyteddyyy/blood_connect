@@ -103,7 +103,7 @@ class _CancelAppointmentScreenState extends State<CancelAppointmentScreen> {
                       fontWeight: FontWeight.w600)),
             ),
             DropdownButtonFormField<String>(
-              value: _reason,
+              initialValue: _reason,
               decoration: InputDecoration(
                 filled: true,
                 fillColor: Colors.white,
@@ -139,7 +139,7 @@ class _CancelAppointmentScreenState extends State<CancelAppointmentScreen> {
                 side: const BorderSide(color: Color(0xFFC62828)),
                 foregroundColor: const Color(0xFFC62828),
                 disabledForegroundColor:
-                    const Color(0xFFC62828).withOpacity(0.4),
+                    const Color(0xFFC62828).withValues(alpha: 0.4),
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 textStyle: AppTextStyles.labelLarge,
               ),

@@ -75,11 +75,11 @@ class _RouteScreenState extends State<RouteScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.92),
+                      color: Colors.white.withValues(alpha: 0.92),
                       borderRadius: BorderRadius.circular(8),
                       boxShadow: [
                         BoxShadow(
-                            color: Colors.black.withOpacity(0.08), blurRadius: 4)
+                            color: Colors.black.withValues(alpha: 0.08), blurRadius: 4)
                       ],
                     ),
                     child: Text(
@@ -259,7 +259,7 @@ class _RoutePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFFD32F2F).withOpacity(0.7)
+      ..color = const Color(0xFFD32F2F).withValues(alpha: 0.7)
       ..strokeWidth = 4
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;

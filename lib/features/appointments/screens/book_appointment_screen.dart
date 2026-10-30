@@ -53,7 +53,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
             // Centre
             _FormLabel('SELECT CENTRE'),
             DropdownButtonFormField<String>(
-              value: _centre,
+              initialValue: _centre,
               decoration: _inputDecoration(),
               items: _centres
                   .map((c) => DropdownMenuItem(value: c, child: Text(c)))
@@ -65,7 +65,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
             // Donation type
             _FormLabel('DONATION TYPE'),
             DropdownButtonFormField<DonationType>(
-              value: _donationType,
+              initialValue: _donationType,
               decoration: _inputDecoration(),
               items: DonationType.values
                   .map((t) =>
@@ -105,7 +105,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
             // Time
             _FormLabel('PREFERRED TIME'),
             DropdownButtonFormField<String>(
-              value: _time,
+              initialValue: _time,
               decoration: _inputDecoration(),
               items: _times
                   .map((t) => DropdownMenuItem(value: t, child: Text(t)))
