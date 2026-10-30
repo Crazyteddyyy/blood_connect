@@ -9,6 +9,7 @@ import '../features/home/screens/home_screen.dart';
 import '../features/emergency/screens/emergency_screen.dart';
 import '../features/emergency/screens/donate_confirmed_screen.dart';
 import '../features/emergency/screens/route_screen.dart';
+import '../features/map/screens/nearby_map_screen.dart';
 import '../features/appointments/screens/appointments_screen.dart';
 import '../features/appointments/screens/book_appointment_screen.dart';
 import '../features/appointments/screens/appointment_detail_screen.dart';
@@ -60,6 +61,7 @@ class AppRoutes {
         emergency: (_) => const EmergencyScreen(),
         donateConfirmed: (_) => const DonateConfirmedScreen(),
         route: (_) => const RouteScreen(),
+        nearbyMap: (_) => const NearbyMapScreen(),
         appointments: (_) => const AppointmentsScreen(),
         bookAppointment: (_) => const BookAppointmentScreen(),
         appointmentDetail: (_) => const AppointmentDetailScreen(),
