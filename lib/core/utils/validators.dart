@@ -54,7 +54,7 @@ class Validators {
       return 'Phone number is required';
     }
     final phoneRegex = RegExp(r'^\+?[0-9]{8,15}$');
-    if (!phoneRegex.hasMatch(value.trim().replaceAll(' ', ''))) {
+    if (!phoneRegex.hasMatch(value.trim().replaceAll(RegExp(r'[\s-]'), ''))) {
       return 'Enter a valid phone number';
     }
     return null;

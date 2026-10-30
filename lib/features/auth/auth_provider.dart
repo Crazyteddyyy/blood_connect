@@ -144,8 +144,32 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Updates the fields a donor may change themselves.
+  /// Mock for now: changes the in-memory user only.
+  /// TODO(backend): PUT /users/me, then save the returned user.
+  Future<bool> updateProfile({
+    required String name,
+    required String phone,
+  }) async {
+    if (_user == null) return false;
+    _setLoading(true);
+    _clearError();
+    try {
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      _user = _user!.copyWith(name: name.trim(), phone: phone.trim());
+      return true;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
   Future<void> logout() async {
-    await ApiClient.instance.logout();
+    try {
+      await ApiClient.instance.logout();
+    } catch (e) {
+      // Still sign out locally if clearing storage fails.
+      debugPrint('logout: could not clear storage: $e');
+    }
     _user = null;
     _status = AuthStatus.unauthenticated;
     notifyListeners();
