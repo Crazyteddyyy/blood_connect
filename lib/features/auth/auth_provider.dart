@@ -145,18 +145,27 @@ class AuthProvider extends ChangeNotifier {
   }
 
   /// Updates the fields a donor may change themselves.
+  /// [photoUrl] sets a new profile picture; [removePhoto] clears it.
   /// Mock for now: changes the in-memory user only.
-  /// TODO(backend): PUT /users/me, then save the returned user.
+  /// TODO(backend): upload the photo, PUT /users/me, then save the
+  /// returned user (with the server's photo address).
   Future<bool> updateProfile({
     required String name,
     required String phone,
+    String? photoUrl,
+    bool removePhoto = false,
   }) async {
     if (_user == null) return false;
     _setLoading(true);
     _clearError();
     try {
       await Future<void>.delayed(const Duration(milliseconds: 400));
-      _user = _user!.copyWith(name: name.trim(), phone: phone.trim());
+      _user = _user!.copyWith(
+        name: name.trim(),
+        phone: phone.trim(),
+        photoUrl: photoUrl,
+        removePhoto: removePhoto,
+      );
       return true;
     } finally {
       _setLoading(false);

@@ -9,6 +9,10 @@ class UserModel {
   final String role; // 'donor' | 'admin' | 'healthcare'
   final bool isEligible; // computed server-side only
 
+  /// Profile picture. A web address once the server stores photos.
+  /// For now, the path of a photo picked on this phone.
+  final String? photoUrl;
+
   const UserModel({
     required this.id,
     required this.name,
@@ -19,6 +23,7 @@ class UserModel {
     required this.dateOfBirth,
     required this.role,
     this.isEligible = false,
+    this.photoUrl,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -32,6 +37,7 @@ class UserModel {
       dateOfBirth: json['dateOfBirth'] as String? ?? '',
       role: json['role'] as String? ?? 'donor',
       isEligible: json['isEligible'] as bool? ?? false,
+      photoUrl: json['photoUrl'] as String?,
     );
   }
 
@@ -45,8 +51,10 @@ class UserModel {
         'dateOfBirth': dateOfBirth,
         'role': role,
         'isEligible': isEligible,
+        'photoUrl': photoUrl,
       };
 
+  /// [removePhoto] clears [photoUrl], since passing null keeps the old one.
   UserModel copyWith({
     String? id,
     String? name,
@@ -57,6 +65,8 @@ class UserModel {
     String? dateOfBirth,
     String? role,
     bool? isEligible,
+    String? photoUrl,
+    bool removePhoto = false,
   }) {
     return UserModel(
       id: id ?? this.id,
@@ -68,6 +78,7 @@ class UserModel {
       dateOfBirth: dateOfBirth ?? this.dateOfBirth,
       role: role ?? this.role,
       isEligible: isEligible ?? this.isEligible,
+      photoUrl: removePhoto ? null : (photoUrl ?? this.photoUrl),
     );
   }
 }
