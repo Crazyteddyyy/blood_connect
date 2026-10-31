@@ -53,7 +53,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (user != null)
                   Padding(
                     padding: const EdgeInsets.only(right: 16),
-                    child: BloodGroupBadge(bloodGroup: user.bloodGroup),
+                    // Tap the blood-type circle to open the Profile tab.
+                    child: Tooltip(
+                      message: 'My profile',
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => setState(() => _currentIndex = 3),
+                        child: BloodGroupBadge(bloodGroup: user.bloodGroup),
+                      ),
+                    ),
                   ),
               ],
             )

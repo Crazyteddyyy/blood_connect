@@ -4,7 +4,10 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../auth/auth_provider.dart';
+import '../../appointments/appointment_model.dart';
 import '../../history/donation_record_model.dart';
+import '../donor_progress.dart';
+import '../widgets/donor_status_cards.dart';
 import '../widgets/featured_campaigns.dart';
 
 class HomeTab extends StatelessWidget {
@@ -14,6 +17,11 @@ class HomeTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
     final name = user?.name.split(' ').first ?? 'Donor';
+    final donations = DonationRecord.mock;
+    final litres =
+        donations.fold<int>(0, (sum, d) => sum + d.volumeMl) / 1000;
+    final eligibility = EligibilityStatus(donations);
+    final upcoming = nextAppointment(AppointmentModel.mockUpcoming);
 
     return SingleChildScrollView(
       physics: const ClampingScrollPhysics(),
@@ -47,6 +55,12 @@ class HomeTab extends StatelessWidget {
             onTap: () =>
                 Navigator.pushNamed(context, AppConstants.routeEmergency),
           ),
+          const SizedBox(height: 16),
+
+          // Next appointment, then when they can donate again
+          NextAppointmentCard(appointment: upcoming),
+          const SizedBox(height: 12),
+          EligibilityCard(status: eligibility, hasBooking: upcoming != null),
           const SizedBox(height: 24),
 
           // Quick actions
@@ -111,13 +125,23 @@ class HomeTab extends StatelessWidget {
           FeaturedCampaigns(bloodGroup: user?.bloodGroup),
           const SizedBox(height: 24),
 
-          // Donation stats (counted the same way as History and Profile)
+          // Your impact: donor level + stats (counted like History and Profile)
+          const Text(
+            'Your Impact',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 12),
+          DonorBadgeCard(donations: donations.length),
+          const SizedBox(height: 12),
           _StatsCard(
-            donations: DonationRecord.mock.length,
-            livesSaved: DonationRecord.mock.length * 3,
-            nextEligible: user?.isEligible == true
-                ? 'Eligible now'
-                : 'Check eligibility',
+            donations: donations.length,
+            livesSaved: donations.length * 3,
+            litres: litres,
           ),
           const SizedBox(height: 24),
 
@@ -299,12 +323,12 @@ class _QuickActionCard extends StatelessWidget {
 class _StatsCard extends StatelessWidget {
   final int donations;
   final int livesSaved;
-  final String nextEligible;
+  final double litres;
 
   const _StatsCard({
     required this.donations,
     required this.livesSaved,
-    required this.nextEligible,
+    required this.litres,
   });
 
   @override
@@ -322,7 +346,7 @@ class _StatsCard extends StatelessWidget {
           _divider(),
           _Stat(value: '$livesSaved', label: 'Lives Saved'),
           _divider(),
-          _Stat(value: nextEligible, label: 'Eligibility', small: true),
+          _Stat(value: '${litres.toStringAsFixed(1)} L', label: 'Donated'),
         ],
       ),
     );
@@ -339,9 +363,8 @@ class _StatsCard extends StatelessWidget {
 class _Stat extends StatelessWidget {
   final String value;
   final String label;
-  final bool small;
 
-  const _Stat({required this.value, required this.label, this.small = false});
+  const _Stat({required this.value, required this.label});
 
   @override
   Widget build(BuildContext context) {
@@ -350,9 +373,9 @@ class _Stat extends StatelessWidget {
         children: [
           Text(
             value,
-            style: TextStyle(
+            style: const TextStyle(
               fontFamily: 'Inter',
-              fontSize: small ? 13 : 22,
+              fontSize: 22,
               fontWeight: FontWeight.w700,
               color: AppColors.primary,
             ),
