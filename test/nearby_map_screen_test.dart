@@ -71,6 +71,22 @@ void main() {
     expect(first, lessThan(far));
   });
 
+  testWidgets('centre list sheet drags up and down', (tester) async {
+    await pump(tester, FakeLocation(LocationAccess.granted));
+    final handle = find.text('5 centres nearby');
+    final start = tester.getTopLeft(handle).dy;
+
+    // Pull down: the sheet shrinks, the map gets bigger.
+    await tester.drag(handle, const Offset(0, 900));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(handle).dy, greaterThan(start));
+
+    // Push up: the sheet covers most of the screen.
+    await tester.drag(handle, const Offset(0, -1400));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(handle).dy, lessThan(start));
+  });
+
   testWidgets('blocked for good sends user to Settings', (tester) async {
     final fake = FakeLocation(LocationAccess.deniedForever);
     await pump(tester, fake);

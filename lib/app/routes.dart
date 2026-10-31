@@ -8,7 +8,7 @@ import '../features/auth/screens/reset_link_sent_screen.dart';
 import '../features/home/screens/home_screen.dart';
 import '../features/emergency/screens/emergency_screen.dart';
 import '../features/emergency/screens/donate_confirmed_screen.dart';
-import '../features/emergency/screens/route_screen.dart';
+import '../features/map/screens/directions_screen.dart';
 import '../features/map/screens/nearby_map_screen.dart';
 import '../features/appointments/screens/appointments_screen.dart';
 import '../features/appointments/screens/book_appointment_screen.dart';
@@ -39,6 +39,7 @@ class AppRoutes {
   static const String donateConfirmed = AppConstants.routeDonateConfirmed;
   static const String route = AppConstants.routeRouteToHospital;
   static const String nearbyMap = AppConstants.routeNearbyMap;
+  static const String directions = AppConstants.routeDirections;
   static const String appointments = AppConstants.routeAppointments;
   static const String bookAppointment = AppConstants.routeBookAppointment;
   static const String appointmentDetail = AppConstants.routeAppointmentDetail;
@@ -60,8 +61,11 @@ class AppRoutes {
         home: (_) => const HomeScreen(),
         emergency: (_) => const EmergencyScreen(),
         donateConfirmed: (_) => const DonateConfirmedScreen(),
-        route: (_) => const RouteScreen(),
+        // Emergency request is at Hospital Kuala Lumpur (mock).
+        route: (_) =>
+            const DirectionsScreen(centreId: 'hkl', title: 'Route to Hospital'),
         nearbyMap: (_) => const NearbyMapScreen(),
+        directions: (_) => const DirectionsScreen(),
         appointments: (_) => const AppointmentsScreen(),
         bookAppointment: (_) => const BookAppointmentScreen(),
         appointmentDetail: (_) => const AppointmentDetailScreen(),
