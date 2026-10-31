@@ -11,12 +11,28 @@ import 'home_tab.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
+  static const homeTab = 0;
+  static const emergencyTab = 1;
+  static const appointmentsTab = 2;
+  static const profileTab = 3;
+
+  /// Switches the bottom-nav tab from anywhere inside HomeScreen.
+  /// Returns false when called outside it (e.g. a pushed screen).
+  static bool switchTab(BuildContext context, int index) {
+    final state = context.findAncestorStateOfType<_HomeScreenState>();
+    if (state == null) return false;
+    state._select(index);
+    return true;
+  }
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
+
+  void _select(int i) => setState(() => _currentIndex = i);
 
   static const _tabs = [
     HomeTab(),
@@ -58,7 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       message: 'My profile',
                       child: InkWell(
                         customBorder: const CircleBorder(),
-                        onTap: () => setState(() => _currentIndex = 3),
+                        onTap: () => _select(HomeScreen.profileTab),
                         child: BloodGroupBadge(bloodGroup: user.bloodGroup),
                       ),
                     ),
@@ -72,7 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
-        onDestinationSelected: (i) => setState(() => _currentIndex = i),
+        onDestinationSelected: _select,
         backgroundColor: AppColors.surface,
         indicatorColor: AppColors.errorLight,
         destinations: const [

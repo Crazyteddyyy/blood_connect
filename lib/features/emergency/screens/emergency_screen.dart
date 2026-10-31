@@ -1,201 +1,315 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+
 import '../../../app/routes.dart';
-import '../emergency_request_model.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../home/screens/home_screen.dart';
+import '../../map/centre_model.dart';
+import '../../map/widgets/map_widgets.dart';
 import '../eligibility_check_model.dart';
+import '../emergency_request_model.dart';
 
+const _font = 'Inter';
+
+/// The Emergency tab. No back button: the bottom nav is the way out.
 class EmergencyScreen extends StatelessWidget {
-  const EmergencyScreen({super.key});
+  /// Tests turn the live map off, since it loads tiles from the internet.
+  final bool showMap;
+
+  const EmergencyScreen({super.key, this.showMap = true});
 
   @override
   Widget build(BuildContext context) {
-    // In production, these come from the route args / Provider.
-    // For now, use mock data so the UI is fully testable.
+    // In production, these come from the API / Provider.
     final request = EmergencyRequest.mock;
-    final eligibility = EligibilityCheck.eligible; // switch to .ineligible to preview that state
+    const eligibility = EligibilityCheck.eligible; // .ineligible to preview
 
-    return eligibility.isEligible
-        ? _EligibleView(request: request, eligibility: eligibility)
-        : _IneligibleView(request: request, eligibility: eligibility);
-  }
-}
-
-// ─────────────────────────────────────────────
-// ELIGIBLE STATE
-// ─────────────────────────────────────────────
-class _EligibleView extends StatelessWidget {
-  final EmergencyRequest request;
-  final EligibilityCheck eligibility;
-
-  const _EligibleView({required this.request, required this.eligibility});
-
-  @override
-  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        title: const Text('Emergency Request'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          onPressed: () => Navigator.pushNamedAndRemoveUntil(
-              context, AppRoutes.home, (r) => false),
+        automaticallyImplyLeading: false,
+        backgroundColor: AppColors.surface,
+        centerTitle: false,
+        title: const Text(
+          'Emergency',
+          style: TextStyle(
+            fontFamily: _font,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary,
+          ),
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _UrgentBanner(request: request),
-            const SizedBox(height: 14),
-            _HospitalCard(request: request),
-            const SizedBox(height: 14),
-            _MapMock(),
-            const SizedBox(height: 14),
+            _HeroCard(request: request),
+            const SizedBox(height: 16),
+            _MapPreview(request: request, showMap: showMap),
+            const SizedBox(height: 12),
+            _QuickFacts(request: request),
+            const SizedBox(height: 16),
             _EligibilityCard(eligibility: eligibility),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: () => Navigator.pushNamed(context, AppRoutes.donateConfirmed),
-              icon: const Icon(Icons.favorite_rounded),
-              label: const Text('I Will Donate'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.success,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                textStyle: AppTextStyles.labelLarge,
-              ),
-            ),
-            const SizedBox(height: 10),
-            OutlinedButton(
-              onPressed: () => Navigator.pushNamedAndRemoveUntil(
-                  context, AppRoutes.home, (r) => false),
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: AppColors.primary),
-                foregroundColor: AppColors.primary,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-              child: Text('Decline', style: AppTextStyles.labelLarge),
-            ),
+            const SizedBox(height: 20),
+            if (eligibility.isEligible)
+              ..._eligibleActions(context)
+            else
+              ..._ineligibleActions(context),
           ],
         ),
       ),
     );
   }
-}
 
-// ─────────────────────────────────────────────
-// INELIGIBLE STATE
-// ─────────────────────────────────────────────
-class _IneligibleView extends StatelessWidget {
-  final EmergencyRequest request;
-  final EligibilityCheck eligibility;
-
-  const _IneligibleView({required this.request, required this.eligibility});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        title: const Text('Emergency Request'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          onPressed: () => Navigator.pushNamedAndRemoveUntil(
-              context, AppRoutes.home, (r) => false),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _UrgentBanner(request: request),
-            const SizedBox(height: 14),
-            _HospitalCard(request: request),
-            const SizedBox(height: 14),
-            _EligibilityCard(eligibility: eligibility),
-            const SizedBox(height: 14),
-            _NoticeCard(
-              icon: Icons.warning_amber_rounded,
-              iconColor: AppColors.warning,
-              backgroundColor: const Color(0xFFFFF3E0),
-              borderColor: const Color(0xFFFFE0B2),
-              title: 'Cannot donate right now',
-              body: 'You are in the 56-day recovery period. Donating before it ends is unsafe.',
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: null, // disabled
-              icon: const Icon(Icons.block_rounded),
-              label: const Text('Cannot Donate — Not Eligible'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary.withValues(alpha: 0.4),
-                foregroundColor: Colors.white,
-                disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.4),
-                disabledForegroundColor: Colors.white.withValues(alpha: 0.7),
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                textStyle: AppTextStyles.labelLarge,
+  List<Widget> _eligibleActions(BuildContext context) => [
+        SizedBox(
+          height: 52,
+          child: FilledButton(
+            onPressed: () =>
+                Navigator.pushNamed(context, AppRoutes.donateConfirmed),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.success,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
+              textStyle: const TextStyle(
+                fontFamily: _font,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 10),
-            TextButton(
-              onPressed: () => Navigator.pushNamedAndRemoveUntil(
-                  context, AppRoutes.home, (r) => false),
-              child: Text('Back to Home',
-                  style: AppTextStyles.labelLarge.copyWith(
-                    color: AppColors.textSecondary,
-                  )),
-            ),
-          ],
+            child: const Text('I Will Donate'),
+          ),
         ),
-      ),
-    );
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 48,
+          child: OutlinedButton(
+            onPressed: () => _decline(context),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.textSecondary,
+              side: const BorderSide(color: AppColors.border),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
+              textStyle: const TextStyle(
+                fontFamily: _font,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            child: const Text('Not This Time'),
+          ),
+        ),
+      ];
+
+  List<Widget> _ineligibleActions(BuildContext context) => [
+        const _NoticeCard(
+          title: 'You can\'t donate right now',
+          body: 'You are still in your rest period after your last donation. '
+              'Donating too soon is unsafe for you.',
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          height: 52,
+          child: FilledButton(
+            onPressed: null,
+            style: FilledButton.styleFrom(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
+            ),
+            child: const Text('Not Eligible Right Now'),
+          ),
+        ),
+        const SizedBox(height: 10),
+        TextButton(
+          onPressed: () => _goHome(context),
+          child: const Text('Back to Home'),
+        ),
+      ];
+
+  void _decline(BuildContext context) {
+    _goHome(context);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(
+        content: Text("No worries. We'll tell you about the next request."),
+      ));
+  }
+
+  /// Back to the Home tab, or Home screen if this was opened on its own.
+  void _goHome(BuildContext context) {
+    if (!HomeScreen.switchTab(context, HomeScreen.homeTab)) {
+      Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (r) => false);
+    }
   }
 }
 
-// ─────────────────────────────────────────────
-// SHARED WIDGETS
-// ─────────────────────────────────────────────
+// ─── Hero: what's needed, how urgent, how many donors so far ─────────────────
 
-class _UrgentBanner extends StatelessWidget {
+class _HeroCard extends StatelessWidget {
   final EmergencyRequest request;
-  const _UrgentBanner({required this.request});
+  const _HeroCard({required this.request});
 
   @override
   Widget build(BuildContext context) {
+    final r = request;
+    final progress = r.donorsNeeded == 0 ? 1.0 : r.donorsConfirmed / r.donorsNeeded;
+
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.errorLight,
-        border: Border.all(color: AppColors.errorBorder),
-        borderRadius: BorderRadius.circular(12),
+        gradient: const LinearGradient(
+          colors: [AppColors.primary, AppColors.primaryDark],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.3),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.emergency_rounded, color: AppColors.primary, size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'URGENT: ${request.bloodGroup} Blood Needed',
-                  style: AppTextStyles.labelMedium.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w700,
+          Row(
+            children: [
+              _LiveBadge(label: 'LIVE · ${r.minutesAgoLabel}'),
+              const Spacer(),
+              if (r.isUrgent)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: const Text(
+                    'URGENT',
+                    style: TextStyle(
+                      fontFamily: _font,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primary,
+                      letterSpacing: 0.6,
+                    ),
                   ),
                 ),
-                Text(
-                  '${request.hospitalName} · Posted ${request.minutesAgoLabel}',
-                  style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              _BloodDrop(group: r.bloodGroup),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${r.bloodGroup} blood needed',
+                      style: const TextStyle(
+                        fontFamily: _font,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      r.hospitalName,
+                      style: const TextStyle(
+                        fontFamily: _font,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                    Text(
+                      r.hospitalAddress,
+                      style: const TextStyle(
+                        fontFamily: _font,
+                        fontSize: 12,
+                        color: Colors.white70,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
+            ],
+          ),
+          if (r.note.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.info_outline,
+                      size: 16, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      r.note,
+                      style: const TextStyle(
+                        fontFamily: _font,
+                        fontSize: 12,
+                        color: Colors.white,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              const Icon(Icons.people_alt_outlined,
+                  size: 16, color: Colors.white),
+              const SizedBox(width: 6),
+              Text(
+                '${r.donorsConfirmed} of ${r.donorsNeeded} donors on the way',
+                style: const TextStyle(
+                  fontFamily: _font,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                r.donorsStillNeeded == 0
+                    ? 'Fully covered'
+                    : '${r.donorsStillNeeded} more needed',
+                style: const TextStyle(
+                  fontFamily: _font,
+                  fontSize: 12,
+                  color: Colors.white70,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 8,
+              backgroundColor: Colors.white.withValues(alpha: 0.25),
+              valueColor: const AlwaysStoppedAnimation(Colors.white),
             ),
           ),
         ],
@@ -204,105 +318,101 @@ class _UrgentBanner extends StatelessWidget {
   }
 }
 
-class _HospitalCard extends StatelessWidget {
-  final EmergencyRequest request;
-  const _HospitalCard({required this.request});
+class _BloodDrop extends StatelessWidget {
+  final String group;
+  const _BloodDrop({required this.group});
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 1,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(request.hospitalName, style: AppTextStyles.titleMedium),
-            const SizedBox(height: 4),
-            Text(request.hospitalAddress,
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 6,
-              children: [
-                _Chip(request.bloodGroup, AppColors.errorLight, AppColors.primary),
-                _Chip('${request.distanceKm} km', AppColors.infoLight, AppColors.info),
-                if (request.isUrgent)
-                  _Chip('Urgent', const Color(0xFFFFF3E0), const Color(0xFFE65100)),
-              ],
+    return SizedBox(
+      width: 64,
+      height: 64,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          const Icon(Icons.water_drop, size: 64, color: Colors.white),
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Text(
+              group,
+              style: const TextStyle(
+                fontFamily: _font,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                color: AppColors.primary,
+              ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _Chip extends StatelessWidget {
+/// A softly pulsing dot that says the request is still open.
+class _LiveBadge extends StatefulWidget {
   final String label;
-  final Color bg;
-  final Color fg;
-  const _Chip(this.label, this.bg, this.fg);
+  const _LiveBadge({required this.label});
+
+  @override
+  State<_LiveBadge> createState() => _LiveBadgeState();
+}
+
+class _LiveBadgeState extends State<_LiveBadge>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Respect the phone's "reduce motion" setting.
+    if (MediaQuery.of(context).disableAnimations) {
+      _pulse.stop();
+      _pulse.value = 1;
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: fg.withValues(alpha: 0.3)),
+        color: Colors.white.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(99),
       ),
-      child: Text(label,
-          style: AppTextStyles.labelSmall.copyWith(color: fg, fontWeight: FontWeight.w700)),
-    );
-  }
-}
-
-class _MapMock extends StatelessWidget {
-  const _MapMock();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 120,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFE8F5E9), Color(0xFFC8E6C9), Color(0xFFA5D6A7)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFC8E6C9)),
-      ),
-      child: Stack(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.local_hospital_rounded, color: Color(0xFF2E7D32), size: 32),
-                const SizedBox(height: 4),
-                Text('Map preview',
-                    style: AppTextStyles.bodySmall.copyWith(color: const Color(0xFF2E7D32))),
-                Text('(Live map uses Google Maps)',
-                    style: AppTextStyles.labelSmall.copyWith(color: const Color(0xFF4CAF50))),
-              ],
+          FadeTransition(
+            opacity: Tween(begin: 0.35, end: 1.0).animate(_pulse),
+            child: Container(
+              width: 8,
+              height: 8,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
             ),
           ),
-          Positioned(
-            top: 8,
-            right: 8,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.9),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text('2.4 km',
-                  style: AppTextStyles.labelSmall.copyWith(
-                      color: const Color(0xFF1B5E20), fontWeight: FontWeight.w700)),
+          const SizedBox(width: 6),
+          Text(
+            widget.label,
+            style: const TextStyle(
+              fontFamily: _font,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
             ),
           ),
         ],
@@ -310,6 +420,183 @@ class _MapMock extends StatelessWidget {
     );
   }
 }
+
+// ─── Map preview: the hospital on our own map, tap for directions ────────────
+
+class _MapPreview extends StatelessWidget {
+  final EmergencyRequest request;
+  final bool showMap;
+  const _MapPreview({required this.request, required this.showMap});
+
+  @override
+  Widget build(BuildContext context) {
+    final centre = CentreModel.mock.firstWhere(
+      (c) => c.id == request.centreId,
+      orElse: () => CentreModel.mock.first,
+    );
+    final point = LatLng(centre.lat, centre.lng);
+    void openDirections() => Navigator.pushNamed(context, AppRoutes.route);
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        height: 180,
+        decoration: BoxDecoration(
+          color: AppColors.infoLight,
+          border: Border.all(color: AppColors.border),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Stack(
+          children: [
+            if (showMap)
+              FlutterMap(
+                options: MapOptions(
+                  initialCenter: point,
+                  initialZoom: 15,
+                  // A still preview: tapping opens full directions instead.
+                  interactionOptions:
+                      const InteractionOptions(flags: InteractiveFlag.none),
+                  onTap: (_, _) => openDirections(),
+                ),
+                children: [
+                  osmTileLayer(),
+                  MarkerLayer(markers: [
+                    Marker(
+                      point: point,
+                      width: 44,
+                      height: 44,
+                      alignment: Alignment.topCenter,
+                      child: const Icon(Icons.location_on,
+                          size: 44, color: AppColors.primary),
+                    ),
+                  ]),
+                  osmAttribution(),
+                ],
+              )
+            else
+              const Center(
+                child: Icon(Icons.map_outlined,
+                    size: 40, color: AppColors.info),
+              ),
+            Positioned(
+              left: 12,
+              bottom: 12,
+              child: Material(
+                color: AppColors.surface,
+                elevation: 2,
+                borderRadius: BorderRadius.circular(99),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(99),
+                  onTap: openDirections,
+                  child: const Padding(
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.directions,
+                            size: 18, color: AppColors.info),
+                        SizedBox(width: 6),
+                        Text(
+                          'Get Directions',
+                          style: TextStyle(
+                            fontFamily: _font,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.info,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickFacts extends StatelessWidget {
+  final EmergencyRequest request;
+  const _QuickFacts({required this.request});
+
+  @override
+  Widget build(BuildContext context) {
+    final centre = CentreModel.mock
+        .where((c) => c.id == request.centreId)
+        .firstOrNull;
+    return Row(
+      children: [
+        _Fact(
+          icon: Icons.near_me_outlined,
+          value: '${request.distanceKm} km',
+          label: 'Away',
+        ),
+        const SizedBox(width: 10),
+        _Fact(
+          icon: Icons.directions_car_outlined,
+          value: '~${request.driveMinutes} min',
+          label: 'Drive',
+        ),
+        const SizedBox(width: 10),
+        _Fact(
+          icon: Icons.schedule,
+          value: centre?.open24h == true ? '24 hours' : 'Open',
+          label: 'Hours',
+        ),
+      ],
+    );
+  }
+}
+
+class _Fact extends StatelessWidget {
+  final IconData icon;
+  final String value;
+  final String label;
+  const _Fact({required this.icon, required this.value, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          children: [
+            Icon(icon, size: 20, color: AppColors.primary),
+            const SizedBox(height: 6),
+            Text(
+              value,
+              style: const TextStyle(
+                fontFamily: _font,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            Text(
+              label,
+              style: const TextStyle(
+                fontFamily: _font,
+                fontSize: 11,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Eligibility checklist ───────────────────────────────────────────────────
 
 class _EligibilityCard extends StatelessWidget {
   final EligibilityCheck eligibility;
@@ -317,37 +604,60 @@ class _EligibilityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 1,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('YOUR ELIGIBILITY',
-                style: AppTextStyles.labelSmall.copyWith(
-                    color: AppColors.textSecondary,
-                    letterSpacing: 0.5,
-                    fontWeight: FontWeight.w700)),
-            const SizedBox(height: 12),
-            _EligRow(
-              passed: eligibility.bloodTypeMatch,
-              label: 'Blood type match (${eligibility.bloodTypeMatch ? 'O−' : 'mismatch'})',
+    final ok = eligibility.isEligible;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+            color: ok ? AppColors.successBorder : AppColors.errorBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                ok ? Icons.verified_rounded : Icons.error_outline_rounded,
+                color: ok ? AppColors.success : AppColors.primary,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                ok ? "You're a match!" : 'Not a match right now',
+                style: TextStyle(
+                  fontFamily: _font,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: ok ? AppColors.success : AppColors.primary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'We checked these for you:',
+            style: TextStyle(
+              fontFamily: _font,
+              fontSize: 12,
+              color: AppColors.textSecondary,
             ),
-            const Divider(height: 1),
-            _EligRow(
-              passed: eligibility.cooldownPassed,
-              label: '56-day cooldown passed',
-              failReason: eligibility.cooldownFailReason,
-            ),
-            const Divider(height: 1),
-            _EligRow(
-              passed: eligibility.ageEligible,
-              label: 'Age eligible (18–65)',
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 6),
+          _EligRow(
+            passed: eligibility.bloodTypeMatch,
+            label: 'Your blood type matches',
+          ),
+          _EligRow(
+            passed: eligibility.cooldownPassed,
+            label: 'Rest period since last donation is over',
+            failReason: eligibility.cooldownFailReason,
+          ),
+          _EligRow(
+            passed: eligibility.ageEligible,
+            label: 'Age is between 18 and 65',
+          ),
+        ],
       ),
     );
   }
@@ -362,20 +672,20 @@ class _EligRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 28,
-            height: 28,
+            width: 24,
+            height: 24,
             decoration: BoxDecoration(
               color: passed ? AppColors.successLight : AppColors.errorLight,
-              borderRadius: BorderRadius.circular(8),
+              shape: BoxShape.circle,
             ),
             child: Icon(
               passed ? Icons.check_rounded : Icons.close_rounded,
-              size: 16,
+              size: 15,
               color: passed ? AppColors.success : AppColors.primary,
             ),
           ),
@@ -384,11 +694,28 @@ class _EligRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: AppTextStyles.bodySmall.copyWith(fontWeight: FontWeight.w600)),
-                if (failReason != null) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      fontFamily: _font,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+                if (!passed && failReason != null) ...[
                   const SizedBox(height: 2),
-                  Text(failReason!,
-                      style: AppTextStyles.labelSmall.copyWith(color: AppColors.primary)),
+                  Text(
+                    failReason!,
+                    style: const TextStyle(
+                      fontFamily: _font,
+                      fontSize: 12,
+                      color: AppColors.primary,
+                    ),
+                  ),
                 ],
               ],
             ),
@@ -400,46 +727,47 @@ class _EligRow extends StatelessWidget {
 }
 
 class _NoticeCard extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
-  final Color backgroundColor;
-  final Color borderColor;
   final String title;
   final String body;
-
-  const _NoticeCard({
-    required this.icon,
-    required this.iconColor,
-    required this.backgroundColor,
-    required this.borderColor,
-    required this.title,
-    required this.body,
-  });
+  const _NoticeCard({required this.title, required this.body});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: backgroundColor,
-        border: Border.all(color: borderColor),
+        color: AppColors.warningLight,
+        border: Border.all(color: AppColors.warningBorder),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: iconColor, size: 18),
+          const Icon(Icons.warning_amber_rounded,
+              color: AppColors.warning, size: 18),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title,
-                    style: AppTextStyles.labelMedium
-                        .copyWith(color: iconColor, fontWeight: FontWeight.w700)),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontFamily: _font,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.warning,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(body,
-                    style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+                Text(
+                  body,
+                  style: const TextStyle(
+                    fontFamily: _font,
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
               ],
             ),
           ),

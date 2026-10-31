@@ -9,6 +9,7 @@ import '../../history/donation_record_model.dart';
 import '../donor_progress.dart';
 import '../widgets/donor_status_cards.dart';
 import '../widgets/featured_campaigns.dart';
+import 'home_screen.dart';
 
 class HomeTab extends StatelessWidget {
   const HomeTab({super.key});
@@ -50,10 +51,13 @@ class HomeTab extends StatelessWidget {
           ),
           const SizedBox(height: 24),
 
-          // Emergency card
+          // Emergency card: opens the Emergency tab, so the nav bar stays.
           _EmergencyBanner(
-            onTap: () =>
-                Navigator.pushNamed(context, AppConstants.routeEmergency),
+            onTap: () {
+              if (!HomeScreen.switchTab(context, HomeScreen.emergencyTab)) {
+                Navigator.pushNamed(context, AppConstants.routeEmergency);
+              }
+            },
           ),
           const SizedBox(height: 16),
 
