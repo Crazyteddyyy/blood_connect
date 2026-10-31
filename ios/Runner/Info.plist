@@ -4,6 +4,10 @@
 <dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Blood Connect uses your location to show nearby donation centres and urgent requests near you.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Blood Connect lets you pick a photo from your library for your profile picture.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Blood Connect lets you take a photo for your profile picture.</string>
 
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
