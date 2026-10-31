@@ -3,13 +3,17 @@ import 'package:provider/provider.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/confirmation_dialog.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../auth/auth_provider.dart';
 import '../../auth/user_model.dart';
 import '../../history/donation_record_model.dart';
+import '../../home/donor_progress.dart';
+import '../../home/widgets/donor_status_cards.dart';
 
+const _font = 'Inter';
+
+/// The Profile tab. No back button: the bottom nav is the way out.
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
@@ -22,6 +26,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _locationSharing = true;
   bool _emergencyAlerts = true;
   bool _appointmentReminders = true;
+
+  void _editProfile() => Navigator.pushNamed(context, AppRoutes.editProfile);
+  void _history() => Navigator.pushNamed(context, AppRoutes.history);
 
   Future<void> _logout() async {
     final ok = await ConfirmationDialog.show(
@@ -49,113 +56,133 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          _Hero(user: user),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-            child: Row(
-              children: [
-                _StatBox(value: '${records.length}', label: 'DONATIONS'),
-                const SizedBox(width: 10),
-                _StatBox(
-                  value: '${(totalMl / 1000).toStringAsFixed(1)}L',
-                  label: 'DONATED',
-                ),
-                const SizedBox(width: 10),
-                _StatBox(value: '${records.length * 3}', label: 'LIVES'),
-              ],
-            ),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        backgroundColor: AppColors.surface,
+        centerTitle: false,
+        title: const Text(
+          'Profile',
+          style: TextStyle(
+            fontFamily: _font,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary,
           ),
-          const _SectionHeader('Account'),
-          _Card(
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+        children: [
+          _IdentityCard(
+            user: user,
+            eligibility: EligibilityStatus(records),
+            onEdit: _editProfile,
+          ),
+          const SizedBox(height: 12),
+          Row(
             children: [
-              _NavRow(
-                icon: Icons.person_outline,
-                tint: AppColors.infoLight,
-                iconColor: AppColors.info,
-                label: 'Edit Profile',
-                onTap: () =>
-                    Navigator.pushNamed(context, AppRoutes.editProfile),
+              _StatTile(
+                icon: Icons.bloodtype_outlined,
+                color: AppColors.primary,
+                value: '${records.length}',
+                label: 'Donations',
+                onTap: _history,
               ),
-              _NavRow(
-                icon: Icons.history,
-                tint: AppColors.successLight,
-                iconColor: AppColors.success,
-                label: 'Donation History',
-                onTap: () => Navigator.pushNamed(context, AppRoutes.history),
-                last: true,
+              const SizedBox(width: 10),
+              _StatTile(
+                icon: Icons.water_drop_outlined,
+                color: AppColors.info,
+                value: '${(totalMl / 1000).toStringAsFixed(1)} L',
+                label: 'Donated',
+                onTap: _history,
+              ),
+              const SizedBox(width: 10),
+              _StatTile(
+                icon: Icons.favorite_outline,
+                color: AppColors.success,
+                // One donation can help up to 3 patients.
+                value: '${records.length * 3}',
+                label: 'Lives helped',
+                onTap: _history,
               ),
             ],
           ),
-          const _SectionHeader('Settings'),
-          _Card(
+          const SizedBox(height: 12),
+          // Same card as Home. Tap it to see every level.
+          DonorBadgeCard(donations: records.length),
+
+          const _SectionHeader('Account'),
+          _Group(
+            children: [
+              _NavRow(
+                icon: Icons.person_outline,
+                color: AppColors.info,
+                label: 'Edit Profile',
+                subtitle: 'Photo, name and phone',
+                onTap: _editProfile,
+              ),
+              _NavRow(
+                icon: Icons.history,
+                color: AppColors.success,
+                label: 'Donation History',
+                trailing: '${records.length}',
+                onTap: _history,
+              ),
+            ],
+          ),
+
+          const _SectionHeader('Notifications'),
+          _Group(
             children: [
               _SwitchRow(
-                icon: Icons.location_on_outlined,
-                tint: AppColors.successLight,
-                iconColor: AppColors.success,
-                label: 'Location Sharing',
-                subtitle: 'Used to match you with nearby requests',
-                value: _locationSharing,
-                onChanged: (v) => setState(() => _locationSharing = v),
-              ),
-              _SwitchRow(
                 icon: Icons.notifications_active_outlined,
-                tint: AppColors.errorLight,
-                iconColor: AppColors.primary,
+                color: AppColors.primary,
                 label: 'Emergency Alerts',
+                subtitle: 'When a patient near you needs your blood type',
                 value: _emergencyAlerts,
                 onChanged: (v) => setState(() => _emergencyAlerts = v),
               ),
               _SwitchRow(
                 icon: Icons.event_outlined,
-                tint: AppColors.infoLight,
-                iconColor: AppColors.info,
+                color: AppColors.warning,
                 label: 'Appointment Reminders',
+                subtitle: 'The day before each booking',
                 value: _appointmentReminders,
                 onChanged: (v) => setState(() => _appointmentReminders = v),
-                last: true,
               ),
             ],
           ),
-          if (!_locationSharing || !_emergencyAlerts)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.warningLight,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.warningBorder),
-                ),
-                child: Text(
-                  'With this off, you may miss urgent requests near you.',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.warning,
-                  ),
-                ),
+          if (!_emergencyAlerts)
+            const _Warning('With alerts off, you may miss urgent requests.'),
+
+          const _SectionHeader('Privacy'),
+          _Group(
+            children: [
+              _SwitchRow(
+                icon: Icons.location_on_outlined,
+                color: AppColors.success,
+                label: 'Location Sharing',
+                subtitle: 'Matches you with requests and centres near you',
+                value: _locationSharing,
+                onChanged: (v) => setState(() => _locationSharing = v),
               ),
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-            child: SizedBox(
-              height: 52,
-              child: OutlinedButton.icon(
-                onPressed: _logout,
-                icon: const Icon(Icons.logout, size: 18),
-                label: const Text('Log Out'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.error,
-                  side: const BorderSide(color: AppColors.error, width: 1.5),
-                  textStyle: AppTextStyles.titleMedium,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
+            ],
+          ),
+          if (!_locationSharing)
+            const _Warning(
+                'With location off, we can\'t find requests near you.'),
+
+          const SizedBox(height: 24),
+          _Group(
+            children: [
+              _NavRow(
+                icon: Icons.logout,
+                color: AppColors.error,
+                label: 'Log Out',
+                destructive: true,
+                onTap: _logout,
               ),
-            ),
+            ],
           ),
         ],
       ),
@@ -163,60 +190,115 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 }
 
-// ── Hero ─────────────────────────────────────────────────────────────────────
-class _Hero extends StatelessWidget {
+// ── Top card: photo, name, blood type, can donate or not ────────────────────
+class _IdentityCard extends StatelessWidget {
   final UserModel user;
-  const _Hero({required this.user});
+  final EligibilityStatus eligibility;
+  final VoidCallback onEdit;
+
+  const _IdentityCard({
+    required this.user,
+    required this.eligibility,
+    required this.onEdit,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final ready = eligibility.canDonate;
+    final next = eligibility.nextDate;
+
     return Container(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        MediaQuery.paddingOf(context).top + 28,
-        20,
-        28,
-      ),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.primary, AppColors.primaryDark],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         children: [
-          UserAvatar(
-            name: user.name,
-            photoUrl: user.photoUrl,
-            size: 72,
-            background: Colors.white.withValues(alpha: 0.2),
-            foreground: Colors.white,
-            borderColor: Colors.white,
+          // Tap the photo to change it.
+          Semantics(
+            button: true,
+            label: 'Edit profile photo',
+            excludeSemantics: true,
+            child: InkWell(
+              onTap: onEdit,
+              customBorder: const CircleBorder(),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  UserAvatar(
+                    name: user.name,
+                    photoUrl: user.photoUrl,
+                    size: 84,
+                    background: AppColors.errorLight,
+                    foreground: AppColors.primary,
+                  ),
+                  Positioned(
+                    right: -2,
+                    bottom: -2,
+                    child: Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: const Icon(Icons.photo_camera_outlined,
+                          size: 16, color: AppColors.textSecondary),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: 12),
           Text(
             user.name,
             textAlign: TextAlign.center,
-            style: AppTextStyles.headlineLarge.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
+            style: const TextStyle(
+              fontFamily: _font,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
             ),
           ),
           const SizedBox(height: 2),
           Text(
             user.email,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: Colors.white.withValues(alpha: 0.8),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: _font,
+              fontSize: 13,
+              color: AppColors.textSecondary,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Wrap(
-            spacing: 6,
+            spacing: 8,
+            runSpacing: 8,
             alignment: WrapAlignment.center,
             children: [
-              _HeroChip('🩸 ${user.bloodGroup} Donor'),
-              _HeroChip(user.isEligible ? '✓ Eligible' : '✕ Not eligible yet'),
+              _Chip(
+                icon: Icons.bloodtype,
+                text: 'Blood type ${user.bloodGroup}',
+                fg: AppColors.primary,
+                bg: AppColors.errorLight,
+              ),
+              ready || next == null
+                  ? const _Chip(
+                      icon: Icons.check_circle,
+                      text: 'Can donate now',
+                      fg: AppColors.success,
+                      bg: AppColors.successLight,
+                    )
+                  : _Chip(
+                      icon: Icons.schedule,
+                      text: 'Donate again ${shortDate(next)}',
+                      fg: AppColors.warning,
+                      bg: AppColors.warningLight,
+                    ),
             ],
           ),
         ],
@@ -225,70 +307,118 @@ class _Hero extends StatelessWidget {
   }
 }
 
-class _HeroChip extends StatelessWidget {
+class _Chip extends StatelessWidget {
+  final IconData icon;
   final String text;
-  const _HeroChip(this.text);
+  final Color fg;
+  final Color bg;
+
+  const _Chip({
+    required this.icon,
+    required this.text,
+    required this.fg,
+    required this.bg,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+        color: bg,
+        borderRadius: BorderRadius.circular(99),
       ),
-      child: Text(
-        text,
-        style: AppTextStyles.labelMedium.copyWith(
-          color: Colors.white,
-          fontWeight: FontWeight.w700,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: fg),
+          const SizedBox(width: 5),
+          Text(
+            text,
+            style: TextStyle(
+              fontFamily: _font,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: fg,
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-// ── Building blocks ──────────────────────────────────────────────────────────
-class _StatBox extends StatelessWidget {
+// ── Stats ────────────────────────────────────────────────────────────────────
+class _StatTile extends StatelessWidget {
+  final IconData icon;
+  final Color color;
   final String value;
   final String label;
-  const _StatBox({required this.value, required this.label});
+  final VoidCallback onTap;
+
+  const _StatTile({
+    required this.icon,
+    required this.color,
+    required this.value,
+    required this.label,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onTap,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Column(
-          children: [
-            Text(
-              value,
-              style: AppTextStyles.displayMedium.copyWith(
-                fontSize: 22,
-                color: AppColors.primary,
-              ),
+          child: Ink(
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.border),
             ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: AppTextStyles.labelSmall.copyWith(
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.5,
-              ),
+            child: Column(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 18, color: color),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontFamily: _font,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontFamily: _font,
+                    fontSize: 11,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
+// ── Grouped rows ─────────────────────────────────────────────────────────────
 class _SectionHeader extends StatelessWidget {
   final String text;
   const _SectionHeader(this.text);
@@ -296,27 +426,28 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+      padding: const EdgeInsets.fromLTRB(4, 24, 4, 8),
       child: Text(
-        text.toUpperCase(),
-        style: AppTextStyles.labelSmall.copyWith(
-          fontSize: 11,
+        text,
+        style: const TextStyle(
+          fontFamily: _font,
+          fontSize: 15,
           fontWeight: FontWeight.w700,
-          letterSpacing: 0.8,
+          color: AppColors.textPrimary,
         ),
       ),
     );
   }
 }
 
-class _Card extends StatelessWidget {
+/// A white card of rows with thin lines between them.
+class _Group extends StatelessWidget {
   final List<Widget> children;
-  const _Card({required this.children});
+  const _Group({required this.children});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -325,68 +456,13 @@ class _Card extends StatelessWidget {
       ),
       child: Material(
         color: Colors.transparent,
-        child: Column(children: children),
-      ),
-    );
-  }
-}
-
-class _RowIcon extends StatelessWidget {
-  final IconData icon;
-  final Color tint;
-  final Color color;
-  const _RowIcon(this.icon, this.tint, this.color);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 34,
-      height: 34,
-      decoration: BoxDecoration(
-        color: tint,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Icon(icon, size: 18, color: color),
-    );
-  }
-}
-
-BoxDecoration _rowBorder(bool last) => BoxDecoration(
-  border: last
-      ? null
-      : const Border(bottom: BorderSide(color: AppColors.border)),
-);
-
-class _NavRow extends StatelessWidget {
-  final IconData icon;
-  final Color tint;
-  final Color iconColor;
-  final String label;
-  final VoidCallback onTap;
-  final bool last;
-
-  const _NavRow({
-    required this.icon,
-    required this.tint,
-    required this.iconColor,
-    required this.label,
-    required this.onTap,
-    this.last = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: _rowBorder(last),
-        child: Row(
+        child: Column(
           children: [
-            _RowIcon(icon, tint, iconColor),
-            const SizedBox(width: 12),
-            Expanded(child: Text(label, style: AppTextStyles.titleMedium)),
-            const Icon(Icons.chevron_right, color: AppColors.textMuted),
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0)
+                const Divider(height: 1, indent: 62, color: AppColors.border),
+              children[i],
+            ],
           ],
         ),
       ),
@@ -394,51 +470,198 @@ class _NavRow extends StatelessWidget {
   }
 }
 
-class _SwitchRow extends StatelessWidget {
+class _RowIcon extends StatelessWidget {
   final IconData icon;
-  final Color tint;
-  final Color iconColor;
-  final String label;
-  final String? subtitle;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-  final bool last;
-
-  const _SwitchRow({
-    required this.icon,
-    required this.tint,
-    required this.iconColor,
-    required this.label,
-    required this.value,
-    required this.onChanged,
-    this.subtitle,
-    this.last = false,
-  });
+  final Color color;
+  const _RowIcon(this.icon, this.color);
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-      decoration: _rowBorder(last),
-      child: Row(
-        children: [
-          _RowIcon(icon, tint, iconColor),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: AppTextStyles.titleMedium),
-                if (subtitle != null)
-                  Text(subtitle!, style: AppTextStyles.bodySmall),
-              ],
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Icon(icon, size: 18, color: color),
+    );
+  }
+}
+
+class _RowText extends StatelessWidget {
+  final String label;
+  final String? subtitle;
+  final Color color;
+
+  const _RowText({
+    required this.label,
+    this.subtitle,
+    this.color = AppColors.textPrimary,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontFamily: _font,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: color,
+          ),
+        ),
+        if (subtitle != null) ...[
+          const SizedBox(height: 1),
+          Text(
+            subtitle!,
+            style: const TextStyle(
+              fontFamily: _font,
+              fontSize: 12,
+              color: AppColors.textSecondary,
+              height: 1.3,
             ),
           ),
-          Switch(
-            value: value,
-            onChanged: onChanged,
-            activeThumbColor: Colors.white,
-            activeTrackColor: AppColors.success,
+        ],
+      ],
+    );
+  }
+}
+
+class _NavRow extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String label;
+  final String? subtitle;
+
+  /// Small grey value on the right, like a count.
+  final String? trailing;
+  final bool destructive;
+  final VoidCallback onTap;
+
+  const _NavRow({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.onTap,
+    this.subtitle,
+    this.trailing,
+    this.destructive = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: [
+              _RowIcon(icon, color),
+              const SizedBox(width: 14),
+              Expanded(
+                child: _RowText(
+                  label: label,
+                  subtitle: subtitle,
+                  color: destructive ? AppColors.error : AppColors.textPrimary,
+                ),
+              ),
+              if (trailing != null)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: Text(
+                    trailing!,
+                    style: const TextStyle(
+                      fontFamily: _font,
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              if (!destructive)
+                const Icon(Icons.chevron_right, color: AppColors.textMuted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tap anywhere on the row to flip the switch, not just the switch itself.
+class _SwitchRow extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String label;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _SwitchRow({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return MergeSemantics(
+      child: InkWell(
+        onTap: () => onChanged(!value),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+          child: Row(
+            children: [
+              _RowIcon(icon, color),
+              const SizedBox(width: 14),
+              Expanded(child: _RowText(label: label, subtitle: subtitle)),
+              const SizedBox(width: 8),
+              Switch(
+                value: value,
+                onChanged: onChanged,
+                activeThumbColor: Colors.white,
+                activeTrackColor: AppColors.success,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Warning extends StatelessWidget {
+  final String text;
+  const _Warning(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.warning_amber_rounded,
+              size: 16, color: AppColors.warning),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontFamily: _font,
+                fontSize: 12,
+                color: AppColors.warning,
+                height: 1.35,
+              ),
+            ),
           ),
         ],
       ),

@@ -65,8 +65,43 @@ void main() {
     await pumpProfile(tester);
     expect(tester.takeException(), isNull);
     expect(find.text('Jayson Wong'), findsOneWidget);
-    expect(find.text('🩸 O+ Donor'), findsOneWidget);
-    expect(find.text('DONATIONS'), findsOneWidget);
+    expect(find.text('Blood type O+'), findsOneWidget);
+    expect(find.text('Can donate now'), findsOneWidget);
+    expect(find.text('Donations'), findsOneWidget);
+    expect(find.text('Silver Donor'), findsOneWidget);
+    // No back arrow: the bottom nav is the way out.
+    expect(find.byType(BackButton), findsNothing);
+  });
+
+  testWidgets('fits a small phone with the real font', (tester) async {
+    final loader = FontLoader('Inter')
+      ..addFont(rootBundle.load('assets/fonts/Inter_18pt-Regular.ttf'));
+    await loader.load();
+    await pumpProfile(tester);
+    tester.view.physicalSize = const Size(960, 1920); // 320 x 640
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Log Out'), 300);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tapping a setting row flips its switch', (tester) async {
+    await pumpProfile(tester);
+    expect(find.textContaining('may miss urgent requests'), findsNothing);
+
+    await tester.tap(find.text('Emergency Alerts'));
+    await tester.pump();
+    expect(find.textContaining('may miss urgent requests'), findsOneWidget);
+
+    await tester.tap(find.text('Emergency Alerts'));
+    await tester.pump();
+    expect(find.textContaining('may miss urgent requests'), findsNothing);
+  });
+
+  testWidgets('tapping the photo opens Edit Profile', (tester) async {
+    await pumpProfile(tester);
+    await tester.tap(find.byType(UserAvatar));
+    await tester.pumpAndSettle();
+    expect(find.text('Save Changes'), findsOneWidget);
   });
 
   testWidgets('edit name updates profile', (tester) async {
@@ -87,7 +122,7 @@ void main() {
 
   group('profile photo', () {
     Finder avatarWith(String? url) => find.byWidgetPredicate(
-        (w) => w is UserAvatar && w.photoUrl == url && w.size == 72);
+        (w) => w is UserAvatar && w.photoUrl == url && w.size == 84);
 
     testWidgets('add one from the gallery, then remove it', (tester) async {
       final picker = FakePicker();
