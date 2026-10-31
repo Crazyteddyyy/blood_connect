@@ -45,6 +45,14 @@ class LocationService {
         ),
       );
 
+  /// Live position while navigating. Fires every 5 m of movement.
+  Stream<Position> positionStream() => Geolocator.getPositionStream(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.bestForNavigation,
+          distanceFilter: 5,
+        ),
+      );
+
   Future<bool> openAppSettings() => Geolocator.openAppSettings();
 
   Future<bool> openLocationSettings() => Geolocator.openLocationSettings();

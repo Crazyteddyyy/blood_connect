@@ -33,6 +33,7 @@ class AppConstants {
   static const String routeDonateConfirmed = '/donate-confirmed';
   static const String routeRouteToHospital = '/route-to-hospital';
   static const String routeNearbyMap = '/nearby-map';
+  static const String routeDirections = '/directions';
   static const String routeAppointments = '/appointments';
   static const String routeBookAppointment = '/book-appointment';
   static const String routeAppointmentDetail = '/appointment-detail';

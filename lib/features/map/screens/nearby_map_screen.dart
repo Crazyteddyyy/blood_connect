@@ -1,15 +1,15 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/services/location_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/loading_indicator.dart';
 import '../centre_model.dart';
+import '../widgets/map_widgets.dart';
 
 /// OpenStreetMap of donation centres. No API key or billing needed.
 /// Needs location access first.
@@ -36,6 +36,13 @@ class _NearbyMapScreenState extends State<NearbyMapScreen>
   static const _klCentre = LatLng(3.1390, 101.6869);
 
   final _map = MapController();
+
+  // Pull-up list sheet, as a share of the screen height.
+  static const _sheetMin = 0.14; // just the handle and first row peek
+  static const _sheetMid = 0.42;
+  static const _sheetMax = 0.88;
+  final _sheet = DraggableScrollableController();
+  double _sheetSize = _sheetMid;
   bool _mapReady = false;
 
   LocationAccess? _access; // null while checking
@@ -64,6 +71,7 @@ class _NearbyMapScreenState extends State<NearbyMapScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _map.dispose();
+    _sheet.dispose();
     super.dispose();
   }
 
@@ -136,6 +144,11 @@ class _NearbyMapScreenState extends State<NearbyMapScreen>
   void _select(CentreModel c) {
     setState(() => _selectedId = c.id);
     _moveTo(LatLng(c.lat, c.lng), 15);
+    // Pulled up high? Drop the sheet back so the picked pin shows.
+    if (_sheet.isAttached && _sheet.size > _sheetMid) {
+      _sheet.animateTo(_sheetMid,
+          duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    }
   }
 
   void _recentre() {
@@ -147,17 +160,12 @@ class _NearbyMapScreenState extends State<NearbyMapScreen>
     _moveTo(LatLng(p.latitude, p.longitude), 14);
   }
 
-  Future<void> _directions(CentreModel c) async {
-    final ok = await launchUrl(
-      c.directionsUri(defaultTargetPlatform),
-      mode: LaunchMode.externalApplication,
-    );
-    if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Couldn't open a maps app.")),
+  /// Opens Blood Connect's own directions screen.
+  void _directions(CentreModel c) => Navigator.pushNamed(
+        context,
+        AppConstants.routeDirections,
+        arguments: c.id,
       );
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -167,35 +175,68 @@ class _NearbyMapScreenState extends State<NearbyMapScreen>
       body: switch (_access) {
         null => const LoadingIndicator(message: 'Checking location access…'),
         LocationAccess.granted => _buildMapView(),
-        final access => _PermissionPrompt(access: access, onAction: _ask),
+        final access =>
+          LocationPermissionPrompt(access: access, onAction: _ask),
       },
     );
   }
 
   Widget _buildMapView() {
     final centres = _sortedCentres;
-    return Column(
-      children: [
-        Expanded(flex: 5, child: _buildMap()),
-        Expanded(
-          flex: 4,
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-            itemCount: centres.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (_, i) {
-              final c = centres[i];
-              return _CentreTile(
-                centre: c,
-                distanceKm: _distanceKm(c),
-                selected: c.id == _selectedId,
-                onTap: () => _select(c),
-                onDirections: () => _directions(c),
-              );
-            },
+    return LayoutBuilder(
+      builder: (context, box) => Stack(
+        children: [
+          // The map ends where the sheet starts, so the whole visible map
+          // (and the OpenStreetMap credit) is never hidden under the sheet.
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            // Tuck 20 px under the sheet's rounded corners.
+            bottom: (box.maxHeight * _sheetSize - 20).clamp(0, box.maxHeight),
+            child: _buildMap(),
           ),
-        ),
-      ],
+          NotificationListener<DraggableScrollableNotification>(
+            onNotification: (n) {
+              setState(() => _sheetSize = n.extent);
+              return false;
+            },
+            child: DraggableScrollableSheet(
+              controller: _sheet,
+              initialChildSize: _sheetMid,
+              minChildSize: _sheetMin,
+              maxChildSize: _sheetMax,
+              snap: true,
+              snapSizes: const [_sheetMid],
+              builder: (context, scroll) => Material(
+                color: AppColors.background,
+                elevation: 8,
+                clipBehavior: Clip.antiAlias,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(20)),
+                child: ListView.separated(
+                  controller: scroll,
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  itemCount: centres.length + 1,
+                  separatorBuilder: (_, i) =>
+                      SizedBox(height: i == 0 ? 0 : 10),
+                  itemBuilder: (_, i) {
+                    if (i == 0) return _SheetHandle(count: centres.length);
+                    final c = centres[i - 1];
+                    return _CentreTile(
+                      centre: c,
+                      distanceKm: _distanceKm(c),
+                      selected: c.id == _selectedId,
+                      onTap: () => _select(c),
+                      onDirections: () => _directions(c),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -220,11 +261,7 @@ class _NearbyMapScreenState extends State<NearbyMapScreen>
             onTap: (_, _) => setState(() => _selectedId = null),
           ),
           children: [
-            TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              // OpenStreetMap asks every app to identify itself.
-              userAgentPackageName: 'com.example.blood_connect',
-            ),
+            osmTileLayer(),
             MarkerLayer(
               markers: [
                 if (me != null)
@@ -232,7 +269,7 @@ class _NearbyMapScreenState extends State<NearbyMapScreen>
                     point: LatLng(me.latitude, me.longitude),
                     width: 24,
                     height: 24,
-                    child: const _MeDot(),
+                    child: const MeDot(),
                   ),
                 for (final c in CentreModel.mock)
                   Marker(
@@ -249,18 +286,7 @@ class _NearbyMapScreenState extends State<NearbyMapScreen>
                   ),
               ],
             ),
-            // Required credit for using OpenStreetMap data.
-            RichAttributionWidget(
-              attributions: [
-                TextSourceAttribution(
-                  'OpenStreetMap contributors',
-                  onTap: () => launchUrl(
-                    Uri.parse('https://www.openstreetmap.org/copyright'),
-                    mode: LaunchMode.externalApplication,
-                  ),
-                ),
-              ],
-            ),
+            osmAttribution(),
           ],
         ),
         Positioned(
@@ -281,28 +307,6 @@ class _NearbyMapScreenState extends State<NearbyMapScreen>
 }
 
 // ── Map markers ──────────────────────────────────────────────────────────────
-class _MeDot extends StatelessWidget {
-  const _MeDot();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.info,
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 3),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.info.withValues(alpha: 0.35),
-            blurRadius: 8,
-            spreadRadius: 4,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _CentrePin extends StatelessWidget {
   final CentreModel centre;
   final bool selected;
@@ -354,83 +358,37 @@ class _CentrePin extends StatelessWidget {
   }
 }
 
-// ── Permission prompt ────────────────────────────────────────────────────────
-class _PermissionPrompt extends StatelessWidget {
-  final LocationAccess access;
-  final VoidCallback onAction;
-
-  const _PermissionPrompt({required this.access, required this.onAction});
+// ── Centre tile ──────────────────────────────────────────────────────────────
+/// Grey grab bar at the top of the sheet. Drag anywhere on the sheet to move it.
+class _SheetHandle extends StatelessWidget {
+  final int count;
+  const _SheetHandle({required this.count});
 
   @override
   Widget build(BuildContext context) {
-    final (title, body, button) = switch (access) {
-      LocationAccess.serviceOff => (
-          'Location is turned off',
-          'Turn on your phone\'s location so we can show donation centres '
-              'near you.',
-          'Turn On Location',
-        ),
-      LocationAccess.deniedForever => (
-          'Location access is blocked',
-          'You blocked location for Blood Connect. Open Settings, tap '
-              'Permissions, then allow Location.',
-          'Open Settings',
-        ),
-      _ => (
-          'Allow location access',
-          'Blood Connect uses your location to show nearby donation centres '
-              'and match you with urgent requests close to you.',
-          'Allow Location Access',
-        ),
-    };
-
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 80,
-              height: 80,
-              decoration: const BoxDecoration(
-                color: AppColors.infoLight,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.location_on_outlined,
-                  size: 40, color: AppColors.info),
-            ),
-            const SizedBox(height: 20),
-            Text(title,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.headlineLarge),
-            const SizedBox(height: 8),
-            Text(body,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.bodyMedium
-                    .copyWith(color: AppColors.textSecondary)),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: onAction,
-                icon: const Icon(Icons.my_location, size: 18),
-                label: Text(button),
+    return Padding(
+      padding: const EdgeInsets.only(top: 10, bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 5,
+              decoration: BoxDecoration(
+                color: AppColors.border,
+                borderRadius: BorderRadius.circular(3),
               ),
             ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: () => Navigator.maybePop(context),
-              child: const Text('Not now'),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 10),
+          Text('$count centres nearby', style: AppTextStyles.titleMedium),
+        ],
       ),
     );
   }
 }
 
-// ── Centre tile ──────────────────────────────────────────────────────────────
 class _CentreTile extends StatelessWidget {
   final CentreModel centre;
   final double? distanceKm;

@@ -1,0 +1,214 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:blood_connect/core/services/location_service.dart';
+import 'package:blood_connect/core/services/routing_service.dart';
+import 'package:blood_connect/core/theme/app_theme.dart';
+import 'package:blood_connect/features/map/navigation_progress.dart';
+import 'package:blood_connect/features/map/screens/directions_screen.dart';
+
+/// A small OSRM reply: east along Jalan A, turn left, north up Jalan B.
+final _osrmJson = jsonEncode({
+  'code': 'Ok',
+  'routes': [
+    {
+      'distance': 2220.0,
+      'duration': 300.0,
+      'geometry': {
+        'type': 'LineString',
+        'coordinates': [
+          [101.7000, 3.1400],
+          [101.7100, 3.1400],
+          [101.7100, 3.1500],
+        ],
+      },
+      'legs': [
+        {
+          'summary': 'Jalan A, Jalan B',
+          'steps': [
+            {
+              'distance': 1110.0,
+              'name': 'Jalan A',
+              'maneuver': {
+                'type': 'depart',
+                'location': [101.7000, 3.1400]
+              },
+            },
+            {
+              'distance': 1110.0,
+              'name': 'Jalan B',
+              'maneuver': {
+                'type': 'turn',
+                'modifier': 'left',
+                'location': [101.7100, 3.1400]
+              },
+            },
+            {
+              'distance': 0.0,
+              'name': 'Jalan B',
+              'maneuver': {
+                'type': 'arrive',
+                'location': [101.7100, 3.1500]
+              },
+            },
+          ],
+        },
+      ],
+    },
+  ],
+});
+
+Position _pos(double lat, double lng) => Position(
+      latitude: lat,
+      longitude: lng,
+      timestamp: DateTime(2026),
+      accuracy: 5,
+      altitude: 0,
+      altitudeAccuracy: 0,
+      heading: 0,
+      headingAccuracy: 0,
+      speed: 0,
+      speedAccuracy: 0,
+    );
+
+class FakeLocation extends LocationService {
+  final moves = StreamController<Position>();
+
+  @override
+  Future<LocationAccess> check() async => LocationAccess.granted;
+
+  @override
+  Future<Position> currentPosition() async => _pos(3.1400, 101.7000);
+
+  @override
+  Stream<Position> positionStream() => moves.stream;
+}
+
+class FakeRouting extends RoutingService {
+  int calls = 0;
+
+  @override
+  Future<List<RouteResult>> route(LatLng from, LatLng to) async {
+    calls++;
+    return RoutingService.parse(_osrmJson);
+  }
+}
+
+void main() {
+  group('RoutingService.parse', () {
+    test('reads the line, totals and steps', () {
+      final r = RoutingService.parse(_osrmJson).single;
+      expect(r.points, hasLength(3));
+      expect(r.points.first, const LatLng(3.1400, 101.7000));
+      expect(r.durationS, 300);
+      expect(r.summary, 'Jalan A, Jalan B');
+      expect(r.steps.map((s) => s.instruction), [
+        'Start on Jalan A',
+        'Turn left onto Jalan B',
+        'Arrive at your destination',
+      ]);
+    });
+
+    test('no route is a clear error', () {
+      expect(
+        () => RoutingService.parse('{"code":"NoRoute","routes":[]}'),
+        throwsA(isA<RoutingException>()),
+      );
+    });
+
+    test('roundabout and U-turn wording', () {
+      const at = LatLng(0, 0);
+      expect(
+        const RouteStep(
+                type: 'roundabout',
+                modifier: 'right',
+                road: 'Jalan C',
+                exit: 2,
+                distanceM: 0,
+                location: at)
+            .instruction,
+        'At the roundabout, take exit 2 onto Jalan C',
+      );
+      expect(
+        const RouteStep(
+                type: 'turn',
+                modifier: 'uturn',
+                road: '',
+                distanceM: 0,
+                location: at)
+            .instruction,
+        'Make a U-turn',
+      );
+    });
+  });
+
+  group('NavigationProgress', () {
+    final route = RoutingService.parse(_osrmJson).single;
+
+    test('at the start, the next turn is the left onto Jalan B', () {
+      final snap = NavigationProgress(route).update(const LatLng(3.1400, 101.7000));
+      expect(snap.next!.instruction, 'Turn left onto Jalan B');
+      expect(snap.toNextM, closeTo(1110, 15));
+      expect(snap.offRouteM, lessThan(1));
+      expect(snap.arrived, isFalse);
+    });
+
+    test('after the turn, the next step is arriving', () {
+      final snap = NavigationProgress(route).update(const LatLng(3.1450, 101.7100));
+      expect(snap.next!.type, 'arrive');
+      expect(snap.remainingM, closeTo(555, 15));
+    });
+
+    test('far from the line counts as off route', () {
+      final snap = NavigationProgress(route).update(const LatLng(3.1300, 101.7050));
+      expect(snap.offRouteM, greaterThan(1000));
+    });
+
+    test('at the end counts as arrived', () {
+      final snap = NavigationProgress(route).update(const LatLng(3.1500, 101.7100));
+      expect(snap.arrived, isTrue);
+    });
+  });
+
+  testWidgets('plans a route, guides turn by turn, then arrives',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 4800);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final location = FakeLocation();
+    final routing = FakeRouting();
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
+      home: DirectionsScreen(
+        centreId: 'hkl',
+        service: location,
+        routing: routing,
+        showMap: false,
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    // Preview: our own route, with Google/Waze only as a backup.
+    expect(find.text('Fastest route'), findsOneWidget);
+    expect(find.text('5 min'), findsOneWidget);
+    expect(find.text('Open in another maps app'), findsOneWidget);
+
+    await tester.tap(find.text('Start Navigation'));
+    await tester.pumpAndSettle();
+
+    // Turn-by-turn banner.
+    expect(find.text('Turn left onto Jalan B'), findsOneWidget);
+    expect(find.text('End'), findsOneWidget);
+
+    // Drive to the end.
+    location.moves.add(_pos(3.1500, 101.7100));
+    await tester.pumpAndSettle();
+    expect(find.text("You've arrived"), findsOneWidget);
+    expect(routing.calls, 1);
+  });
+}
