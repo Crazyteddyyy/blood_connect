@@ -36,6 +36,13 @@ class _NearbyMapScreenState extends State<NearbyMapScreen>
   static const _klCentre = LatLng(3.1390, 101.6869);
 
   final _map = MapController();
+
+  // Pull-up list sheet, as a share of the screen height.
+  static const _sheetMin = 0.14; // just the handle and first row peek
+  static const _sheetMid = 0.42;
+  static const _sheetMax = 0.88;
+  final _sheet = DraggableScrollableController();
+  double _sheetSize = _sheetMid;
   bool _mapReady = false;
 
   LocationAccess? _access; // null while checking
@@ -64,6 +71,7 @@ class _NearbyMapScreenState extends State<NearbyMapScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _map.dispose();
+    _sheet.dispose();
     super.dispose();
   }
 
@@ -136,6 +144,11 @@ class _NearbyMapScreenState extends State<NearbyMapScreen>
   void _select(CentreModel c) {
     setState(() => _selectedId = c.id);
     _moveTo(LatLng(c.lat, c.lng), 15);
+    // Pulled up high? Drop the sheet back so the picked pin shows.
+    if (_sheet.isAttached && _sheet.size > _sheetMid) {
+      _sheet.animateTo(_sheetMid,
+          duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    }
   }
 
   void _recentre() {
@@ -170,28 +183,60 @@ class _NearbyMapScreenState extends State<NearbyMapScreen>
 
   Widget _buildMapView() {
     final centres = _sortedCentres;
-    return Column(
-      children: [
-        Expanded(flex: 5, child: _buildMap()),
-        Expanded(
-          flex: 4,
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-            itemCount: centres.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (_, i) {
-              final c = centres[i];
-              return _CentreTile(
-                centre: c,
-                distanceKm: _distanceKm(c),
-                selected: c.id == _selectedId,
-                onTap: () => _select(c),
-                onDirections: () => _directions(c),
-              );
-            },
+    return LayoutBuilder(
+      builder: (context, box) => Stack(
+        children: [
+          // The map ends where the sheet starts, so the whole visible map
+          // (and the OpenStreetMap credit) is never hidden under the sheet.
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            // Tuck 20 px under the sheet's rounded corners.
+            bottom: (box.maxHeight * _sheetSize - 20).clamp(0, box.maxHeight),
+            child: _buildMap(),
           ),
-        ),
-      ],
+          NotificationListener<DraggableScrollableNotification>(
+            onNotification: (n) {
+              setState(() => _sheetSize = n.extent);
+              return false;
+            },
+            child: DraggableScrollableSheet(
+              controller: _sheet,
+              initialChildSize: _sheetMid,
+              minChildSize: _sheetMin,
+              maxChildSize: _sheetMax,
+              snap: true,
+              snapSizes: const [_sheetMid],
+              builder: (context, scroll) => Material(
+                color: AppColors.background,
+                elevation: 8,
+                clipBehavior: Clip.antiAlias,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(20)),
+                child: ListView.separated(
+                  controller: scroll,
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  itemCount: centres.length + 1,
+                  separatorBuilder: (_, i) =>
+                      SizedBox(height: i == 0 ? 0 : 10),
+                  itemBuilder: (_, i) {
+                    if (i == 0) return _SheetHandle(count: centres.length);
+                    final c = centres[i - 1];
+                    return _CentreTile(
+                      centre: c,
+                      distanceKm: _distanceKm(c),
+                      selected: c.id == _selectedId,
+                      onTap: () => _select(c),
+                      onDirections: () => _directions(c),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -314,6 +359,36 @@ class _CentrePin extends StatelessWidget {
 }
 
 // ── Centre tile ──────────────────────────────────────────────────────────────
+/// Grey grab bar at the top of the sheet. Drag anywhere on the sheet to move it.
+class _SheetHandle extends StatelessWidget {
+  final int count;
+  const _SheetHandle({required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 10, bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 5,
+              decoration: BoxDecoration(
+                color: AppColors.border,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text('$count centres nearby', style: AppTextStyles.titleMedium),
+        ],
+      ),
+    );
+  }
+}
+
 class _CentreTile extends StatelessWidget {
   final CentreModel centre;
   final double? distanceKm;
