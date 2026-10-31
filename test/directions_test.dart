@@ -202,6 +202,100 @@ void main() {
     expect(tester.getTopLeft(handle).dy, moreOrLessEquals(start, epsilon: 1));
   });
 
+  testWidgets('pulling up moves the whole sheet, and stops at its content',
+      (tester) async {
+    // A normal phone, where the sheet's content is taller than its start size.
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
+      home: DirectionsScreen(
+        service: FakeLocation(),
+        routing: FakeRouting(),
+        showMap: false,
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final handle = find.byKey(const Key('directions-sheet-handle'));
+    final start = tester.getTopLeft(handle).dy;
+
+    await tester.drag(handle, const Offset(0, -1400));
+    await tester.pumpAndSettle();
+    final top = tester.getTopLeft(handle).dy;
+    // The sheet itself went up, with the grab bar still at its top edge,
+    // not scrolled away inside a sheet that stayed put.
+    final sheetTop = tester
+        .getTopLeft(find.ancestor(of: handle, matching: find.byType(Material)).first)
+        .dy;
+    expect(top, lessThan(start - 20));
+    expect(top - sheetTop, moreOrLessEquals(0, epsilon: 1));
+    // Everything in the sheet shows, so nothing is cut off at the bottom.
+    expect(tester.getBottomLeft(find.text('Open in another maps app')).dy,
+        lessThanOrEqualTo(640));
+
+    // It stops there: no empty space under the content.
+    await tester.drag(handle, const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(handle).dy, moreOrLessEquals(top, epsilon: 1));
+    expect(tester.takeException(), isNull);
+  });
+
+  group('leaving while driving goes back to the screen that opened it', () {
+    Future<void> openAndStart(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 4800);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.light,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => DirectionsScreen(
+                      centreId: 'hkl',
+                      service: FakeLocation(),
+                      routing: FakeRouting(),
+                      showMap: false,
+                    ),
+                  ),
+                ),
+                child: const Text('Nearby Centres'),
+              ),
+            ),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('Nearby Centres'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start Navigation'));
+      await tester.pumpAndSettle();
+      expect(find.text('End'), findsOneWidget);
+    }
+
+    testWidgets('End button', (tester) async {
+      await openAndStart(tester);
+      await tester.tap(find.text('End'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DirectionsScreen), findsNothing);
+      expect(find.text('Nearby Centres'), findsOneWidget);
+    });
+
+    testWidgets('phone back button', (tester) async {
+      await openAndStart(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(DirectionsScreen), findsNothing);
+      expect(find.text('Nearby Centres'), findsOneWidget);
+    });
+  });
+
   testWidgets('plans a route, guides turn by turn, then arrives',
       (tester) async {
     tester.view.physicalSize = const Size(1080, 4800);

@@ -55,12 +55,19 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   final _mapKey = GlobalKey();
   bool _mapReady = false;
 
-  // Pull-down sheet before driving, as a share of the screen height.
-  // It opens at its tallest; the user can only pull it down.
+  // Route sheet before driving, as a share of the screen height.
+  // It opens at _sheetStart. Pulling up moves the whole sheet, like Nearby
+  // Centres, but only until all its content shows, so there's never empty
+  // space under it covering the map.
   static const _sheetMin = 0.2; // name and first route still peek out
-  static const _sheetMax = 0.42;
+  static const _sheetStart = 0.42;
+  static const _sheetCap = 0.88;
   final _sheet = DraggableScrollableController();
-  double _sheetSize = _sheetMax;
+  double _sheetSize = _sheetStart;
+
+  /// Tallest size that is still filled by content. Measured on the fly,
+  /// since it grows when the route steps are opened.
+  double _sheetFit = _sheetStart;
 
   late CentreModel _centre;
   bool _readArgs = false;
@@ -257,9 +264,18 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     setState(() => _phase = _Phase.arrived);
   }
 
+  /// Stops guidance and leaves, back to the screen that opened Directions
+  /// (Nearby Centres, Home, Emergency or Appointments).
+  /// Phone back while driving does the same.
   void _end() {
     _sub?.cancel();
     _sub = null;
+    final nav = Navigator.of(context);
+    if (nav.canPop()) {
+      nav.pop();
+      return;
+    }
+    // Opened as the only screen (only happens in tests): show the routes again.
     setState(() {
       _phase = _Phase.preview;
       _progress = null;
@@ -347,39 +363,49 @@ class _DirectionsScreenState extends State<DirectionsScreen>
             },
             child: DraggableScrollableSheet(
               controller: _sheet,
-              initialChildSize: _sheetMax,
+              initialChildSize: _sheetStart,
               minChildSize: _sheetMin,
-              maxChildSize: _sheetMax,
+              maxChildSize: _sheetFit,
               snap: true,
+              // Snap back to the start size too, once there's room above it.
+              snapSizes:
+                  _sheetFit > _sheetStart + 0.01 ? const [_sheetStart] : null,
               builder: (context, scroll) => Material(
                 color: AppColors.surface,
                 elevation: 8,
                 clipBehavior: Clip.antiAlias,
                 borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(20)),
-                child: SingleChildScrollView(
-                  controller: scroll,
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                  child: SafeArea(
-                    top: false,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Grab bar. Drag anywhere on the sheet to move it.
-                        Center(
-                          child: Container(
-                            key: const Key('directions-sheet-handle'),
-                            margin: const EdgeInsets.only(top: 10, bottom: 12),
-                            width: 40,
-                            height: 5,
-                            decoration: BoxDecoration(
-                              color: AppColors.border,
-                              borderRadius: BorderRadius.circular(3),
+                child: NotificationListener<ScrollMetricsNotification>(
+                  onNotification: (n) {
+                    _fitSheet(n.metrics, box.maxHeight);
+                    return false;
+                  },
+                  child: SingleChildScrollView(
+                    controller: scroll,
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                    child: SafeArea(
+                      top: false,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Grab bar. Drag anywhere on the sheet to move it.
+                          Center(
+                            child: Container(
+                              key: const Key('directions-sheet-handle'),
+                              margin:
+                                  const EdgeInsets.only(top: 10, bottom: 12),
+                              width: 40,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                color: AppColors.border,
+                                borderRadius: BorderRadius.circular(3),
+                              ),
                             ),
                           ),
-                        ),
-                        _buildPreview(),
-                      ],
+                          _buildPreview(),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -389,6 +415,14 @@ class _DirectionsScreenState extends State<DirectionsScreen>
         ],
       ),
     );
+  }
+
+  /// Lets the sheet grow just tall enough to show all its content.
+  void _fitSheet(ScrollMetrics m, double height) {
+    if (height <= 0) return;
+    final content = m.maxScrollExtent + m.viewportDimension;
+    final fit = (content / height).clamp(_sheetStart, _sheetCap);
+    if ((fit - _sheetFit).abs() > 0.005) setState(() => _sheetFit = fit);
   }
 
   Widget _buildMap() {
