@@ -6,9 +6,11 @@ import '../../../core/constants/app_constants.dart';
 import '../../auth/auth_provider.dart';
 import '../../appointments/appointment_model.dart';
 import '../../history/donation_record_model.dart';
+import '../../map/centre_model.dart';
 import '../donor_progress.dart';
 import '../widgets/donor_status_cards.dart';
 import '../widgets/featured_campaigns.dart';
+import '../widgets/nearby_centre_card.dart';
 import 'home_screen.dart';
 
 class HomeTab extends StatelessWidget {
@@ -177,26 +179,15 @@ class HomeTab extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          _CentreCard(
-            name: 'Hospital Kuala Lumpur',
+          // Name and hours come from the same centre list the map uses.
+          NearbyCentreCard(
+            centre: CentreModel.byId('hkl')!,
             distance: '2.4 km',
-            hours: '8:00 AM – 5:00 PM',
-            onTap: () => Navigator.pushNamed(
-              context,
-              AppConstants.routeNearbyMap,
-              arguments: 'hkl',
-            ),
           ),
           const SizedBox(height: 8),
-          _CentreCard(
-            name: 'Pusat Darah Negara',
+          NearbyCentreCard(
+            centre: CentreModel.byId('pdn')!,
             distance: '4.1 km',
-            hours: '8:00 AM – 4:30 PM',
-            onTap: () => Navigator.pushNamed(
-              context,
-              AppConstants.routeNearbyMap,
-              arguments: 'pdn',
-            ),
           ),
           const SizedBox(height: 32),
         ],
@@ -394,93 +385,6 @@ class _Stat extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _CentreCard extends StatelessWidget {
-  final String name;
-  final String distance;
-  final String hours;
-  final VoidCallback onTap;
-
-  const _CentreCard({
-    required this.name,
-    required this.distance,
-    required this.hours,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppColors.errorLight,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(
-                Icons.local_hospital_outlined,
-                color: AppColors.primary,
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    hours,
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.infoLight,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                distance,
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.info,
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

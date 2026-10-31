@@ -43,6 +43,15 @@ class _CampaignCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Long-press for a quick preview. Taps work as before.
+    return CampaignPeek(
+      campaign: campaign,
+      radius: 16,
+      child: _card(context),
+    );
+  }
+
+  Widget _card(BuildContext context) {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(

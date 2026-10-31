@@ -1,7 +1,167 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/peek_menu.dart';
 import '../campaign_model.dart';
+
+/// Join or leave (open campaign), or set or remove a reminder (upcoming).
+/// Shows a snackbar. Used by the Join button and the long-press menu.
+void toggleCampaign(BuildContext context, CampaignModel campaign) {
+  final isUpcoming = campaign.status == CampaignStatus.upcoming;
+  final notifier = isUpcoming ? CampaignModel.reminders : CampaignModel.joined;
+  final active = notifier.value.contains(campaign.id);
+  CampaignModel.toggle(notifier, campaign.id);
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      content: Text(isUpcoming
+          ? (active
+              ? 'Reminder removed'
+              : 'We will remind you before ${campaign.title}')
+          : (active
+              ? 'You left ${campaign.title}'
+              : 'You joined ${campaign.title}')),
+    ));
+}
+
+/// Long-press a campaign card to preview it and join without opening it.
+class CampaignPeek extends StatelessWidget {
+  final CampaignModel campaign;
+  final Widget child;
+  final double radius;
+
+  const CampaignPeek({
+    super.key,
+    required this.campaign,
+    required this.child,
+    this.radius = 14,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = campaign;
+    final isUpcoming = c.status == CampaignStatus.upcoming;
+    final notifier = isUpcoming ? CampaignModel.reminders : CampaignModel.joined;
+
+    // Rebuilds on join, so the menu always shows the current choice.
+    return ValueListenableBuilder<Set<String>>(
+      valueListenable: notifier,
+      builder: (context, ids, _) {
+        final active = ids.contains(c.id);
+        return PeekMenu(
+          radius: radius,
+          preview: CampaignPreview(campaign: c),
+          actions: [
+            if (c.status != CampaignStatus.closed)
+              PeekAction(
+                label: isUpcoming
+                    ? (active ? 'Remove Reminder' : 'Remind Me')
+                    : (active ? 'Leave Campaign' : 'Join Campaign'),
+                icon: isUpcoming
+                    ? (active ? CupertinoIcons.bell_slash : CupertinoIcons.bell)
+                    : (active
+                        ? CupertinoIcons.person_badge_minus
+                        : CupertinoIcons.person_add),
+                isDefault: !active,
+                isDestructive: active,
+                onPressed: () => toggleCampaign(context, c),
+              ),
+            PeekAction(
+              label: 'View Details',
+              icon: CupertinoIcons.info_circle,
+              onPressed: () => Navigator.pushNamed(
+                context,
+                AppConstants.routeCampaignDetail,
+                arguments: c,
+              ),
+            ),
+          ],
+          child: child,
+        );
+      },
+    );
+  }
+}
+
+/// The bigger card in the long-press preview: what the list card leaves out.
+class CampaignPreview extends StatelessWidget {
+  final CampaignModel campaign;
+  const CampaignPreview({super.key, required this.campaign});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = campaign;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CampaignCover(campaign: c, titleSize: 17),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('By ${c.organiser}', style: AppTextStyles.bodySmall),
+              const SizedBox(height: 10),
+              _InfoLine(icon: Icons.event_outlined, text: c.dateRange),
+              _InfoLine(icon: Icons.schedule, text: c.timeRange),
+              _InfoLine(icon: Icons.location_on_outlined, text: c.location),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text('Needs',
+                      style: AppTextStyles.labelMedium
+                          .copyWith(fontWeight: FontWeight.w600)),
+                  for (final g in c.bloodGroupsNeeded)
+                    CampaignPill(
+                      label: g,
+                      bg: AppColors.errorLight,
+                      fg: AppColors.primary,
+                      border: AppColors.errorBorder,
+                    ),
+                  CampaignJoinedCount(campaign: c),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                c.description,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.bodyMedium
+                    .copyWith(color: AppColors.textSecondary, height: 1.45),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _InfoLine extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _InfoLine({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: AppColors.textSecondary),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: AppTextStyles.bodyMedium)),
+        ],
+      ),
+    );
+  }
+}
 
 /// Photo cover with category + title on a dark fade.
 /// Box is 16:9 — same shape as the photos — so the full photo shows,
@@ -173,20 +333,7 @@ class CampaignActionButton extends StatelessWidget {
             ? (active ? 'Reminder Set' : 'Remind Me')
             : (active ? 'Joined' : (large ? 'Join Campaign' : 'Join'));
 
-        void onTap() {
-          CampaignModel.toggle(notifier, campaign.id);
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(
-              content: Text(isUpcoming
-                  ? (active
-                      ? 'Reminder removed'
-                      : 'We will remind you before ${campaign.title}')
-                  : (active
-                      ? 'You left ${campaign.title}'
-                      : 'You joined ${campaign.title}')),
-            ));
-        }
+        void onTap() => toggleCampaign(context, campaign);
 
         if (active) {
           return OutlinedButton.icon(

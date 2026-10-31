@@ -68,6 +68,11 @@ class _FeaturedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Long-press for a quick preview. Taps work as before.
+    return CampaignPeek(campaign: campaign, child: _card(context));
+  }
+
+  Widget _card(BuildContext context) {
     return SizedBox(
       width: _cardWidth,
       child: Material(
