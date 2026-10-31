@@ -5,6 +5,7 @@ import '../../../app/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/confirmation_dialog.dart';
+import '../../../core/widgets/user_avatar.dart';
 import '../../auth/auth_provider.dart';
 import '../../auth/user_model.dart';
 import '../../history/donation_record_model.dart';
@@ -169,7 +170,6 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initial = user.name.isNotEmpty ? user.name[0].toUpperCase() : '?';
     return Container(
       padding: EdgeInsets.fromLTRB(
         20,
@@ -186,24 +186,13 @@ class _Hero extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Container(
-            width: 72,
-            height: 72,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.2),
-              border: Border.all(color: Colors.white, width: 2),
-            ),
-            child: Text(
-              initial,
-              style: const TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 30,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-              ),
-            ),
+          UserAvatar(
+            name: user.name,
+            photoUrl: user.photoUrl,
+            size: 72,
+            background: Colors.white.withValues(alpha: 0.2),
+            foreground: Colors.white,
+            borderColor: Colors.white,
           ),
           const SizedBox(height: 12),
           Text(

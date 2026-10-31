@@ -1,18 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/services/photo_picker.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/app_input_field.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../../../core/widgets/user_avatar.dart';
 import '../../auth/auth_provider.dart';
 
-/// Donors may change their name and phone only.
+enum _PhotoChoice { camera, gallery, remove }
+
+/// Donors may change their photo, name and phone only.
 /// Email, IC, date of birth and blood type are identity / medical data,
 /// so they are locked here and changed by staff.
 class EditProfileScreen extends StatefulWidget {
-  const EditProfileScreen({super.key});
+  /// Tests pass a fake. The app uses the phone's camera and photos.
+  final PhotoPicker picker;
+
+  const EditProfileScreen({super.key, this.picker = const PhotoPicker()});
 
   @override
   State<EditProfileScreen> createState() => _EditProfileScreenState();
@@ -24,6 +32,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _phone;
   late final String _originalName;
   late final String _originalPhone;
+  String? _originalPhoto;
+
+  /// The photo as it will be saved. Shown right away, saved on Save Changes.
+  String? _photo;
 
   @override
   void initState() {
@@ -31,6 +43,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final user = context.read<AuthProvider>().user;
     _originalName = user?.name ?? '';
     _originalPhone = user?.phone ?? '';
+    _originalPhoto = user?.photoUrl;
+    _photo = _originalPhoto;
     _name = TextEditingController(text: _originalName)..addListener(_refresh);
     _phone = TextEditingController(text: _originalPhone)..addListener(_refresh);
   }
@@ -39,7 +53,64 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   bool get _changed =>
       _name.text.trim() != _originalName ||
-      _phone.text.trim() != _originalPhone;
+      _phone.text.trim() != _originalPhone ||
+      _photo != _originalPhoto;
+
+  Future<void> _changePhoto() async {
+    final choice = await showModalBottomSheet<_PhotoChoice>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: AppColors.surface,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.picker.canTakePhoto)
+              ListTile(
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: const Text('Take Photo'),
+                onTap: () => Navigator.pop(sheet, _PhotoChoice.camera),
+              ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choose from Gallery'),
+              onTap: () => Navigator.pop(sheet, _PhotoChoice.gallery),
+            ),
+            if (_photo != null)
+              ListTile(
+                leading:
+                    const Icon(Icons.delete_outline, color: AppColors.error),
+                title: const Text('Remove Photo',
+                    style: TextStyle(color: AppColors.error)),
+                onTap: () => Navigator.pop(sheet, _PhotoChoice.remove),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+
+    if (choice == _PhotoChoice.remove) {
+      setState(() => _photo = null);
+      return;
+    }
+    final camera = choice == _PhotoChoice.camera;
+    try {
+      final path = await widget.picker.pick(camera: camera);
+      if (path != null && mounted) setState(() => _photo = path);
+    } on PlatformException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text(
+            "Couldn't open the ${camera ? 'camera' : 'gallery'}. "
+            'Allow access for Blood Connect in Settings, then try again.',
+          ),
+        ));
+    }
+  }
 
   @override
   void dispose() {
@@ -55,6 +126,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final ok = await context.read<AuthProvider>().updateProfile(
       name: _name.text,
       phone: _phone.text,
+      photoUrl: _photo,
+      removePhoto: _photo == null && _originalPhoto != null,
     );
     if (!ok) return;
     nav.pop();
@@ -75,6 +148,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
           children: [
+            _PhotoEditor(
+              name: _name.text.trim().isEmpty ? user.name : _name.text,
+              photoUrl: _photo,
+              onTap: _changePhoto,
+            ),
+            const SizedBox(height: 20),
             AppInputField(
               label: 'Full Name',
               controller: _name,
@@ -159,6 +238,71 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Big round photo with a camera badge. Tap it, or the text under it.
+class _PhotoEditor extends StatelessWidget {
+  final String name;
+  final String? photoUrl;
+  final VoidCallback onTap;
+
+  const _PhotoEditor({
+    required this.name,
+    required this.photoUrl,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final label = photoUrl == null ? 'Add Photo' : 'Change Photo';
+    return Column(
+      children: [
+        Semantics(
+          button: true,
+          label: label,
+          excludeSemantics: true,
+          child: InkWell(
+            onTap: onTap,
+            customBorder: const CircleBorder(),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                UserAvatar(
+                  name: name,
+                  photoUrl: photoUrl,
+                  size: 96,
+                  background: AppColors.errorLight,
+                  foreground: AppColors.primary,
+                  borderColor: AppColors.surface,
+                ),
+                Positioned(
+                  right: -2,
+                  bottom: -2,
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.surface, width: 3),
+                    ),
+                    child: const Icon(Icons.photo_camera,
+                        size: 16, color: Colors.white),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        TextButton(
+          onPressed: onTap,
+          style: TextButton.styleFrom(minimumSize: const Size(0, 40)),
+          child: Text(label),
+        ),
+      ],
     );
   }
 }
