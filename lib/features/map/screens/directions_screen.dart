@@ -468,25 +468,32 @@ class _DirectionsScreenState extends State<DirectionsScreen>
           )
         else
           Container(color: AppColors.infoLight),
-        if (_phase == _Phase.navigating && _snap != null)
-          Positioned(
-            left: 12,
-            right: 12,
-            top: 12,
-            child: _TurnBanner(snap: _snap!),
-          ),
+        // Top of the map: turn banner while driving, then the 🎯 button
+        // on the right. Kept off the bottom so it never covers the
+        // OpenStreetMap credit or touches the sheet.
         Positioned(
+          left: 12,
           right: 12,
-          bottom: 12,
-          child: FloatingActionButton.small(
-            heroTag: 'directions-recentre',
-            tooltip: _phase == _Phase.navigating ? 'Follow me' : 'Show route',
-            backgroundColor: AppColors.surface,
-            foregroundColor: AppColors.info,
-            onPressed: _recentre,
-            child: Icon(_phase == _Phase.navigating
-                ? Icons.my_location
-                : Icons.zoom_out_map),
+          top: 12,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (_phase == _Phase.navigating && _snap != null) ...[
+                _TurnBanner(snap: _snap!),
+                const SizedBox(height: 10),
+              ],
+              FloatingActionButton.small(
+                heroTag: 'directions-recentre',
+                tooltip:
+                    _phase == _Phase.navigating ? 'Follow me' : 'Show route',
+                backgroundColor: AppColors.surface,
+                foregroundColor: AppColors.info,
+                onPressed: _recentre,
+                child: Icon(_phase == _Phase.navigating
+                    ? Icons.my_location
+                    : Icons.zoom_out_map),
+              ),
+            ],
           ),
         ),
       ],
