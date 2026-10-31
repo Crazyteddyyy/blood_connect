@@ -52,7 +52,15 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   static const _rerouteGap = Duration(seconds: 15);
 
   final _map = MapController();
+  final _mapKey = GlobalKey();
   bool _mapReady = false;
+
+  // Pull-down sheet before driving, as a share of the screen height.
+  // It opens at its tallest; the user can only pull it down.
+  static const _sheetMin = 0.2; // name and first route still peek out
+  static const _sheetMax = 0.42;
+  final _sheet = DraggableScrollableController();
+  double _sheetSize = _sheetMax;
 
   late CentreModel _centre;
   bool _readArgs = false;
@@ -100,6 +108,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     _sub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _map.dispose();
+    _sheet.dispose();
     super.dispose();
   }
 
@@ -294,12 +303,14 @@ class _DirectionsScreenState extends State<DirectionsScreen>
         appBar: AppBar(title: Text(widget.title)),
         body: switch (_access) {
           null => const LoadingIndicator(message: 'Checking location access…'),
-          LocationAccess.granted => Column(
-              children: [
-                Expanded(child: _buildMap()),
-                _buildPanel(),
-              ],
-            ),
+          LocationAccess.granted => _phase == _Phase.preview
+              ? _buildPreviewLayout()
+              : Column(
+                  children: [
+                    Expanded(child: _keyedMap()),
+                    _buildPanel(),
+                  ],
+                ),
           final access => LocationPermissionPrompt(
               access: access,
               onAction: _ask,
@@ -307,6 +318,75 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                   'and guide you there turn by turn.',
             ),
         },
+      ),
+    );
+  }
+
+  /// Same map widget in both layouts, so it isn't rebuilt on Start.
+  Widget _keyedMap() => KeyedSubtree(key: _mapKey, child: _buildMap());
+
+  /// Before driving: map with a pull-up sheet, like Nearby Centres.
+  Widget _buildPreviewLayout() {
+    return LayoutBuilder(
+      builder: (context, box) => Stack(
+        children: [
+          // The map ends where the sheet starts, so the route, the 🎯
+          // button and the OpenStreetMap credit are never hidden.
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            // Tuck 20 px under the sheet's rounded corners.
+            bottom: (box.maxHeight * _sheetSize - 20).clamp(0, box.maxHeight),
+            child: _keyedMap(),
+          ),
+          NotificationListener<DraggableScrollableNotification>(
+            onNotification: (n) {
+              setState(() => _sheetSize = n.extent);
+              return false;
+            },
+            child: DraggableScrollableSheet(
+              controller: _sheet,
+              initialChildSize: _sheetMax,
+              minChildSize: _sheetMin,
+              maxChildSize: _sheetMax,
+              snap: true,
+              builder: (context, scroll) => Material(
+                color: AppColors.surface,
+                elevation: 8,
+                clipBehavior: Clip.antiAlias,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(20)),
+                child: SingleChildScrollView(
+                  controller: scroll,
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                  child: SafeArea(
+                    top: false,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Grab bar. Drag anywhere on the sheet to move it.
+                        Center(
+                          child: Container(
+                            key: const Key('directions-sheet-handle'),
+                            margin: const EdgeInsets.only(top: 10, bottom: 12),
+                            width: 40,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: AppColors.border,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ),
+                        ),
+                        _buildPreview(),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

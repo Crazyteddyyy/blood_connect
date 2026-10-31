@@ -174,6 +174,34 @@ void main() {
     });
   });
 
+  testWidgets('route sheet drags down to show more map', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4800);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
+      home: DirectionsScreen(
+        service: FakeLocation(),
+        routing: FakeRouting(),
+        showMap: false,
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final handle = find.byKey(const Key('directions-sheet-handle'));
+    final start = tester.getTopLeft(handle).dy;
+
+    await tester.drag(handle, const Offset(0, 900));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(handle).dy, greaterThan(start));
+
+    await tester.drag(handle, const Offset(0, -1400));
+    await tester.pumpAndSettle();
+    // Can't go higher than where it started.
+    expect(tester.getTopLeft(handle).dy, moreOrLessEquals(start, epsilon: 1));
+  });
+
   testWidgets('plans a route, guides turn by turn, then arrives',
       (tester) async {
     tester.view.physicalSize = const Size(1080, 4800);
