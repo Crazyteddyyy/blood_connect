@@ -1,0 +1,5 @@
+# Flutter regenerates these with LF endings on every pub get / run.
+# Pin them to LF so Git on Windows stops marking them as changed.
+macos/Flutter/GeneratedPluginRegistrant.swift text eol=lf
+windows/flutter/generated_plugin_registrant.cc text eol=lf
+windows/flutter/generated_plugins.cmake text eol=lf
