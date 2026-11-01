@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../auth_provider.dart';
+import '../widgets/auth_header.dart';
+import 'login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -19,14 +21,25 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _init() async {
-    await Future.delayed(const Duration(seconds: 2));
+    await Future.delayed(const Duration(milliseconds: 1600));
     if (!mounted) return;
     final auth = context.read<AuthProvider>();
     await auth.checkAuth();
     if (!mounted) return;
-    Navigator.pushReplacementNamed(
+    if (auth.isLoggedIn) {
+      Navigator.pushReplacementNamed(context, AppConstants.routeHome);
+      return;
+    }
+    // No page transition: Login's first frame looks exactly like this
+    // splash, then its red header shrinks into the curve.
+    Navigator.pushReplacement(
       context,
-      auth.isLoggedIn ? AppConstants.routeHome : AppConstants.routeLogin,
+      PageRouteBuilder(
+        settings: const RouteSettings(name: AppConstants.routeLogin),
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+        pageBuilder: (context, animation, secondary) => const LoginScreen(playIntro: true),
+      ),
     );
   }
 
@@ -34,43 +47,19 @@ class _SplashScreenState extends State<SplashScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.primary,
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Icon(
-                Icons.bloodtype,
-                color: AppColors.primary,
-                size: 48,
-              ),
-            ),
-            const SizedBox(height: 24),
-            const Text(
-              'Blood Connect',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 28,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Saving lives together',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 14,
-                color: Colors.white70,
-              ),
-            ),
-          ],
+      body: LayoutBuilder(
+        builder: (context, box) => TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 700),
+          curve: Curves.easeOut,
+          builder: (context, v, _) => AuthHeader(
+            progress: 0,
+            height: box.maxHeight,
+            topPadding: MediaQuery.paddingOf(context).top,
+            titleOpacity: v,
+          ),
         ),
       ),
     );
