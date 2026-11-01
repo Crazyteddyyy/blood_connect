@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import '../../core/constants/app_constants.dart';
+import 'fake_auth_backend.dart';
 
 /// HTTP client for the Blood Connect Java REST API.
 /// All methods are stubbed — replace the `throw UnimplementedError` bodies
@@ -14,12 +15,18 @@ class ApiClient {
   final _storage = const FlutterSecureStorage();
   final _client = http.Client();
 
+  /// True until the Java API is ready: login and sign up use pretend
+  /// accounts kept on the phone. Demo: test@gmail.com / test1234.
+  static const bool useFakeBackend = true;
+  late final _fake = FakeAuthBackend(_storage);
+
   // ─── Auth ──────────────────────────────────────────────────────────────────
 
   Future<Map<String, dynamic>> login({
     required String email,
     required String password,
   }) async {
+    if (useFakeBackend) return _fake.login(email: email, password: password);
     // TODO: replace with real call
     // return _post('/auth/login', {'email': email, 'password': password});
     throw UnimplementedError('login not wired to backend yet');
@@ -34,10 +41,21 @@ class ApiClient {
     required String bloodGroup,
     required String dateOfBirth,
   }) async {
+    if (useFakeBackend) {
+      return _fake.register({
+        'name': name,
+        'email': email,
+        'phone': phone,
+        'icNumber': icNumber,
+        'bloodGroup': bloodGroup,
+        'dateOfBirth': dateOfBirth,
+      }, password);
+    }
     throw UnimplementedError('register not wired to backend yet');
   }
 
   Future<void> forgotPassword({required String email}) async {
+    if (useFakeBackend) return _fake.forgotPassword();
     throw UnimplementedError('forgotPassword not wired to backend yet');
   }
 

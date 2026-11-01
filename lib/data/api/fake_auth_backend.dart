@@ -1,0 +1,86 @@
+import 'dart:convert';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'api_client.dart';
+
+/// Pretend auth server, so Login and Sign up work before the Java API
+/// exists. Accounts are kept on this phone only.
+///
+/// TODO(backend): set [ApiClient.useFakeBackend] to false and delete this
+/// file once /auth/login and /auth/register are live.
+class FakeAuthBackend {
+  FakeAuthBackend(this._storage);
+
+  final FlutterSecureStorage _storage;
+  static const _key = 'fake_accounts';
+  static const _delay = Duration(milliseconds: 600);
+
+  /// Works from the first launch.
+  static const demoEmail = 'test@gmail.com';
+  static const demoPassword = 'test1234';
+  static const Map<String, dynamic> _demoUser = {
+    'id': 'test-001',
+    'name': 'Test User',
+    'email': demoEmail,
+    'phone': '011-23456789',
+    'icNumber': '000101101234',
+    'bloodGroup': 'O+',
+    'dateOfBirth': '2000-01-01',
+    'role': 'donor',
+    'isEligible': true,
+  };
+
+  Future<Map<String, dynamic>> login({
+    required String email,
+    required String password,
+  }) async {
+    await Future.delayed(_delay);
+    final accounts = await _load();
+    final account = accounts[email.trim().toLowerCase()];
+    if (account == null || account['password'] != password) {
+      throw const ApiException('Wrong email or password.', 401);
+    }
+    return _session(account['user'] as Map<String, dynamic>);
+  }
+
+  Future<Map<String, dynamic>> register(Map<String, dynamic> user,
+      String password) async {
+    await Future.delayed(_delay);
+    final accounts = await _load();
+    final email = (user['email'] as String).trim().toLowerCase();
+    if (accounts.containsKey(email)) {
+      throw const ApiException('This email already has an account.', 409);
+    }
+    final saved = {
+      ...user,
+      'id': 'fake-${DateTime.now().millisecondsSinceEpoch}',
+      'email': email,
+      'role': 'donor',
+      'isEligible': true,
+    };
+    accounts[email] = {'password': password, 'user': saved};
+    await _storage.write(key: _key, value: jsonEncode(accounts));
+    return _session(saved);
+  }
+
+  Future<void> forgotPassword() => Future.delayed(_delay);
+
+  Map<String, dynamic> _session(Map<String, dynamic> user) => {
+        'token': 'fake-token-${user['id']}',
+        'user': user,
+      };
+
+  Future<Map<String, Map<String, dynamic>>> _load() async {
+    final raw = await _storage.read(key: _key);
+    final accounts = <String, Map<String, dynamic>>{};
+    if (raw != null) {
+      (jsonDecode(raw) as Map<String, dynamic>).forEach(
+        (k, v) => accounts[k] = v as Map<String, dynamic>,
+      );
+    }
+    accounts.putIfAbsent(
+      demoEmail,
+      () => {'password': demoPassword, 'user': _demoUser},
+    );
+    return accounts;
+  }
+}
