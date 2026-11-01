@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:blood_connect/core/constants/app_constants.dart';
+import 'package:blood_connect/features/auth/widgets/auth_header.dart';
 import 'package:blood_connect/features/home/screens/home_screen.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,12 +55,18 @@ void main() {
     // Splash, then the fade starts.
     await tester.pump(const Duration(milliseconds: 1700));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 450));
-    // Mid-fade: the splash is still under a part-faded Home.
+    // Home is built at once, under a copy of the splash.
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text('BLOOD CONNECT'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 250)); // wait, then start
+    await tester.pump(const Duration(milliseconds: 450));
+    // Mid-fade: the red copy is part-way gone.
+    final cover = tester.widget<Opacity>(find
+        .ancestor(of: find.byType(AuthHeader), matching: find.byType(Opacity))
+        .first);
+    expect(cover.opacity, inExclusiveRange(0.1, 0.9));
 
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 800));
     expect(find.byType(LoginScreen), findsNothing);
     expect(find.text('BLOOD CONNECT'), findsNothing);
 

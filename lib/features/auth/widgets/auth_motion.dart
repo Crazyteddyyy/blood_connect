@@ -24,6 +24,16 @@ Route<T> authRoute<T>(Widget page, {String? name}) => PageRouteBuilder<T>(
       },
     );
 
+/// Route from the splash into Home when already logged in. No route
+/// animation: Home draws a copy of the splash on top and fades it away
+/// once it's ready (see HomeScreen.fromSplash).
+Route<void> splashToHomeRoute() => PageRouteBuilder<void>(
+      settings: const RouteSettings(name: AppConstants.routeHome),
+      transitionDuration: Duration.zero,
+      pageBuilder: (context, animation, secondary) =>
+          const HomeScreen(fromSplash: true),
+    );
+
 /// Route into Home after logging in or signing up: Home fades in over
 /// the screen you were on.
 Route<void> homeRoute() => PageRouteBuilder<void>(

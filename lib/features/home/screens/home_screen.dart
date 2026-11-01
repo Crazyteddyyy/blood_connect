@@ -4,13 +4,17 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/blood_group_badge.dart';
 import '../../auth/auth_provider.dart';
 import '../../auth/user_model.dart';
+import '../../auth/widgets/auth_header.dart';
 import '../../emergency/screens/emergency_screen.dart';
 import '../../appointments/screens/appointments_screen.dart';
 import '../../profile/screens/profile_screen.dart';
 import 'home_tab.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  /// True when opened from the splash: the red splash fades away on top.
+  final bool fromSplash;
+
+  const HomeScreen({super.key, this.fromSplash = false});
 
   static const homeTab = 0;
   static const emergencyTab = 1;
@@ -31,8 +35,28 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   int _currentIndex = 0;
+
+  // From the splash: a copy of the red splash sits on top of Home and
+  // fades away. It starts only after Home has drawn, because Home's first
+  // frames can be slow (debug mode, first map) and would eat a timed fade.
+  late final AnimationController _splashCover = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+    value: widget.fromSplash ? 1 : 0,
+  );
+
+  Future<void> _startSplashFade() async {
+    await WidgetsBinding.instance.endOfFrame;
+    await Future.delayed(const Duration(milliseconds: 200));
+    if (!mounted) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _splashCover.value = 0;
+    } else {
+      _splashCover.reverse();
+    }
+  }
 
   // Android keeps the app alive in the background, so reopening it just
   // shows this screen again. Fade it in so it feels refreshed.
@@ -47,6 +71,7 @@ class _HomeScreenState extends State<HomeScreen>
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onShow: _fadeIn);
+    if (widget.fromSplash) _startSplashFade();
   }
 
   void _fadeIn() {
@@ -60,6 +85,7 @@ class _HomeScreenState extends State<HomeScreen>
   void dispose() {
     _lifecycle.dispose();
     _reopenFade.dispose();
+    _splashCover.dispose();
     super.dispose();
   }
 
@@ -76,12 +102,32 @@ class _HomeScreenState extends State<HomeScreen>
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
 
-    return ColoredBox(
-      color: AppColors.surface,
-      child: FadeTransition(
-        opacity: CurvedAnimation(parent: _reopenFade, curve: Curves.easeInOut),
-        child: _buildScaffold(user),
-      ),
+    return Stack(
+      children: [
+        ColoredBox(
+          color: AppColors.surface,
+          child: FadeTransition(
+            opacity:
+                CurvedAnimation(parent: _reopenFade, curve: Curves.easeInOut),
+            child: _buildScaffold(user),
+          ),
+        ),
+        AnimatedBuilder(
+          animation: _splashCover,
+          builder: (context, _) => _splashCover.value == 0
+              ? const SizedBox.shrink()
+              : IgnorePointer(
+                  child: Opacity(
+                    opacity: Curves.easeInOut.transform(_splashCover.value),
+                    child: AuthHeader(
+                      progress: 0,
+                      height: MediaQuery.sizeOf(context).height,
+                      topPadding: MediaQuery.paddingOf(context).top,
+                    ),
+                  ),
+                ),
+        ),
+      ],
     );
   }
 

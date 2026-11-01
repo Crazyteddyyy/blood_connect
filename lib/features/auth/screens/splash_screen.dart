@@ -29,7 +29,7 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
     if (auth.isLoggedIn) {
       // Home fades in over the red splash.
-      Navigator.pushReplacement(context, homeRoute());
+      Navigator.pushReplacement(context, splashToHomeRoute());
       return;
     }
     // No page transition: Login's first frame looks exactly like this
