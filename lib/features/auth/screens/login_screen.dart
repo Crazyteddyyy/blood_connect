@@ -8,7 +8,10 @@ import '../../../core/utils/validators.dart';
 import '../../../core/widgets/error_message.dart';
 import '../auth_provider.dart';
 import '../widgets/auth_header.dart';
+import '../widgets/auth_fields.dart';
+import '../widgets/auth_motion.dart';
 import '../widgets/social_buttons.dart';
+import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   /// True when coming from the splash: the full red screen shrinks into
@@ -27,7 +30,6 @@ class _LoginScreenState extends State<LoginScreen>
   final _formKey = GlobalKey<FormState>();
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
-  bool _obscure = true;
 
   late final AnimationController _intro = AnimationController(
     vsync: this,
@@ -138,10 +140,14 @@ class _LoginScreenState extends State<LoginScreen>
               physics: done ? null : const NeverScrollableScrollPhysics(),
               child: Column(
                 children: [
-                  AuthHeader(
-                    progress: _headerT.value,
-                    height: headerH,
-                    topPadding: topPad,
+                  Hero(
+                    tag: authHeaderHeroTag,
+                    flightShuttleBuilder: authHeaderFlight,
+                    child: AuthHeader(
+                      progress: _headerT.value,
+                      height: headerH,
+                      topPadding: topPad,
+                    ),
                   ),
                   Opacity(
                     opacity: _formT.value,
@@ -185,8 +191,8 @@ class _LoginScreenState extends State<LoginScreen>
                 const SizedBox(height: 16),
               ],
 
-              const _Label('Email'),
-              _PillField(
+              const AuthLabel('Email'),
+              AuthField(
                 controller: _emailCtrl,
                 hint: 'Enter your email',
                 validator: Validators.email,
@@ -194,25 +200,14 @@ class _LoginScreenState extends State<LoginScreen>
               ),
               const SizedBox(height: 16),
 
-              const _Label('Password'),
-              _PillField(
+              const AuthLabel('Password'),
+              AuthField(
                 controller: _passwordCtrl,
                 hint: 'Enter your password',
                 validator: Validators.password,
-                obscureText: _obscure,
+                password: true,
                 textInputAction: TextInputAction.done,
                 onEditingComplete: _submit,
-                suffix: IconButton(
-                  tooltip: _obscure ? 'Show password' : 'Hide password',
-                  icon: Icon(
-                    _obscure
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    size: 20,
-                    color: AppColors.textSecondary,
-                  ),
-                  onPressed: () => setState(() => _obscure = !_obscure),
-                ),
               ),
 
               Align(
@@ -334,9 +329,12 @@ class _LoginScreenState extends State<LoginScreen>
                       ),
                     ),
                     GestureDetector(
-                      onTap: () => Navigator.pushNamed(
+                      onTap: () => Navigator.push(
                         context,
-                        AppConstants.routeRegister,
+                        authRoute<void>(
+                          const RegisterScreen(),
+                          name: AppConstants.routeRegister,
+                        ),
                       ),
                       child: const Padding(
                         padding: EdgeInsets.symmetric(vertical: 8),
@@ -373,85 +371,6 @@ class _LoginScreenState extends State<LoginScreen>
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _Label extends StatelessWidget {
-  final String text;
-  const _Label(this.text);
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(left: 4, bottom: 8),
-        child: Text(
-          text,
-          style: const TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
-          ),
-        ),
-      );
-}
-
-/// Soft grey, fully rounded field, like the reference design.
-class _PillField extends StatelessWidget {
-  final TextEditingController controller;
-  final String hint;
-  final String? Function(String?)? validator;
-  final TextInputType keyboardType;
-  final TextInputAction textInputAction;
-  final bool obscureText;
-  final VoidCallback? onEditingComplete;
-  final Widget? suffix;
-
-  const _PillField({
-    required this.controller,
-    required this.hint,
-    this.validator,
-    this.keyboardType = TextInputType.text,
-    this.textInputAction = TextInputAction.next,
-    this.obscureText = false,
-    this.onEditingComplete,
-    this.suffix,
-  });
-
-  static const _radius = BorderRadius.all(Radius.circular(28));
-
-  @override
-  Widget build(BuildContext context) {
-    OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
-          borderRadius: _radius,
-          borderSide: BorderSide(color: c, width: w),
-        );
-    return TextFormField(
-      controller: controller,
-      validator: validator,
-      keyboardType: keyboardType,
-      textInputAction: textInputAction,
-      obscureText: obscureText,
-      onEditingComplete: onEditingComplete,
-      style: const TextStyle(fontFamily: 'Inter', fontSize: 15),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: const TextStyle(
-          fontFamily: 'Inter',
-          fontSize: 15,
-          color: AppColors.textHint,
-        ),
-        filled: true,
-        fillColor: const Color(0xFFF2F2F5),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        suffixIcon: suffix,
-        border: border(Colors.transparent),
-        enabledBorder: border(Colors.transparent),
-        focusedBorder: border(AppColors.primary, 1.5),
-        errorBorder: border(AppColors.error),
-        focusedErrorBorder: border(AppColors.error, 1.5),
       ),
     );
   }

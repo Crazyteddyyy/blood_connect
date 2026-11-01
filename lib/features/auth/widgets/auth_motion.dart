@@ -1,0 +1,52 @@
+import 'package:flutter/material.dart';
+
+/// Route between Login and Sign up. The red header is a Hero, so it stays
+/// put while the new form slides in from the right.
+Route<T> authRoute<T>(Widget page, {String? name}) => PageRouteBuilder<T>(
+      settings: RouteSettings(name: name),
+      transitionDuration: const Duration(milliseconds: 550),
+      reverseTransitionDuration: const Duration(milliseconds: 450),
+      pageBuilder: (context, animation, secondary) => page,
+      transitionsBuilder: (context, animation, secondary, child) {
+        if (MediaQuery.disableAnimationsOf(context)) return child;
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return SlideTransition(
+          position: Tween(begin: const Offset(1, 0), end: Offset.zero)
+              .animate(curved),
+          child: child,
+        );
+      },
+    );
+
+/// Fades and lifts [child] in as its screen arrives. Give each row a
+/// rising [index] so the form builds up one row after another.
+class StaggerIn extends StatelessWidget {
+  final int index;
+  final Widget child;
+
+  const StaggerIn({super.key, required this.index, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final route = ModalRoute.of(context)?.animation;
+    if (route == null || MediaQuery.disableAnimationsOf(context)) return child;
+    final start = (0.25 + index * 0.06).clamp(0.0, 0.8);
+    final a = CurvedAnimation(
+      parent: route,
+      curve: Interval(start, (start + 0.4).clamp(0.0, 1.0),
+          curve: Curves.easeOutCubic),
+    );
+    return FadeTransition(
+      opacity: a,
+      child: SlideTransition(
+        position: Tween(begin: const Offset(0, 0.4), end: Offset.zero)
+            .animate(a),
+        child: child,
+      ),
+    );
+  }
+}
