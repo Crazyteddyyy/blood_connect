@@ -85,7 +85,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       dateOfBirth: _dobForApi,
     );
     if (success && mounted) {
-      Navigator.pushReplacementNamed(context, AppConstants.routeHome);
+      // Clear Login too, so Back on Home doesn't return to it.
+      Navigator.pushAndRemoveUntil(context, homeRoute(), (_) => false);
     }
   }
 

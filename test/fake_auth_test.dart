@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:blood_connect/features/auth/auth_provider.dart';
 import 'package:blood_connect/features/auth/screens/login_screen.dart';
+import 'package:blood_connect/features/home/screens/home_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -50,6 +52,10 @@ void main() {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
+    // Real font, so Home measures text like on a phone.
+    final inter = FontLoader('Inter')
+      ..addFont(rootBundle.load('assets/fonts/Inter_18pt-Regular.ttf'));
+    await inter.load();
     await tester.pumpWidget(ChangeNotifierProvider(
       create: (_) => AuthProvider(),
       child: MaterialApp(
@@ -63,7 +69,11 @@ void main() {
     await tester.tap(find.widgetWithText(ElevatedButton, 'Login'));
     await tester.runAsync(
         () => Future.delayed(const Duration(milliseconds: 800)));
-    await tester.pumpAndSettle();
-    expect(find.text('HOME'), findsOneWidget);
+    // Welcome screen, then Home zooms in.
+    // Home fades in.
+    for (var i = 0; i < 15; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 }

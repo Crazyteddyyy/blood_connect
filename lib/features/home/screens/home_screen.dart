@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/blood_group_badge.dart';
 import '../../auth/auth_provider.dart';
+import '../../auth/user_model.dart';
 import '../../emergency/screens/emergency_screen.dart';
 import '../../appointments/screens/appointments_screen.dart';
 import '../../profile/screens/profile_screen.dart';
@@ -29,8 +30,38 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen>
+    with SingleTickerProviderStateMixin {
   int _currentIndex = 0;
+
+  // Android keeps the app alive in the background, so reopening it just
+  // shows this screen again. Fade it in so it feels refreshed.
+  late final AnimationController _reopenFade = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+    value: 1,
+  );
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onShow: _fadeIn);
+  }
+
+  void _fadeIn() {
+    if (!mounted || MediaQuery.disableAnimationsOf(context)) return;
+    // Not when another screen (e.g. Directions) is on top.
+    if (ModalRoute.of(context)?.isCurrent == false) return;
+    _reopenFade.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _reopenFade.dispose();
+    super.dispose();
+  }
 
   void _select(int i) => setState(() => _currentIndex = i);
 
@@ -45,6 +76,16 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
 
+    return ColoredBox(
+      color: AppColors.surface,
+      child: FadeTransition(
+        opacity: CurvedAnimation(parent: _reopenFade, curve: Curves.easeInOut),
+        child: _buildScaffold(user),
+      ),
+    );
+  }
+
+  Widget _buildScaffold(UserModel? user) {
     return Scaffold(
       appBar: _currentIndex == 0
           ? AppBar(

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_constants.dart';
+import '../../home/screens/home_screen.dart';
 
 /// Route between Login and Sign up. The red header is a Hero, so it stays
 /// put while the new form slides in from the right.
@@ -17,6 +19,21 @@ Route<T> authRoute<T>(Widget page, {String? name}) => PageRouteBuilder<T>(
         return SlideTransition(
           position: Tween(begin: const Offset(1, 0), end: Offset.zero)
               .animate(curved),
+          child: child,
+        );
+      },
+    );
+
+/// Route into Home after logging in or signing up: Home fades in over
+/// the screen you were on.
+Route<void> homeRoute() => PageRouteBuilder<void>(
+      settings: const RouteSettings(name: AppConstants.routeHome),
+      transitionDuration: const Duration(milliseconds: 900),
+      pageBuilder: (context, animation, secondary) => const HomeScreen(),
+      transitionsBuilder: (context, animation, secondary, child) {
+        if (MediaQuery.disableAnimationsOf(context)) return child;
+        return FadeTransition(
+          opacity: CurvedAnimation(parent: animation, curve: Curves.easeInOut),
           child: child,
         );
       },

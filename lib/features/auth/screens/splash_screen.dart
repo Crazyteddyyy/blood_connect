@@ -4,6 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../auth_provider.dart';
 import '../widgets/auth_header.dart';
+import '../widgets/auth_motion.dart';
 import 'login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -27,7 +28,8 @@ class _SplashScreenState extends State<SplashScreen> {
     await auth.checkAuth();
     if (!mounted) return;
     if (auth.isLoggedIn) {
-      Navigator.pushReplacementNamed(context, AppConstants.routeHome);
+      // Home fades in over the red splash.
+      Navigator.pushReplacement(context, homeRoute());
       return;
     }
     // No page transition: Login's first frame looks exactly like this

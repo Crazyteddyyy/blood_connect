@@ -7,6 +7,7 @@ import 'package:blood_connect/app/blood_connect_app.dart';
 import 'package:blood_connect/core/constants/app_constants.dart';
 import 'package:blood_connect/features/auth/auth_provider.dart';
 import 'package:blood_connect/features/auth/screens/login_screen.dart';
+import 'package:blood_connect/features/home/screens/home_screen.dart';
 import 'package:blood_connect/features/auth/widgets/auth_header.dart';
 
 Future<void> _loadInter() async {
@@ -97,15 +98,27 @@ void main() {
       await tester.pump();
       expect(find.text('$p sign-in is coming soon.'), findsOneWidget);
     }
-    expect(find.text('HOME'), findsNothing);
+    expect(find.byType(HomeScreen), findsNothing);
   });
 
-  testWidgets('Dev Login goes to Home', (tester) async {
+  testWidgets('Dev Login: Home fades in over Login', (tester) async {
     _phone(tester);
     await tester.pumpWidget(_login());
     await tester.tap(find.text('Dev Login'));
-    await tester.pumpAndSettle();
-    expect(find.text('HOME'), findsOneWidget);
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    // Mid-fade: both screens are there, Home part-way visible.
+    expect(find.byType(LoginScreen), findsOneWidget);
+    final fade = tester.widget<FadeTransition>(find
+        .ancestor(
+            of: find.byType(HomeScreen), matching: find.byType(FadeTransition))
+        .first);
+    expect(fade.opacity.value, inExclusiveRange(0.2, 0.8));
+
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(LoginScreen), findsNothing);
   });
 
   testWidgets('empty form shows errors, eye toggles password', (tester) async {
@@ -113,7 +126,7 @@ void main() {
     await tester.pumpWidget(_login());
     await tester.tap(find.widgetWithText(ElevatedButton, 'Login'));
     await tester.pump();
-    expect(find.text('HOME'), findsNothing);
+    expect(find.byType(HomeScreen), findsNothing);
 
     final pw = find.byType(EditableText).last;
     expect(tester.widget<EditableText>(pw).obscureText, isTrue);

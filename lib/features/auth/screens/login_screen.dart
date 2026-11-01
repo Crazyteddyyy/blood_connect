@@ -71,7 +71,8 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   void _replayIntro() {
-    if (!mounted || MediaQuery.disableAnimationsOf(context)) return;
+    if (!mounted || _leaving) return;
+    if (MediaQuery.disableAnimationsOf(context)) return;
     // Not when another screen (e.g. Forgot Password) is on top.
     if (ModalRoute.of(context)?.isCurrent == false) return;
     FocusScope.of(context).unfocus();
@@ -96,9 +97,18 @@ class _LoginScreenState extends State<LoginScreen>
       email: _emailCtrl.text.trim(),
       password: _passwordCtrl.text,
     );
-    if (success && mounted) {
-      Navigator.pushReplacementNamed(context, AppConstants.routeHome);
-    }
+    if (success && mounted) await _enterHome();
+  }
+
+  /// Set once login succeeds, so reopening the app mid-fade doesn't
+  /// replay the intro.
+  bool _leaving = false;
+
+  /// Login -> Home: Home fades in over the Login screen.
+  Future<void> _enterHome() async {
+    FocusScope.of(context).unfocus();
+    _leaving = true;
+    Navigator.pushReplacement(context, homeRoute());
   }
 
   // TODO(backend): real Facebook / Google / Apple sign-in.
@@ -114,9 +124,7 @@ class _LoginScreenState extends State<LoginScreen>
   // ── Dev bypass (remove before production) ──
   Future<void> _devLogin() async {
     await context.read<AuthProvider>().loginWithMockUser();
-    if (mounted) {
-      Navigator.pushReplacementNamed(context, AppConstants.routeHome);
-    }
+    if (mounted) await _enterHome();
   }
 
   @override
