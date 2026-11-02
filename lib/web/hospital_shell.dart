@@ -6,6 +6,9 @@ import '../core/widgets/confirmation_dialog.dart';
 import '../features/auth/auth_provider.dart';
 import '../features/hospital/hospital_provider.dart';
 import '../features/map/centre_model.dart';
+import 'dashboard_page.dart';
+import 'new_request_dialog.dart';
+import 'requests_page.dart';
 
 /// The pages in the side menu, in order.
 enum HospitalPage { dashboard, requests, donors, bank, settings }
@@ -41,14 +44,40 @@ class HospitalShell extends StatefulWidget {
     return true;
   }
 
+  /// Opens Requests with one request highlighted.
+  static void openRequest(BuildContext context, String requestId) {
+    context.findAncestorStateOfType<_HospitalShellState>()?._open(requestId);
+  }
+
+  /// Shows the New Request form. After posting, jumps to the new request.
+  static Future<void> newRequest(BuildContext context) async {
+    final posted = await showNewRequestDialog(context);
+    if (posted == null || !context.mounted) return;
+    final n = posted.alertedDonorIds.length;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(n == 0
+            ? 'Posted. No matching donors nearby to alert.'
+            : 'Posted. $n ${n == 1 ? 'donor' : 'donors'} alerted.'),
+      ));
+    openRequest(context, posted.id);
+  }
+
   @override
   State<HospitalShell> createState() => _HospitalShellState();
 }
 
 class _HospitalShellState extends State<HospitalShell> {
   HospitalPage _page = HospitalPage.dashboard;
+  String? _selectedId;
 
   void _select(HospitalPage p) => setState(() => _page = p);
+
+  void _open(String id) => setState(() {
+        _page = HospitalPage.requests;
+        _selectedId = id;
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -94,8 +123,13 @@ class _HospitalShellState extends State<HospitalShell> {
   }
 
   Widget _body() => switch (_page) {
+        HospitalPage.dashboard => const DashboardPage(),
+        HospitalPage.requests => RequestsPage(
+            selectedId: _selectedId,
+            onSelect: (id) => setState(() => _selectedId = id),
+          ),
         HospitalPage.settings => const SettingsPage(),
-        // Parts 3 and 4 fill these in.
+        // Part 4 fills these in.
         _ => _ComingSoon(page: _page),
       };
 }
