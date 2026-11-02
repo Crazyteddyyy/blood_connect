@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../../core/l10n/locale_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/blood_group_badge.dart';
 import '../../auth/auth_provider.dart';
@@ -179,26 +178,26 @@ class _HomeScreenState extends State<HomeScreen>
         onDestinationSelected: _select,
         backgroundColor: AppColors.surface,
         indicatorColor: AppColors.errorLight,
-        destinations: [
+        destinations: const [
           NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home, color: AppColors.primary),
-            label: context.l10n.navHome,
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home, color: AppColors.primary),
+            label: 'Home',
           ),
           NavigationDestination(
-            icon: const Icon(Icons.emergency_outlined),
-            selectedIcon: const Icon(Icons.emergency, color: AppColors.primary),
-            label: context.l10n.navEmergency,
+            icon: Icon(Icons.emergency_outlined),
+            selectedIcon: Icon(Icons.emergency, color: AppColors.primary),
+            label: 'Emergency',
           ),
           NavigationDestination(
-            icon: const Icon(Icons.calendar_today_outlined),
-            selectedIcon: const Icon(Icons.calendar_today, color: AppColors.primary),
-            label: context.l10n.navAppointments,
+            icon: Icon(Icons.calendar_today_outlined),
+            selectedIcon: Icon(Icons.calendar_today, color: AppColors.primary),
+            label: 'Appointments',
           ),
           NavigationDestination(
-            icon: const Icon(Icons.person_outline),
-            selectedIcon: const Icon(Icons.person, color: AppColors.primary),
-            label: context.l10n.navProfile,
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person, color: AppColors.primary),
+            label: 'Profile',
           ),
         ],
       ),

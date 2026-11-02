@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../app/routes.dart';
-import '../../../core/l10n/locale_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/confirmation_dialog.dart';
 import '../../../core/widgets/user_avatar.dart';
@@ -32,26 +30,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _editProfile() => Navigator.pushNamed(context, AppRoutes.editProfile);
   void _history() => Navigator.pushNamed(context, AppRoutes.history);
 
-  Future<void> _pickLanguage() async {
-    final picked = await showModalBottomSheet<Locale>(
-      context: context,
-      backgroundColor: AppColors.surface,
-      showDragHandle: true,
-      builder: (_) => _LanguageSheet(
-        current: Localizations.localeOf(context),
-      ),
-    );
-    if (picked == null || !mounted) return;
-    await context.read<LocaleProvider>().setLocale(picked);
-  }
-
   Future<void> _logout() async {
     final ok = await ConfirmationDialog.show(
       context,
-      title: context.l10n.logOutTitle,
-      message: context.l10n.logOutMessage,
-      confirmLabel: context.l10n.logOut,
-      cancelLabel: context.l10n.cancel,
+      title: 'Log out?',
+      message: 'You will stop getting emergency alerts until you log in again.',
+      confirmLabel: 'Log Out',
       isDestructive: true,
     );
     if (ok != true || !mounted) return;
@@ -76,9 +60,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         automaticallyImplyLeading: false,
         backgroundColor: AppColors.surface,
         centerTitle: false,
-        title: Text(
-          context.l10n.profileTitle,
-          style: const TextStyle(
+        title: const Text(
+          'Profile',
+          style: TextStyle(
             fontFamily: _font,
             fontSize: 18,
             fontWeight: FontWeight.w700,
@@ -101,7 +85,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 icon: Icons.bloodtype_outlined,
                 color: AppColors.primary,
                 value: '${records.length}',
-                label: context.l10n.statDonations,
+                label: 'Donations',
                 onTap: _history,
               ),
               const SizedBox(width: 10),
@@ -109,7 +93,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 icon: Icons.water_drop_outlined,
                 color: AppColors.info,
                 value: '${(totalMl / 1000).toStringAsFixed(1)} L',
-                label: context.l10n.statDonated,
+                label: 'Donated',
                 onTap: _history,
               ),
               const SizedBox(width: 10),
@@ -118,7 +102,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 color: AppColors.success,
                 // One donation can help up to 3 patients.
                 value: '${records.length * 3}',
-                label: context.l10n.statLivesHelped,
+                label: 'Lives helped',
                 onTap: _history,
               ),
             ],
@@ -127,73 +111,66 @@ class _ProfileScreenState extends State<ProfileScreen> {
           // Same card as Home. Tap it to see every level.
           DonorBadgeCard(donations: records.length),
 
-          _SectionHeader(context.l10n.sectionAccount),
+          const _SectionHeader('Account'),
           _Group(
             children: [
               _NavRow(
                 icon: Icons.person_outline,
                 color: AppColors.info,
-                label: context.l10n.editProfile,
-                subtitle: context.l10n.editProfileSub,
+                label: 'Edit Profile',
+                subtitle: 'Photo, name and phone',
                 onTap: _editProfile,
               ),
               _NavRow(
                 icon: Icons.history,
                 color: AppColors.success,
-                label: context.l10n.donationHistory,
+                label: 'Donation History',
                 trailing: '${records.length}',
                 onTap: _history,
-              ),
-              _NavRow(
-                icon: Icons.language,
-                color: AppColors.primary,
-                label: context.l10n.language,
-                trailing:
-                    LocaleProvider.nameFor(Localizations.localeOf(context)),
-                onTap: _pickLanguage,
               ),
             ],
           ),
 
-          _SectionHeader(context.l10n.sectionNotifications),
+          const _SectionHeader('Notifications'),
           _Group(
             children: [
               _SwitchRow(
                 icon: Icons.notifications_active_outlined,
                 color: AppColors.primary,
-                label: context.l10n.emergencyAlerts,
-                subtitle: context.l10n.emergencyAlertsSub,
+                label: 'Emergency Alerts',
+                subtitle: 'When a patient near you needs your blood type',
                 value: _emergencyAlerts,
                 onChanged: (v) => setState(() => _emergencyAlerts = v),
               ),
               _SwitchRow(
                 icon: Icons.event_outlined,
                 color: AppColors.warning,
-                label: context.l10n.appointmentReminders,
-                subtitle: context.l10n.appointmentRemindersSub,
+                label: 'Appointment Reminders',
+                subtitle: 'The day before each booking',
                 value: _appointmentReminders,
                 onChanged: (v) => setState(() => _appointmentReminders = v),
               ),
             ],
           ),
           if (!_emergencyAlerts)
-            _Warning(context.l10n.warnAlertsOff),
+            const _Warning('With alerts off, you may miss urgent requests.'),
 
-          _SectionHeader(context.l10n.sectionPrivacy),
+          const _SectionHeader('Privacy'),
           _Group(
             children: [
               _SwitchRow(
                 icon: Icons.location_on_outlined,
                 color: AppColors.success,
-                label: context.l10n.locationSharing,
-                subtitle: context.l10n.locationSharingSub,
+                label: 'Location Sharing',
+                subtitle: 'Matches you with requests and centres near you',
                 value: _locationSharing,
                 onChanged: (v) => setState(() => _locationSharing = v),
               ),
             ],
           ),
           if (!_locationSharing)
-            _Warning(context.l10n.warnLocationOff),
+            const _Warning(
+                'With location off, we can\'t find requests near you.'),
 
           const SizedBox(height: 24),
           _Group(
@@ -201,69 +178,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _NavRow(
                 icon: Icons.logout,
                 color: AppColors.error,
-                label: context.l10n.logOut,
+                label: 'Log Out',
                 destructive: true,
                 onTap: _logout,
               ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// "26 Nov" in English, and the local style in other languages.
-String _dayMonth(BuildContext context, DateTime d) {
-  final code = Localizations.localeOf(context).languageCode;
-  return code == 'en' ? shortDate(d) : DateFormat.MMMd(code).format(d);
-}
-
-/// Bottom sheet with one row per language. Pops the chosen [Locale].
-class _LanguageSheet extends StatelessWidget {
-  final Locale current;
-  const _LanguageSheet({required this.current});
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-            child: Text(
-              context.l10n.languageSheetTitle,
-              style: const TextStyle(
-                fontFamily: _font,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ),
-            ),
-          ),
-          for (final lang in LocaleProvider.languages)
-            Builder(builder: (context) {
-              final selected = lang.locale.languageCode == current.languageCode;
-              return ListTile(
-                selected: selected,
-                selectedColor: AppColors.primary,
-                title: Text(
-                  lang.name,
-                  style: TextStyle(
-                    fontFamily: _font,
-                    fontSize: 15,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                ),
-                trailing: selected
-                    ? const Icon(Icons.check_circle, color: AppColors.primary)
-                    : null,
-                onTap: () => Navigator.pop(context, lang.locale),
-              );
-            }),
-          const SizedBox(height: 8),
         ],
       ),
     );
@@ -299,7 +219,7 @@ class _IdentityCard extends StatelessWidget {
           // Tap the photo to change it.
           Semantics(
             button: true,
-            label: context.l10n.editPhoto,
+            label: 'Edit profile photo',
             excludeSemantics: true,
             child: InkWell(
               onTap: onEdit,
@@ -362,20 +282,20 @@ class _IdentityCard extends StatelessWidget {
             children: [
               _Chip(
                 icon: Icons.bloodtype,
-                text: context.l10n.bloodTypeChip(user.bloodGroup),
+                text: 'Blood type ${user.bloodGroup}',
                 fg: AppColors.primary,
                 bg: AppColors.errorLight,
               ),
               ready || next == null
-                  ? _Chip(
+                  ? const _Chip(
                       icon: Icons.check_circle,
-                      text: context.l10n.canDonateNow,
+                      text: 'Can donate now',
                       fg: AppColors.success,
                       bg: AppColors.successLight,
                     )
                   : _Chip(
                       icon: Icons.schedule,
-                      text: context.l10n.donateAgain(_dayMonth(context, next)),
+                      text: 'Donate again ${shortDate(next)}',
                       fg: AppColors.warning,
                       bg: AppColors.warningLight,
                     ),
