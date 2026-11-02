@@ -9,6 +9,10 @@ class UserModel {
   final String role; // 'donor' | 'admin' | 'healthcare'
   final bool isEligible; // computed server-side only
 
+  bool get isDonor => role == 'donor';
+  bool get isHealthcare => role == 'healthcare';
+  bool get isAdmin => role == 'admin';
+
   /// Profile picture. A web address once the server stores photos.
   /// For now, the path of a photo picked on this phone.
   final String? photoUrl;

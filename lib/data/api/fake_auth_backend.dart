@@ -29,6 +29,20 @@ class FakeAuthBackend {
     'isEligible': true,
   };
 
+  /// Healthcare Provider staff at Hospital Kuala Lumpur.
+  static const hospitalEmail = 'hospital@gmail.com';
+  static const Map<String, dynamic> _hospitalUser = {
+    'id': 'hcp-001',
+    'name': 'Dr. Aisyah Karim',
+    'email': hospitalEmail,
+    'phone': '03-26155555',
+    'icNumber': '',
+    'bloodGroup': '',
+    'dateOfBirth': '',
+    'role': 'healthcare',
+    'isEligible': false,
+  };
+
   Future<Map<String, dynamic>> login({
     required String email,
     required String password,
@@ -80,6 +94,10 @@ class FakeAuthBackend {
     accounts.putIfAbsent(
       demoEmail,
       () => {'password': demoPassword, 'user': _demoUser},
+    );
+    accounts.putIfAbsent(
+      hospitalEmail,
+      () => {'password': demoPassword, 'user': _hospitalUser},
     );
     return accounts;
   }

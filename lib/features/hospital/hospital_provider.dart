@@ -1,0 +1,350 @@
+import 'package:flutter/foundation.dart';
+
+import '../appointments/appointment_model.dart';
+import 'blood_compatibility.dart';
+import 'hospital_models.dart';
+
+/// Everything the Healthcare Provider side can do, for one hospital.
+///
+/// Mock data in memory for now.
+/// TODO(firebase): requests -> Firestore `requests` collection,
+/// responses -> `requests/{id}/responses`, donors -> `users` where
+/// role == 'donor', stock -> `bloodBank/{centreId}/stock`.
+class HospitalProvider extends ChangeNotifier {
+  HospitalProvider({
+    this.hospitalId = 'hkl',
+    DateTime Function()? clock,
+    List<HospitalRequest>? requests,
+    List<DonorCandidate>? donors,
+    Map<String, int>? stock,
+  })  : _now = clock ?? DateTime.now,
+        _donors = donors ?? _mockDonors(clock?.call() ?? DateTime.now()),
+        _stock = stock ?? Map.of(_mockStock) {
+    _requests = requests ?? _mockRequests(_now());
+  }
+
+  final String hospitalId;
+  final DateTime Function() _now;
+  final List<DonorCandidate> _donors;
+  final Map<String, int> _stock;
+  late List<HospitalRequest> _requests;
+  int _nextId = 100;
+
+  /// How far away a donor can be and still be matched.
+  static const defaultMaxKm = 10.0;
+  static const maxDonorsPerRequest = 20;
+  static const maxNoteLength = 300;
+
+  // ── Reading ─────────────────────────────────────────────────────────────
+
+  /// Newest first.
+  List<HospitalRequest> get requests => List.unmodifiable(
+      [..._requests]..sort((a, b) => b.postedAt.compareTo(a.postedAt)));
+
+  List<HospitalRequest> get activeRequests =>
+      requests.where((r) => r.isActive).toList();
+
+  /// Fulfilled or closed.
+  List<HospitalRequest> get pastRequests =>
+      requests.where((r) => !r.isActive).toList();
+
+  HospitalRequest? byId(String id) =>
+      _requests.where((r) => r.id == id).firstOrNull;
+
+  int get openCount => activeRequests.length;
+
+  int get donorsOnTheWay =>
+      activeRequests.fold(0, (sum, r) => sum + r.onTheWay);
+
+  /// Requests that reached their donor count this calendar month.
+  int get filledThisMonth {
+    final now = _now();
+    return _requests
+        .where((r) =>
+            r.donated >= r.donorsNeeded &&
+            r.postedAt.year == now.year &&
+            r.postedAt.month == now.month)
+        .length;
+  }
+
+  List<BankStock> get bankStock => [
+        for (final t in BloodCompatibility.types) BankStock(t, _stock[t] ?? 0),
+      ];
+
+  // ── Matching ────────────────────────────────────────────────────────────
+
+  /// Donors who can safely give to [patientType], nearest first.
+  /// Hides donors still in their rest period unless
+  /// [canDonateNowOnly] is false.
+  List<DonorCandidate> matchingDonors(
+    String patientType, {
+    double maxKm = defaultMaxKm,
+    bool canDonateNowOnly = true,
+    String query = '',
+  }) {
+    final now = _now();
+    final q = query.trim().toLowerCase();
+    return _donors
+        .where((d) => BloodCompatibility.canGive(d.bloodGroup, patientType))
+        .where((d) => d.distanceKm <= maxKm)
+        .where((d) => !canDonateNowOnly || d.canDonateNow(now))
+        .where((d) => q.isEmpty || d.name.toLowerCase().contains(q))
+        .toList()
+      ..sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+  }
+
+  /// "N donors can give to O+ within 10 km", shown before posting.
+  int reachCount(String patientType) => matchingDonors(patientType).length;
+
+  /// Matching donors for a request who haven't responded yet.
+  List<DonorCandidate> suggestedDonors(String requestId) {
+    final r = _get(requestId);
+    final responded = r.responses.map((x) => x.donorId).toSet();
+    return matchingDonors(r.bloodGroup)
+        .where((d) => !responded.contains(d.id))
+        .toList();
+  }
+
+  bool canDonateNow(DonorCandidate d) => d.canDonateNow(_now());
+  int restDaysLeft(DonorCandidate d) => d.restDaysLeft(_now());
+
+  // ── Changing ────────────────────────────────────────────────────────────
+
+  /// Posts a new request. Matching donors nearby get an alert.
+  /// Throws [ArgumentError] for bad input.
+  HospitalRequest postRequest({
+    required String bloodGroup,
+    required int donorsNeeded,
+    required Urgency urgency,
+    String note = '',
+  }) {
+    final type = BloodCompatibility.normalize(bloodGroup);
+    if (type == null) {
+      throw ArgumentError.value(bloodGroup, 'bloodGroup', 'Not a blood type');
+    }
+    if (donorsNeeded < 1 || donorsNeeded > maxDonorsPerRequest) {
+      throw ArgumentError.value(donorsNeeded, 'donorsNeeded',
+          'Must be 1 to $maxDonorsPerRequest');
+    }
+    final cleanNote = note.trim();
+    if (cleanNote.length > maxNoteLength) {
+      throw ArgumentError.value(
+          note, 'note', 'At most $maxNoteLength characters');
+    }
+    final request = HospitalRequest(
+      id: 'req-${_nextId++}',
+      hospitalId: hospitalId,
+      bloodGroup: type,
+      donorsNeeded: donorsNeeded,
+      urgency: urgency,
+      note: cleanNote,
+      postedAt: _now(),
+      // TODO(firebase): a Cloud Function sends the push alerts.
+      alertedDonorIds: matchingDonors(type).map((d) => d.id).toSet(),
+    );
+    _requests = [..._requests, request];
+    notifyListeners();
+    return request;
+  }
+
+  /// Alerts one more donor by hand, from Find Donors.
+  void alertDonor(String requestId, String donorId) {
+    final r = _getActive(requestId);
+    final d = _donors.where((x) => x.id == donorId).firstOrNull;
+    if (d == null) throw ArgumentError.value(donorId, 'donorId');
+    if (!BloodCompatibility.canGive(d.bloodGroup, r.bloodGroup)) {
+      throw StateError('${d.bloodGroup} cannot give to ${r.bloodGroup}');
+    }
+    if (!d.canDonateNow(_now())) {
+      throw StateError('${d.name} is still in their rest period');
+    }
+    _replace(r.copyWith(alertedDonorIds: {...r.alertedDonorIds, donorId}));
+  }
+
+  /// A donor tapped "I Will Donate". Called by the donor side.
+  void addResponse(String requestId, DonorCandidate donor) {
+    final r = _getActive(requestId);
+    if (!BloodCompatibility.canGive(donor.bloodGroup, r.bloodGroup)) {
+      throw StateError('${donor.bloodGroup} cannot give to ${r.bloodGroup}');
+    }
+    if (r.responses.any((x) => x.donorId == donor.id)) return; // tapped twice
+    _replace(r.copyWith(responses: [
+      ...r.responses,
+      DonorResponse(
+        donorId: donor.id,
+        donorName: donor.name,
+        bloodGroup: donor.bloodGroup,
+        distanceKm: donor.distanceKm,
+        respondedAt: _now(),
+      ),
+    ]));
+  }
+
+  /// On the way -> arrived at the hospital.
+  void markArrived(String requestId, String donorId) => _move(requestId,
+      donorId, from: ResponseStatus.onTheWay, to: ResponseStatus.arrived);
+
+  /// Arrived -> donated. Fills one place on the request.
+  void markDonated(String requestId, String donorId) => _move(requestId,
+      donorId, from: ResponseStatus.arrived, to: ResponseStatus.donated);
+
+  /// Stops the request. Donors still on the way are told to stop.
+  void closeRequest(String requestId) {
+    final r = _get(requestId);
+    if (r.isClosed) return;
+    _replace(r.copyWith(
+      closedAt: _now(),
+      responses: [
+        for (final x in r.responses)
+          x.status == ResponseStatus.onTheWay
+              ? x.copyWith(status: ResponseStatus.cancelled)
+              : x,
+      ],
+    ));
+  }
+
+  /// Asks the blood bank what it can send. The fake bank answers at once
+  /// with stock of every safe type, capped at what's still needed.
+  /// TODO(firebase): write a stock request; the admin side answers it.
+  void askBloodBank(String requestId) {
+    final r = _getActive(requestId);
+    final available = BloodCompatibility.safeDonorsFor(r.bloodGroup)
+        .fold<int>(0, (sum, t) => sum + (_stock[t] ?? 0));
+    final offer = available < r.stillNeeded ? available : r.stillNeeded;
+    _replace(r.copyWith(bankAsked: true, bankUnitsOffered: offer));
+  }
+
+  // ── Helpers ─────────────────────────────────────────────────────────────
+
+  HospitalRequest _get(String id) {
+    final r = byId(id);
+    if (r == null) throw ArgumentError.value(id, 'requestId', 'No request');
+    return r;
+  }
+
+  HospitalRequest _getActive(String id) {
+    final r = _get(id);
+    if (r.isClosed) throw StateError('Request $id is closed');
+    return r;
+  }
+
+  void _move(String requestId, String donorId,
+      {required ResponseStatus from, required ResponseStatus to}) {
+    final r = _getActive(requestId);
+    final i = r.responses.indexWhere((x) => x.donorId == donorId);
+    if (i < 0) throw ArgumentError.value(donorId, 'donorId', 'No response');
+    if (r.responses[i].status != from) {
+      throw StateError(
+          'Donor is ${r.responses[i].status.name}, expected ${from.name}');
+    }
+    final list = [...r.responses];
+    list[i] = list[i].copyWith(status: to);
+    _replace(r.copyWith(responses: list));
+  }
+
+  void _replace(HospitalRequest r) {
+    _requests = [for (final x in _requests) x.id == r.id ? r : x];
+    notifyListeners();
+  }
+
+  // ── Mock data ───────────────────────────────────────────────────────────
+
+  static const _mockStock = {
+    'A+': 24, 'A-': 4, 'B+': 18, 'B-': 2,
+    'AB+': 9, 'AB-': 1, 'O+': 6, 'O-': 3,
+  };
+
+  static List<DonorCandidate> _mockDonors(DateTime now) {
+    DonorCandidate d(String id, String name, String type, double km,
+            int daysAgo,
+            [DonationType kind = DonationType.wholeBlood]) =>
+        DonorCandidate(
+          id: id,
+          name: name,
+          bloodGroup: type,
+          distanceKm: km,
+          lastDonation: now.subtract(Duration(days: daysAgo)),
+          lastDonationType: kind,
+        );
+    return [
+      d('dev-001', 'Jayson W.', 'O+', 2.4, 58),
+      d('d-002', 'Mei Ling T.', 'O-', 3.1, 120),
+      d('d-003', 'Arjun S.', 'A+', 1.8, 90),
+      d('d-004', 'Farah N.', 'O+', 4.6, 44),
+      d('d-005', 'Daniel L.', 'B+', 5.2, 200),
+      d('d-006', 'Siti A.', 'O-', 6.9, 75),
+      d('d-007', 'Kevin C.', 'AB+', 3.7, 61),
+      d('d-008', 'Priya R.', 'A-', 8.1, 26),
+      d('d-009', 'Hafiz M.', 'O+', 9.4, 300),
+      d('d-010', 'Grace Y.', 'B-', 7.0, 66),
+      d('d-011', 'Wei Jie K.', 'O+', 14.2, 80),
+      // Gave platelets 10 days ago: 14-day rest, so 4 days left.
+      d('d-012', 'Nurul H.', 'O+', 2.0, 10, DonationType.platelets),
+    ];
+  }
+
+  static List<HospitalRequest> _mockRequests(DateTime now) => [
+        HospitalRequest(
+          id: 'req-001',
+          hospitalId: 'hkl',
+          bloodGroup: 'O+',
+          donorsNeeded: 5,
+          urgency: Urgency.critical,
+          note: 'Road accident patient in surgery. Needs blood within 2 hours.',
+          postedAt: now.subtract(const Duration(minutes: 4)),
+          responses: [
+            DonorResponse(
+              donorId: 'dev-001',
+              donorName: 'Jayson W.',
+              bloodGroup: 'O+',
+              distanceKm: 2.4,
+              respondedAt: now.subtract(const Duration(minutes: 3)),
+            ),
+            DonorResponse(
+              donorId: 'd-009',
+              donorName: 'Hafiz M.',
+              bloodGroup: 'O+',
+              distanceKm: 9.4,
+              respondedAt: now.subtract(const Duration(minutes: 2)),
+            ),
+          ],
+        ),
+        HospitalRequest(
+          id: 'req-002',
+          hospitalId: 'hkl',
+          bloodGroup: 'B-',
+          donorsNeeded: 2,
+          urgency: Urgency.high,
+          postedAt: now.subtract(const Duration(hours: 1)),
+          responses: [
+            DonorResponse(
+              donorId: 'd-010',
+              donorName: 'Grace Y.',
+              bloodGroup: 'B-',
+              distanceKm: 7.0,
+              respondedAt: now.subtract(const Duration(minutes: 40)),
+              status: ResponseStatus.arrived,
+            ),
+          ],
+        ),
+        HospitalRequest(
+          id: 'req-000',
+          hospitalId: 'hkl',
+          bloodGroup: 'A+',
+          donorsNeeded: 1,
+          urgency: Urgency.today,
+          note: 'Planned surgery.',
+          postedAt: now.subtract(const Duration(days: 1)),
+          responses: [
+            DonorResponse(
+              donorId: 'd-003',
+              donorName: 'Arjun S.',
+              bloodGroup: 'A+',
+              distanceKm: 1.8,
+              respondedAt: now.subtract(const Duration(hours: 23)),
+              status: ResponseStatus.donated,
+            ),
+          ],
+        ),
+      ];
+}
