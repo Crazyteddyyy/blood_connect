@@ -5,7 +5,29 @@ import 'user_model.dart';
 
 enum AuthStatus { unknown, authenticated, unauthenticated }
 
+/// Which Blood Connect app is running. Each role has its own.
+enum AppSurface { phone, web }
+
+extension AppSurfaceRoles on AppSurface {
+  /// Phone app: donors. Website: hospital staff (admins later).
+  bool allows(UserModel user) => switch (this) {
+        AppSurface.phone => user.isDonor,
+        AppSurface.web => user.isHealthcare,
+      };
+
+  String get wrongAppMessage => switch (this) {
+        AppSurface.phone => 'This account is for hospital staff. '
+            'Please use the Blood Connect website.',
+        AppSurface.web => 'This website is for hospital staff. '
+            'Donors, please use the Blood Connect phone app.',
+      };
+}
+
 class AuthProvider extends ChangeNotifier {
+  AuthProvider({this.surface = AppSurface.phone});
+
+  final AppSurface surface;
+
   AuthStatus _status = AuthStatus.unknown;
   UserModel? _user;
   String? _errorMessage;
@@ -24,10 +46,17 @@ class AuthProvider extends ChangeNotifier {
       final userJson = await ApiClient.instance.getUserData();
       if (userJson != null) {
         try {
-          _user = UserModel.fromJson(
+          final saved = UserModel.fromJson(
             jsonDecode(userJson) as Map<String, dynamic>,
           );
-          _status = AuthStatus.authenticated;
+          if (surface.allows(saved)) {
+            _user = saved;
+            _status = AuthStatus.authenticated;
+          } else {
+            // A saved session from the other app's role: start fresh.
+            await ApiClient.instance.logout();
+            _status = AuthStatus.unauthenticated;
+          }
         } catch (_) {
           _status = AuthStatus.unauthenticated;
         }
@@ -53,7 +82,13 @@ class AuthProvider extends ChangeNotifier {
       );
       final token = response['token'] as String;
       final userJson = response['user'] as Map<String, dynamic>;
-      _user = UserModel.fromJson(userJson);
+      final user = UserModel.fromJson(userJson);
+      // Right password, wrong app: don't sign in here.
+      if (!surface.allows(user)) {
+        _setError(surface.wrongAppMessage);
+        return false;
+      }
+      _user = user;
       await ApiClient.instance.saveToken(token);
       await ApiClient.instance.saveUserData(jsonEncode(_user!.toJson()));
       _status = AuthStatus.authenticated;

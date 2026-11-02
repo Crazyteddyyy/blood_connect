@@ -3,3 +3,5 @@
 macos/Flutter/GeneratedPluginRegistrant.swift text eol=lf
 windows/flutter/generated_plugin_registrant.cc text eol=lf
 windows/flutter/generated_plugins.cmake text eol=lf
+linux/flutter/generated_plugin_registrant.cc text eol=lf
+linux/flutter/generated_plugins.cmake text eol=lf

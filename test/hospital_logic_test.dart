@@ -184,14 +184,45 @@ void main() {
     });
   });
 
-  test('hospital test account logs in with the healthcare role', () async {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    FlutterSecureStorage.setMockInitialValues({});
-    final auth = AuthProvider();
-    expect(
-        await auth.login(email: 'hospital@gmail.com', password: 'test1234'),
-        isTrue);
-    expect(auth.user!.isHealthcare, isTrue);
-    expect(auth.user!.isDonor, isFalse);
+  group('who can use which app', () {
+    setUp(() {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      FlutterSecureStorage.setMockInitialValues({});
+    });
+
+    test('hospital account works on the website', () async {
+      final auth = AuthProvider(surface: AppSurface.web);
+      expect(
+          await auth.login(email: 'hospital@gmail.com', password: 'test1234'),
+          isTrue);
+      expect(auth.user!.isHealthcare, isTrue);
+    });
+
+    test('hospital account is refused on the phone app', () async {
+      final auth = AuthProvider();
+      expect(
+          await auth.login(email: 'hospital@gmail.com', password: 'test1234'),
+          isFalse);
+      expect(auth.isLoggedIn, isFalse);
+      expect(auth.errorMessage, AppSurface.phone.wrongAppMessage);
+    });
+
+    test('donor account is refused on the website', () async {
+      final auth = AuthProvider(surface: AppSurface.web);
+      expect(await auth.login(email: 'test@gmail.com', password: 'test1234'),
+          isFalse);
+      expect(auth.errorMessage, AppSurface.web.wrongAppMessage);
+    });
+
+    test('a saved donor session is cleared when the website starts',
+        () async {
+      final donor = AuthProvider();
+      await donor.login(email: 'test@gmail.com', password: 'test1234');
+      final web = AuthProvider(surface: AppSurface.web);
+      await web.checkAuth();
+      expect(web.isLoggedIn, isFalse);
+      expect(await const FlutterSecureStorage().read(key: 'auth_token'),
+          isNull);
+    });
   });
 }

@@ -1,0 +1,124 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../core/theme/app_colors.dart';
+import '../core/utils/validators.dart';
+import '../core/widgets/app_input_field.dart';
+import '../core/widgets/error_message.dart';
+import '../core/widgets/primary_button.dart';
+import '../data/api/fake_auth_backend.dart';
+import '../features/auth/auth_provider.dart';
+
+/// Hospital staff login. No sign-up: the blood bank admin makes
+/// hospital accounts.
+class WebLoginScreen extends StatefulWidget {
+  const WebLoginScreen({super.key});
+
+  @override
+  State<WebLoginScreen> createState() => _WebLoginScreenState();
+}
+
+class _WebLoginScreenState extends State<WebLoginScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _emailCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _emailCtrl.dispose();
+    _passwordCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    // On success the gate swaps to the hospital pages by itself.
+    await context.read<AuthProvider>().login(
+          email: _emailCtrl.text.trim(),
+          password: _passwordCtrl.text,
+        );
+  }
+
+  // ── Dev bypass (remove before production) ──
+  Future<void> _devLogin() async {
+    _emailCtrl.text = FakeAuthBackend.hospitalEmail;
+    _passwordCtrl.text = FakeAuthBackend.demoPassword;
+    await _submit();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Icon(Icons.bloodtype,
+                          size: 44, color: AppColors.primary),
+                      const SizedBox(height: 12),
+                      Text('Blood Connect for Hospitals',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.titleLarge),
+                      const SizedBox(height: 4),
+                      const Text('Log in with your hospital staff account.',
+                          textAlign: TextAlign.center),
+                      const SizedBox(height: 24),
+                      if (auth.errorMessage != null) ...[
+                        ErrorMessage(message: auth.errorMessage!),
+                        const SizedBox(height: 16),
+                      ],
+                      AppInputField(
+                        label: 'Email',
+                        controller: _emailCtrl,
+                        validator: Validators.email,
+                        keyboardType: TextInputType.emailAddress,
+                      ),
+                      const SizedBox(height: 14),
+                      AppInputField(
+                        label: 'Password',
+                        controller: _passwordCtrl,
+                        validator: Validators.password,
+                        obscureText: true,
+                        textInputAction: TextInputAction.done,
+                        onEditingComplete: _submit,
+                      ),
+                      const SizedBox(height: 20),
+                      PrimaryButton(
+                        label: 'Log In',
+                        onPressed: _submit,
+                        isLoading: auth.isLoading,
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Need an account? Ask your blood bank admin.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: AppColors.textSecondary),
+                      ),
+                      const Divider(height: 32),
+                      TextButton.icon(
+                        onPressed: auth.isLoading ? null : _devLogin,
+                        icon: const Icon(Icons.developer_mode, size: 16),
+                        label: const Text('Dev Login (Hospital KL)'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
