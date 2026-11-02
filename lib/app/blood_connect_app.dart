@@ -1,7 +1,9 @@
 import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/l10n/locale_provider.dart';
 import '../core/theme/app_theme.dart';
+import '../l10n/app_localizations.dart';
 import '../core/constants/app_constants.dart';
 import '../features/auth/auth_provider.dart';
 import 'routes.dart';
@@ -14,14 +16,21 @@ class BloodConnectApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => LocaleProvider()..load()),
       ],
-      child: MaterialApp(
-        title: 'Blood Connect',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        scrollBehavior: const _NoStretchScrollBehavior(),
-        initialRoute: AppConstants.routeSplash,
-        routes: AppRoutes.routes,
+      child: Consumer<LocaleProvider>(
+        builder: (context, language, _) => MaterialApp(
+          title: 'Blood Connect',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          // null = follow the phone's language.
+          locale: language.locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          scrollBehavior: const _NoStretchScrollBehavior(),
+          initialRoute: AppConstants.routeSplash,
+          routes: AppRoutes.routes,
+        ),
       ),
     );
   }

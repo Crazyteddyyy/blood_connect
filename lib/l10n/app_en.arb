@@ -1,0 +1,47 @@
+{
+  "@@locale": "en",
+
+  "navHome": "Home",
+  "navEmergency": "Emergency",
+  "navAppointments": "Appointments",
+  "navProfile": "Profile",
+
+  "profileTitle": "Profile",
+  "editPhoto": "Edit profile photo",
+  "bloodTypeChip": "Blood type {type}",
+  "@bloodTypeChip": {
+    "placeholders": { "type": { "type": "String" } }
+  },
+  "canDonateNow": "Can donate now",
+  "donateAgain": "Donate again {date}",
+  "@donateAgain": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "statDonations": "Donations",
+  "statDonated": "Donated",
+  "statLivesHelped": "Lives helped",
+
+  "sectionAccount": "Account",
+  "editProfile": "Edit Profile",
+  "editProfileSub": "Photo, name and phone",
+  "donationHistory": "Donation History",
+  "language": "Language",
+  "languageSheetTitle": "Choose language",
+
+  "sectionNotifications": "Notifications",
+  "emergencyAlerts": "Emergency Alerts",
+  "emergencyAlertsSub": "When a patient near you needs your blood type",
+  "appointmentReminders": "Appointment Reminders",
+  "appointmentRemindersSub": "The day before each booking",
+  "warnAlertsOff": "With alerts off, you may miss urgent requests.",
+
+  "sectionPrivacy": "Privacy",
+  "locationSharing": "Location Sharing",
+  "locationSharingSub": "Matches you with requests and centres near you",
+  "warnLocationOff": "With location off, we can't find requests near you.",
+
+  "logOut": "Log Out",
+  "logOutTitle": "Log out?",
+  "logOutMessage": "You will stop getting emergency alerts until you log in again.",
+  "cancel": "Cancel"
+}

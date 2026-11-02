@@ -1,0 +1,41 @@
+{
+  "@@locale": "zh",
+
+  "navHome": "首页",
+  "navEmergency": "紧急",
+  "navAppointments": "预约",
+  "navProfile": "我的",
+
+  "profileTitle": "个人资料",
+  "editPhoto": "编辑头像",
+  "bloodTypeChip": "血型 {type}",
+  "canDonateNow": "现在可以献血",
+  "donateAgain": "{date} 可再次献血",
+  "statDonations": "献血次数",
+  "statDonated": "献血量",
+  "statLivesHelped": "帮助的生命",
+
+  "sectionAccount": "账户",
+  "editProfile": "编辑个人资料",
+  "editProfileSub": "头像、姓名和电话",
+  "donationHistory": "献血记录",
+  "language": "语言",
+  "languageSheetTitle": "选择语言",
+
+  "sectionNotifications": "通知",
+  "emergencyAlerts": "紧急提醒",
+  "emergencyAlertsSub": "附近的患者需要您的血型时通知您",
+  "appointmentReminders": "预约提醒",
+  "appointmentRemindersSub": "每次预约的前一天",
+  "warnAlertsOff": "关闭提醒后，您可能会错过紧急求助。",
+
+  "sectionPrivacy": "隐私",
+  "locationSharing": "位置共享",
+  "locationSharingSub": "为您匹配附近的求助和献血中心",
+  "warnLocationOff": "关闭位置后，我们无法找到您附近的求助。",
+
+  "logOut": "退出登录",
+  "logOutTitle": "要退出登录吗？",
+  "logOutMessage": "退出后，您将不会收到紧急提醒，直到重新登录。",
+  "cancel": "取消"
+}
