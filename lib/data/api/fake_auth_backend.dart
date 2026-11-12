@@ -43,6 +43,20 @@ class FakeAuthBackend {
     'isEligible': false,
   };
 
+  /// Blood Bank Admin at Pusat Darah Negara.
+  static const adminEmail = 'admin@gmail.com';
+  static const Map<String, dynamic> _adminUser = {
+    'id': 'adm-001',
+    'name': 'Nurul Aini',
+    'email': adminEmail,
+    'phone': '03-26175555',
+    'icNumber': '',
+    'bloodGroup': '',
+    'dateOfBirth': '',
+    'role': 'admin',
+    'isEligible': false,
+  };
+
   Future<Map<String, dynamic>> login({
     required String email,
     required String password,
@@ -98,6 +112,10 @@ class FakeAuthBackend {
     accounts.putIfAbsent(
       hospitalEmail,
       () => {'password': demoPassword, 'user': _hospitalUser},
+    );
+    accounts.putIfAbsent(
+      adminEmail,
+      () => {'password': demoPassword, 'user': _adminUser},
     );
     return accounts;
   }

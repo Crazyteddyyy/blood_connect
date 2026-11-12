@@ -40,8 +40,8 @@ class _WebLoginScreenState extends State<WebLoginScreen> {
   }
 
   // ── Dev bypass (remove before production) ──
-  Future<void> _devLogin() async {
-    _emailCtrl.text = FakeAuthBackend.hospitalEmail;
+  Future<void> _devLogin(String email) async {
+    _emailCtrl.text = email;
     _passwordCtrl.text = FakeAuthBackend.demoPassword;
     await _submit();
   }
@@ -67,11 +67,12 @@ class _WebLoginScreenState extends State<WebLoginScreen> {
                       const Icon(Icons.bloodtype,
                           size: 44, color: AppColors.primary),
                       const SizedBox(height: 12),
-                      Text('Blood Connect for Hospitals',
+                      Text('Blood Connect Staff Login',
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.titleLarge),
                       const SizedBox(height: 4),
-                      const Text('Log in with your hospital staff account.',
+                      const Text(
+                          'Hospital staff and blood bank admins, log in here.',
                           textAlign: TextAlign.center),
                       const SizedBox(height: 24),
                       if (auth.errorMessage != null) ...[
@@ -107,9 +108,18 @@ class _WebLoginScreenState extends State<WebLoginScreen> {
                       ),
                       const Divider(height: 32),
                       TextButton.icon(
-                        onPressed: auth.isLoading ? null : _devLogin,
+                        onPressed: auth.isLoading
+                            ? null
+                            : () => _devLogin(FakeAuthBackend.hospitalEmail),
                         icon: const Icon(Icons.developer_mode, size: 16),
                         label: const Text('Dev Login (Hospital KL)'),
+                      ),
+                      TextButton.icon(
+                        onPressed: auth.isLoading
+                            ? null
+                            : () => _devLogin(FakeAuthBackend.adminEmail),
+                        icon: const Icon(Icons.developer_mode, size: 16),
+                        label: const Text('Dev Login (Blood Bank Admin)'),
                       ),
                     ],
                   ),

@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:blood_connect/features/auth/auth_provider.dart';
 import 'package:blood_connect/features/hospital/hospital_models.dart';
 import 'package:blood_connect/features/hospital/hospital_provider.dart';
+import 'package:blood_connect/web/admin_shell.dart';
 import 'package:blood_connect/web/hospital_shell.dart';
-import 'package:blood_connect/web/hospital_web_app.dart';
+import 'package:blood_connect/web/staff_web_app.dart';
 import 'package:blood_connect/web/web_login_screen.dart';
 import 'package:blood_connect/web/widgets/request_widgets.dart';
 
@@ -16,7 +18,7 @@ void main() {
     tester.view.physicalSize = Size(w, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const HospitalWebApp());
+    await tester.pumpWidget(const StaffWebApp());
     await tester.pumpAndSettle();
   }
 
@@ -88,6 +90,7 @@ void main() {
   part3();
   part4();
   part5();
+  adminPart1();
 }
 
 /// The rows of the one table on screen.
@@ -101,7 +104,7 @@ void part3() {
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(HospitalWebApp(hospital: hospital));
+    await tester.pumpWidget(StaffWebApp(hospital: hospital));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dev Login (Hospital KL)'));
     await tester.runAsync(
@@ -238,7 +241,7 @@ void part3() {
     tester.view.physicalSize = const Size(700, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const HospitalWebApp());
+    await tester.pumpWidget(const StaffWebApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dev Login (Hospital KL)'));
     await tester.runAsync(
@@ -268,7 +271,7 @@ void part4() {
     tester.view.physicalSize = Size(width, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(HospitalWebApp(hospital: hospital));
+    await tester.pumpWidget(StaffWebApp(hospital: hospital));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dev Login (Hospital KL)'));
     await tester.runAsync(
@@ -480,7 +483,7 @@ void part5() {
     tester.view.physicalSize = Size(width, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(HospitalWebApp(hospital: hospital));
+    await tester.pumpWidget(StaffWebApp(hospital: hospital));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dev Login (Hospital KL)'));
     await tester.runAsync(
@@ -678,6 +681,134 @@ void part5() {
 
     testWidgets('narrow window: no overflow', (tester) async {
       await openPage(tester, Icons.account_balance_outlined, width: 700);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}
+/// Admin Part 1: admin login, role check, side menu.
+void adminPart1() {
+  Future<void> openWeb(WidgetTester tester, {double width = 1400}) async {
+    final loader = FontLoader('Inter')
+      ..addFont(rootBundle.load('assets/fonts/Inter_18pt-Regular.ttf'));
+    await loader.load();
+    tester.view.physicalSize = Size(width, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const StaffWebApp());
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> waitServer(WidgetTester tester) async {
+    await tester.runAsync(
+        () => Future.delayed(const Duration(milliseconds: 700)));
+    await tester.pumpAndSettle();
+  }
+
+  group('Admin website', () {
+    testWidgets('Dev Login (Blood Bank Admin) opens the admin pages',
+        (tester) async {
+      await openWeb(tester);
+      await tester.tap(find.text('Dev Login (Blood Bank Admin)'));
+      await waitServer(tester);
+      expect(find.byType(AdminShell), findsOneWidget);
+      expect(find.byType(HospitalShell), findsNothing);
+      for (final p in AdminPage.values) {
+        expect(find.text(p.label), findsWidgets);
+      }
+      expect(find.text('Blood Bank Admin'), findsOneWidget); // under the logo
+      expect(find.text('Hello, Nurul Aini'), findsOneWidget);
+      expect(find.text('Pusat Darah Negara'), findsOneWidget);
+    });
+
+    testWidgets('typing the admin email and password works', (tester) async {
+      await openWeb(tester);
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'admin@gmail.com');
+      await tester.enterText(fields.at(1), 'test1234');
+      await tester.tap(find.text('Log In'));
+      await waitServer(tester);
+      expect(find.byType(AdminShell), findsOneWidget);
+    });
+
+    testWidgets('the hospital account still gets the hospital pages only',
+        (tester) async {
+      await openWeb(tester);
+      await tester.tap(find.text('Dev Login (Hospital KL)'));
+      await waitServer(tester);
+      expect(find.byType(HospitalShell), findsOneWidget);
+      expect(find.byType(AdminShell), findsNothing);
+      expect(find.text('Campaigns'), findsNothing); // an admin-only page
+      expect(find.text('Healthcare Provider'), findsOneWidget);
+    });
+
+    testWidgets('side menu switches admin pages', (tester) async {
+      await openWeb(tester);
+      await tester.tap(find.text('Dev Login (Blood Bank Admin)'));
+      await waitServer(tester);
+      await tester.tap(find.byIcon(Icons.campaign_outlined));
+      await tester.pumpAndSettle();
+      expect(find.text('Coming in the next part.'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.pumpAndSettle();
+      expect(find.text('Nurul Aini'), findsOneWidget);
+      expect(find.text('admin@gmail.com'), findsOneWidget);
+      expect(find.text('Pusat Darah Negara'), findsOneWidget);
+    });
+
+    testWidgets('Log Out asks first, then shows Login', (tester) async {
+      await openWeb(tester);
+      await tester.tap(find.text('Dev Login (Blood Bank Admin)'));
+      await waitServer(tester);
+      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Log Out'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AdminShell), findsOneWidget); // still in
+
+      await tester.tap(find.text('Log Out'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Log Out').last);
+      await tester.runAsync(
+          () => Future.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+      expect(find.byType(AdminShell), findsNothing);
+      expect(find.byType(WebLoginScreen), findsOneWidget);
+    });
+
+    testWidgets('a donor is still turned away', (tester) async {
+      await openWeb(tester);
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'test@gmail.com');
+      await tester.enterText(fields.at(1), 'test1234');
+      await tester.tap(find.text('Log In'));
+      await waitServer(tester);
+      expect(find.byType(AdminShell), findsNothing);
+      expect(find.byType(HospitalShell), findsNothing);
+      expect(find.textContaining('Donors, please use the Blood Connect phone'),
+          findsOneWidget);
+    });
+
+    testWidgets('a saved admin session goes straight to the admin pages',
+        (tester) async {
+      // Log in once, keep the saved login, then start a fresh website.
+      final first = AuthProvider(surface: AppSurface.web);
+      await tester.runAsync(() =>
+          first.login(email: 'admin@gmail.com', password: 'test1234'));
+      await openWeb(tester);
+      await tester.runAsync(
+          () => Future.delayed(const Duration(milliseconds: 100)));
+      await tester.pumpAndSettle();
+      expect(find.byType(AdminShell), findsOneWidget);
+    });
+
+    testWidgets('narrow window: icons only, no overflow', (tester) async {
+      await openWeb(tester, width: 700);
+      await tester.tap(find.text('Dev Login (Blood Bank Admin)'));
+      await waitServer(tester);
+      expect(find.byType(AdminShell), findsOneWidget);
+      expect(find.text('Blood Connect'), findsNothing); // compact rail
       expect(tester.takeException(), isNull);
     });
   });

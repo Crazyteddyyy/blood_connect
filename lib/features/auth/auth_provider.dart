@@ -5,21 +5,22 @@ import 'user_model.dart';
 
 enum AuthStatus { unknown, authenticated, unauthenticated }
 
-/// Which Blood Connect app is running. Each role has its own.
+/// Which Blood Connect app is running.
+/// The phone app is for donors. The website is for staff: hospital
+/// staff and blood bank admins, each with their own pages.
 enum AppSurface { phone, web }
 
 extension AppSurfaceRoles on AppSurface {
-  /// Phone app: donors. Website: hospital staff (admins later).
   bool allows(UserModel user) => switch (this) {
         AppSurface.phone => user.isDonor,
-        AppSurface.web => user.isHealthcare,
+        AppSurface.web => user.isHealthcare || user.isAdmin,
       };
 
   String get wrongAppMessage => switch (this) {
-        AppSurface.phone => 'This account is for hospital staff. '
+        AppSurface.phone => 'This account is for staff. '
             'Please use the Blood Connect website.',
-        AppSurface.web => 'This website is for hospital staff. '
-            'Donors, please use the Blood Connect phone app.',
+        AppSurface.web => 'This website is for hospital staff and blood '
+            'bank admins. Donors, please use the Blood Connect phone app.',
       };
 }
 

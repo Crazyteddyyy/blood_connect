@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../core/theme/app_colors.dart';
-import '../core/widgets/confirmation_dialog.dart';
-import '../features/auth/auth_provider.dart';
 import '../features/hospital/hospital_provider.dart';
 import '../features/map/centre_model.dart';
 import 'bank_page.dart';
@@ -11,6 +8,8 @@ import 'dashboard_page.dart';
 import 'donors_page.dart';
 import 'new_request_dialog.dart';
 import 'requests_page.dart';
+import 'settings_page.dart';
+import 'widgets/staff_rail.dart';
 
 /// The pages in the side menu, in order.
 enum HospitalPage { dashboard, requests, donors, bank, settings }
@@ -84,37 +83,18 @@ class _HospitalShellState extends State<HospitalShell> {
   @override
   Widget build(BuildContext context) {
     final open = context.watch<HospitalProvider>().openCount;
-    final wide = MediaQuery.sizeOf(context).width >= 900;
 
     return Scaffold(
       body: Row(
         children: [
-          NavigationRail(
-            extended: wide,
+          StaffRail(
+            roleLabel: 'Healthcare Provider',
             selectedIndex: _page.index,
-            onDestinationSelected: (i) => _select(HospitalPage.values[i]),
-            leading: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.bloodtype, color: AppColors.primary),
-                  if (wide) ...[
-                    const SizedBox(width: 8),
-                    const Text('Blood Connect',
-                        style: TextStyle(fontWeight: FontWeight.w700)),
-                  ],
-                ],
-              ),
-            ),
-            destinations: [
+            onSelected: (i) => _select(HospitalPage.values[i]),
+            items: [
               for (final p in HospitalPage.values)
-                NavigationRailDestination(
-                  icon: p == HospitalPage.requests && open > 0
-                      ? Badge(label: Text('$open'), child: Icon(p.icon))
-                      : Icon(p.icon),
-                  label: Text(p.label),
-                ),
+                RailItem(p.label, p.icon,
+                    badge: p == HospitalPage.requests ? open : 0),
             ],
           ),
           const VerticalDivider(width: 1),
@@ -132,64 +112,12 @@ class _HospitalShellState extends State<HospitalShell> {
           ),
         HospitalPage.donors => const DonorsPage(),
         HospitalPage.bank => const BankPage(),
-        HospitalPage.settings => const SettingsPage(),
-      };
-}
-
-/// Who is logged in, for which hospital, and Log Out.
-class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key});
-
-  Future<void> _logout(BuildContext context) async {
-    final ok = await ConfirmationDialog.show(
-      context,
-      title: 'Log out?',
-      message: 'You will need to log in again to manage requests.',
-      confirmLabel: 'Log Out',
-      isDestructive: true,
-    );
-    if (ok == true && context.mounted) {
-      // The gate shows Login by itself.
-      await context.read<AuthProvider>().logout();
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final user = context.watch<AuthProvider>().user;
-    final hospitalId = context.read<HospitalProvider>().hospitalId;
-    final hospital = CentreModel.byId(hospitalId)?.name ?? hospitalId;
-
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        Text('Settings', style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 16),
-        Card(
-          child: Column(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.person_outline),
-                title: Text(user?.name ?? ''),
-                subtitle: Text(user?.email ?? ''),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.local_hospital_outlined),
-                title: Text(hospital),
-                subtitle: const Text('Healthcare Provider'),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.logout, color: AppColors.error),
-                title: const Text('Log Out',
-                    style: TextStyle(color: AppColors.error)),
-                onTap: () => _logout(context),
-              ),
-            ],
+        HospitalPage.settings => SettingsPage(
+            workplace: CentreModel.byId(
+                        context.read<HospitalProvider>().hospitalId)
+                    ?.name ??
+                '',
+            roleLabel: 'Healthcare Provider',
           ),
-        ),
-      ],
-    );
-  }
+      };
 }

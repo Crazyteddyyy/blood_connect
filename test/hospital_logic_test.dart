@@ -266,6 +266,49 @@ void main() {
       expect(auth.errorMessage, AppSurface.web.wrongAppMessage);
     });
 
+    test('admin account works on the website, with the admin role', () async {
+      final auth = AuthProvider(surface: AppSurface.web);
+      expect(await auth.login(email: 'admin@gmail.com', password: 'test1234'),
+          isTrue);
+      expect(auth.user!.isAdmin, isTrue);
+      expect(auth.user!.isHealthcare, isFalse);
+      expect(auth.user!.isDonor, isFalse);
+    });
+
+    test('admin account is refused on the phone app', () async {
+      final auth = AuthProvider();
+      expect(await auth.login(email: 'admin@gmail.com', password: 'test1234'),
+          isFalse);
+      expect(auth.isLoggedIn, isFalse);
+      expect(auth.errorMessage, AppSurface.phone.wrongAppMessage);
+    });
+
+    test('a saved admin session is cleared when the phone app starts',
+        () async {
+      final web = AuthProvider(surface: AppSurface.web);
+      await web.login(email: 'admin@gmail.com', password: 'test1234');
+      final phone = AuthProvider();
+      await phone.checkAuth();
+      expect(phone.isLoggedIn, isFalse);
+      expect(await const FlutterSecureStorage().read(key: 'auth_token'),
+          isNull);
+    });
+
+    test('a saved admin session is kept when the website starts', () async {
+      await AuthProvider(surface: AppSurface.web)
+          .login(email: 'admin@gmail.com', password: 'test1234');
+      final again = AuthProvider(surface: AppSurface.web);
+      await again.checkAuth();
+      expect(again.isLoggedIn, isTrue);
+      expect(again.user!.name, 'Nurul Aini');
+    });
+
+    test('wrong password for the admin is refused', () async {
+      final auth = AuthProvider(surface: AppSurface.web);
+      expect(await auth.login(email: 'admin@gmail.com', password: 'nope1234'),
+          isFalse);
+      expect(auth.errorMessage, 'Wrong email or password.');
+    });
     test('a saved donor session is cleared when the website starts',
         () async {
       final donor = AuthProvider();

@@ -4,16 +4,17 @@ import 'package:provider/provider.dart';
 import '../core/theme/app_theme.dart';
 import '../features/auth/auth_provider.dart';
 import '../features/hospital/hospital_provider.dart';
+import 'admin_shell.dart';
 import 'hospital_shell.dart';
 import 'web_login_screen.dart';
 
-/// The Blood Connect website for hospital staff.
-class HospitalWebApp extends StatelessWidget {
+/// The Blood Connect website for staff: hospitals and the blood bank.
+class StaffWebApp extends StatelessWidget {
   /// Tests can pass their own data.
   final HospitalProvider? hospital;
   final AuthProvider? auth;
 
-  const HospitalWebApp({super.key, this.hospital, this.auth});
+  const StaffWebApp({super.key, this.hospital, this.auth});
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +27,7 @@ class HospitalWebApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => hospital ?? HospitalProvider()),
       ],
       child: MaterialApp(
-        title: 'Blood Connect for Hospitals',
+        title: 'Blood Connect Staff',
         debugShowCheckedModeBanner: false,
         theme: _webTheme(),
         home: const _AuthGate(),
@@ -55,8 +56,11 @@ class HospitalWebApp extends StatelessWidget {
   }
 }
 
-/// Login when signed out, the hospital pages when signed in.
+/// Login when signed out. When signed in, each role gets its own pages.
 /// Logging in or out swaps the page by itself, with no route to manage.
+///
+/// The role check also lives in AuthProvider (a donor can't get in at all),
+/// so a role with no pages here is shown Login, never a blank screen.
 class _AuthGate extends StatelessWidget {
   const _AuthGate();
 
@@ -66,7 +70,11 @@ class _AuthGate extends StatelessWidget {
     return switch (auth.status) {
       AuthStatus.unknown =>
         const Scaffold(body: Center(child: CircularProgressIndicator())),
-      AuthStatus.authenticated => const HospitalShell(),
+      AuthStatus.authenticated => switch (auth.user) {
+          final u? when u.isAdmin => const AdminShell(),
+          final u? when u.isHealthcare => const HospitalShell(),
+          _ => const WebLoginScreen(),
+        },
       AuthStatus.unauthenticated => const WebLoginScreen(),
     };
   }
