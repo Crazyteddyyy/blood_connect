@@ -9,10 +9,16 @@ import 'package:blood_connect/features/hospital/hospital_provider.dart';
 import 'package:blood_connect/core/widgets/confirmation_dialog.dart';
 import 'package:blood_connect/features/home/donor_progress.dart';
 import 'package:blood_connect/web/admin_shell.dart';
+import 'package:blood_connect/web/widgets/stat_card.dart';
 import 'package:blood_connect/web/hospital_shell.dart';
 import 'package:blood_connect/web/staff_web_app.dart';
 import 'package:blood_connect/web/web_login_screen.dart';
 import 'package:blood_connect/web/widgets/request_widgets.dart';
+
+/// An icon in the side menu. Pages use some of the same icons, so look only
+/// inside the menu.
+Finder railIcon(IconData icon) => find.descendant(
+    of: find.byType(NavigationRail), matching: find.byIcon(icon));
 
 void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
@@ -97,6 +103,7 @@ void main() {
   adminPart2();
   adminPart3();
   adminPart4();
+  adminPart5();
 }
 
 /// The rows of the one table on screen.
@@ -255,7 +262,7 @@ void part3() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     // The side menu is icons-only here, so tap the icon.
-    await tester.tap(find.byIcon(Icons.list_alt));
+    await tester.tap(railIcon(Icons.list_alt));
     await tester.pumpAndSettle();
     expect(find.text('Emergency Requests'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -283,7 +290,7 @@ void part4() {
     await tester.runAsync(
         () => Future.delayed(const Duration(milliseconds: 700)));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.list_alt));
+    await tester.tap(railIcon(Icons.list_alt));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(BloodTypeTag, type));
     await tester.pumpAndSettle();
@@ -495,7 +502,7 @@ void part5() {
     await tester.runAsync(
         () => Future.delayed(const Duration(milliseconds: 700)));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(icon));
+    await tester.tap(railIcon(icon));
     await tester.pumpAndSettle();
   }
 
@@ -751,10 +758,10 @@ void adminPart1() {
       await openWeb(tester);
       await tester.tap(find.text('Dev Login (Blood Bank Admin)'));
       await waitServer(tester);
-      await tester.tap(find.byIcon(Icons.bar_chart)); // Reports
+      await tester.tap(railIcon(Icons.bar_chart)); // Reports
       await tester.pumpAndSettle();
       expect(find.text('Copy as CSV'), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.tap(railIcon(Icons.settings_outlined));
       await tester.pumpAndSettle();
       expect(find.text('Nurul Aini'), findsOneWidget);
       expect(find.text('admin@gmail.com'), findsOneWidget);
@@ -765,7 +772,7 @@ void adminPart1() {
       await openWeb(tester);
       await tester.tap(find.text('Dev Login (Blood Bank Admin)'));
       await waitServer(tester);
-      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.tap(railIcon(Icons.settings_outlined));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Log Out'));
       await tester.pumpAndSettle();
@@ -834,7 +841,7 @@ void adminPart2() {
     await tester.runAsync(
         () => Future.delayed(const Duration(milliseconds: 700)));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.people_outline));
+    await tester.tap(railIcon(Icons.people_outline));
     await tester.pumpAndSettle();
   }
 
@@ -1030,7 +1037,7 @@ void adminPart3() {
     await tester.runAsync(
         () => Future.delayed(const Duration(milliseconds: 700)));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(icon));
+    await tester.tap(railIcon(icon));
     await tester.pumpAndSettle();
   }
 
@@ -1207,7 +1214,7 @@ void adminPart3() {
       expect(find.text('Completed (2)'), findsOneWidget);
 
       // The donor's record moved too: now resting, 8 donations.
-      await tester.tap(find.byIcon(Icons.people_outline));
+      await tester.tap(railIcon(Icons.people_outline));
       await tester.pumpAndSettle();
       expect(find.text('Resting (4)'), findsOneWidget); // Jayson joined 3
       await tester.tap(find.text('Jayson Wong'));
@@ -1258,7 +1265,7 @@ void adminPart3() {
       expect(find.text('Jayson Wong marked as a no-show.'), findsOneWidget);
       expect(find.text('No-show (2)'), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.people_outline));
+      await tester.tap(railIcon(Icons.people_outline));
       await tester.pumpAndSettle();
       expect(find.text('Resting (3)'), findsOneWidget); // unchanged
     });
@@ -1285,7 +1292,7 @@ void adminPart4() {
     await tester.runAsync(
         () => Future.delayed(const Duration(milliseconds: 700)));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(icon));
+    await tester.tap(railIcon(icon));
     await tester.pumpAndSettle();
   }
 
@@ -1545,7 +1552,7 @@ void adminPart4() {
       await tester.pumpAndSettle();
       await confirm(tester, 'Disable account'); // Hospital Kuala Lumpur
 
-      await tester.tap(find.byIcon(Icons.emergency_outlined));
+      await tester.tap(railIcon(Icons.emergency_outlined));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Publish Request'));
       await tester.pumpAndSettle();
@@ -1612,7 +1619,7 @@ void adminPart4() {
       await tester.tap(find.widgetWithText(FilledButton, 'Completed').first);
       await tester.pumpAndSettle();
       await confirm(tester, 'Record donation');
-      await tester.tap(find.byIcon(Icons.bar_chart));
+      await tester.tap(railIcon(Icons.bar_chart));
       await tester.pumpAndSettle();
       // Each report row is its name, then its value.
       final texts = tester
@@ -1626,6 +1633,181 @@ void adminPart4() {
 
     testWidgets('narrow window: no overflow', (tester) async {
       await openAdmin(tester, Icons.bar_chart, width: 700);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}
+/// Admin Part 5: the Dashboard.
+void adminPart5() {
+  // Today's date, but always 10:00, so "waiting to be marked" (the 9:30
+  // booking) does not depend on when the tests run.
+  AdminProvider at10() {
+    final n = DateTime.now();
+    final fixed = DateTime(n.year, n.month, n.day, 10);
+    return AdminProvider(clock: () => fixed);
+  }
+
+  Future<AdminProvider> openDashboard(WidgetTester tester,
+      {double width = 1500, AdminProvider? admin}) async {
+    final loader = FontLoader('Inter')
+      ..addFont(rootBundle.load('assets/fonts/Inter_18pt-Regular.ttf'));
+    await loader.load();
+    tester.view.physicalSize = Size(width, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final a = admin ?? at10();
+    await tester.pumpWidget(StaffWebApp(admin: a));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dev Login (Blood Bank Admin)'));
+    await tester.runAsync(
+        () => Future.delayed(const Duration(milliseconds: 700)));
+    await tester.pumpAndSettle();
+    return a;
+  }
+
+  Finder stat(String label) =>
+      find.ancestor(of: find.text(label), matching: find.byType(StatCard));
+  Finder statValue(String label, String value) =>
+      find.descendant(of: stat(label), matching: find.text(value));
+
+  group('Admin Dashboard', () {
+    testWidgets('greets the admin and shows the four numbers', (tester) async {
+      await openDashboard(tester);
+      expect(find.text('Hello, Nurul Aini'), findsOneWidget);
+      expect(find.text('Pusat Darah Negara'), findsOneWidget);
+      expect(statValue('Registered donors', '12'), findsOneWidget);
+      expect(statValue('Eligible to donate now', '7'), findsOneWidget);
+      expect(statValue('Open emergency requests', '2'), findsOneWidget);
+      expect(statValue('Upcoming appointments', '4'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Needs attention lists the jobs, most urgent first',
+        (tester) async {
+      await openDashboard(tester);
+      final lines = [
+        'Hospital Kuala Lumpur still needs 5 more O+ donors',
+        'Hospital Selayang still needs 1 more B- donor',
+        '1 appointment is waiting to be marked Completed or No-show',
+        '1 upcoming appointment has a heads-up about the donor',
+      ];
+      for (final l in lines) {
+        expect(find.text(l), findsOneWidget);
+      }
+      // In order, top to bottom.
+      final ys = [for (final l in lines) tester.getTopLeft(find.text(l)).dy];
+      expect(ys, [...ys]..sort());
+      expect(find.widgetWithText(TextButton, 'View'), findsNWidgets(4));
+    });
+
+    testWidgets('a View button opens the page where the job is done',
+        (tester) async {
+      await openDashboard(tester);
+      await tester.tap(find.widgetWithText(TextButton, 'View').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Emergency Requests'), findsOneWidget);
+
+      await tester.tap(railIcon(Icons.dashboard_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'View').at(2));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirmed (5)'), findsOneWidget); // Appointments
+    });
+
+    testWidgets('a number opens the page behind it', (tester) async {
+      await openDashboard(tester);
+      await tester.tap(stat('Registered donors'));
+      await tester.pumpAndSettle();
+      expect(find.text('Search by name'), findsOneWidget); // Donors page
+    });
+
+    testWidgets("Today's appointments shows each booking with its status",
+        (tester) async {
+      await openDashboard(tester);
+      expect(find.text("Today's appointments"), findsOneWidget);
+      expect(find.text('9:30 AM · Whole Blood · Pusat Darah Negara'),
+          findsOneWidget);
+      expect(find.text('11:00 AM · Platelets · Pusat Darah Negara'),
+          findsOneWidget);
+      expect(find.text('2:00 PM · Whole Blood · Hospital Kuala Lumpur'),
+          findsOneWidget);
+      expect(find.text('Confirmed'), findsNWidgets(3));
+      // Tomorrow's and yesterday's bookings are not here.
+      expect(find.text('Kevin Chong'), findsNothing);
+    });
+
+    testWidgets('Recent activity starts empty', (tester) async {
+      await openDashboard(tester);
+      expect(find.text('Nothing yet.'), findsOneWidget);
+    });
+
+    testWidgets('finishing a job updates the Dashboard', (tester) async {
+      await openDashboard(tester);
+      await tester.tap(railIcon(Icons.event_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Completed').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(
+          of: find.byType(ConfirmationDialog),
+          matching: find.text('Record donation')));
+      await tester.pumpAndSettle();
+      await tester.tap(railIcon(Icons.dashboard_outlined));
+      await tester.pumpAndSettle();
+
+      expect(
+          find.text('1 appointment is waiting to be marked Completed or No-show'),
+          findsNothing); // done
+      expect(find.widgetWithText(TextButton, 'View'), findsNWidgets(3));
+      expect(
+          find.text(
+              'Jayson Wong: Donation recorded: Whole Blood at Pusat Darah Negara'),
+          findsOneWidget);
+      expect(find.text('Nothing yet.'), findsNothing);
+      expect(find.textContaining('by Nurul Aini'), findsOneWidget);
+    });
+
+    testWidgets('Publish Request works from the Dashboard', (tester) async {
+      await openDashboard(tester);
+      await tester.tap(find.text('Publish Request'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButton<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Blood bank (direct)').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ChoiceChip, 'AB+'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Publish and Alert Donors'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Published. 7 donors alerted.'), findsOneWidget);
+      expect(statValue('Open emergency requests', '3'), findsOneWidget);
+      expect(find.text('Blood bank (direct) still needs 3 more AB+ donors'),
+          findsOneWidget);
+      expect(
+          find.text('Blood bank (direct): '
+              'Emergency request published: AB+ from Blood bank (direct)'),
+          findsNothing); // request log lines have no donor prefix
+      expect(
+          find.text('Emergency request published: AB+ from Blood bank (direct)'),
+          findsOneWidget);
+    });
+
+    testWidgets('all clear when there is nothing to do', (tester) async {
+      final n = DateTime.now();
+      final quiet = AdminProvider(
+        clock: () => DateTime(n.year, n.month, n.day, 10),
+        requests: const [],
+        appointments: const [],
+      );
+      await openDashboard(tester, admin: quiet);
+      expect(find.text('All clear'), findsOneWidget);
+      expect(find.widgetWithText(TextButton, 'View'), findsNothing);
+      expect(find.text('No appointments today.'), findsOneWidget);
+      expect(statValue('Open emergency requests', '0'), findsOneWidget);
+    });
+
+    testWidgets('narrow window: no overflow', (tester) async {
+      await openDashboard(tester, width: 700);
       expect(tester.takeException(), isNull);
     });
   });

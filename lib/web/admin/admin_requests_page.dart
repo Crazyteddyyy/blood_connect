@@ -21,17 +21,10 @@ class _AdminRequestsPageState extends State<AdminRequestsPage> {
   RequestStatus? _status;
 
   Future<void> _publish() async {
-    final r = await showPublishRequestDialog(context);
-    if (r == null || !mounted) return;
-    setState(() => _status = null); // so the new one is on screen
-    final n = r.alertedDonorIds.length;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(n == 0
-            ? 'Published. No eligible donors can give to ${r.bloodGroup} right now.'
-            : 'Published. $n ${n == 1 ? 'donor' : 'donors'} alerted.'),
-      ));
+    final r = await publishAndAnnounce(context);
+    if (r != null && mounted) {
+      setState(() => _status = null); // so the new one is on screen
+    }
   }
 
   @override

@@ -9,6 +9,7 @@ import '../../features/appointments/appointment_model.dart';
 import '../../features/auth/auth_provider.dart';
 import '../../features/home/donor_progress.dart';
 import '../../features/map/centre_model.dart';
+import 'outcome_pill.dart';
 
 /// Bookings across all centres. Mark who came, who did not, or cancel.
 class AdminAppointmentsPage extends StatefulWidget {
@@ -205,7 +206,7 @@ class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
       )),
       DataCell(Text(a.type.label)),
       DataCell(Text(CentreModel.byId(a.centreId)?.name ?? a.centreId)),
-      DataCell(_OutcomePill(a.status)),
+      DataCell(AppointmentOutcomePill(a.status)),
       DataCell(
         confirmed
             ? Row(
@@ -237,30 +238,5 @@ class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
             : const SizedBox.shrink(),
       ),
     ]);
-  }
-}
-
-class _OutcomePill extends StatelessWidget {
-  final AppointmentOutcome status;
-  const _OutcomePill(this.status);
-
-  @override
-  Widget build(BuildContext context) {
-    final (fg, bg) = switch (status) {
-      AppointmentOutcome.confirmed => (AppColors.info, AppColors.infoLight),
-      AppointmentOutcome.completed =>
-        (AppColors.success, AppColors.successLight),
-      AppointmentOutcome.noShow => (AppColors.warning, AppColors.warningLight),
-      AppointmentOutcome.cancelled =>
-        (AppColors.textSecondary, AppColors.background),
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration:
-          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
-      child: Text(status.label,
-          style:
-              TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fg)),
-    );
   }
 }

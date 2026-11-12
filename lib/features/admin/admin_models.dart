@@ -296,3 +296,19 @@ class AdminReport {
     return '"${cell.replaceAll('"', '""')}"';
   }
 }
+
+// ─── Dashboard ───────────────────────────────────────────────────────────────
+
+/// What kind of thing needs the admin's attention.
+enum AttentionKind { requestNeedsDonors, appointmentsToMark, appointmentWarnings }
+
+/// One line in "Needs attention" on the Dashboard.
+class AttentionItem {
+  final AttentionKind kind;
+  final String message;
+
+  /// How many (donors still needed, appointments, ...).
+  final int count;
+
+  const AttentionItem(this.kind, this.message, this.count);
+}

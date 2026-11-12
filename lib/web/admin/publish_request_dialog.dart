@@ -14,6 +14,21 @@ Future<HospitalRequest?> showPublishRequestDialog(BuildContext context) =>
       builder: (_) => const PublishRequestDialog(),
     );
 
+/// Shows the form, and if a request is published, says how many donors
+/// were alerted. Returns the request, or null if cancelled.
+Future<HospitalRequest?> publishAndAnnounce(BuildContext context) async {
+  final r = await showPublishRequestDialog(context);
+  if (r == null || !context.mounted) return r;
+  final n = r.alertedDonorIds.length;
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      content: Text(n == 0
+          ? 'Published. No eligible donors can give to ${r.bloodGroup} right now.'
+          : 'Published. $n ${n == 1 ? 'donor' : 'donors'} alerted.'),
+    ));
+  return r;
+}
 class PublishRequestDialog extends StatefulWidget {
   const PublishRequestDialog({super.key});
 

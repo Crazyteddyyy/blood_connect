@@ -335,7 +335,9 @@ class AdminProvider extends ChangeNotifier {
   String? appointmentWarning(String id) {
     final a = _getAppointment(id);
     if (a.status != AppointmentOutcome.confirmed) return null;
-    final d = _get(a.donorId);
+    // A booking whose donor is gone must not break the page that lists it.
+    final d = donorById(a.donorId);
+    if (d == null) return 'Donor record not found.';
     if (!d.isActive) return 'Account is disabled.';
     // Age on the day of the booking.
     var age = a.dateTime.year - d.dateOfBirth.year;
@@ -682,6 +684,78 @@ class AdminProvider extends ChangeNotifier {
       ReportRow('Campaigns', 'People joined',
           '${_campaigns.fold<int>(0, (sum, c) => sum + c.joinedCount)}'),
     ]);
+  }
+  // ── Dashboard ───────────────────────────────────────────────────────────
+
+  /// Confirmed bookings that have not happened yet.
+  List<AdminAppointment> get upcomingAppointments {
+    final now = _now();
+    return appointments(status: AppointmentOutcome.confirmed)
+        .where((a) => !a.dateTime.isBefore(now))
+        .toList();
+  }
+
+  /// Confirmed bookings whose time has passed. Someone should mark them
+  /// Completed or No-show.
+  List<AdminAppointment> get appointmentsToMark {
+    final now = _now();
+    return appointments(status: AppointmentOutcome.confirmed)
+        .where((a) => a.dateTime.isBefore(now))
+        .toList();
+  }
+
+  /// Every booking on today's date, soonest first, whatever its status.
+  List<AdminAppointment> get todaysAppointments => appointments()
+      .where((a) =>
+          DateTime(a.dateTime.year, a.dateTime.month, a.dateTime.day) == today)
+      .toList();
+
+  /// Upcoming bookings where the donor looks unfit on the day.
+  int get appointmentsWithWarnings => upcomingAppointments
+      .where((a) => appointmentWarning(a.id) != null)
+      .length;
+
+  /// What the admin should look at first: requests that still need donors
+  /// (most urgent first), bookings nobody has marked, and bookings with a
+  /// heads-up. Empty means all clear.
+  List<AttentionItem> get attentionItems {
+    final items = <AttentionItem>[];
+
+    final asking = _requests.where((r) => r.isActive).toList()
+      ..sort((a, b) {
+        final byUrgency = a.urgency.index.compareTo(b.urgency.index);
+        return byUrgency != 0 ? byUrgency : b.postedAt.compareTo(a.postedAt);
+      });
+    for (final r in asking) {
+      final n = r.stillNeeded;
+      items.add(AttentionItem(
+        AttentionKind.requestNeedsDonors,
+        '${sourceName(r.hospitalId)} still needs $n more ${r.bloodGroup} '
+        '${n == 1 ? 'donor' : 'donors'}',
+        n,
+      ));
+    }
+
+    final toMark = appointmentsToMark.length;
+    if (toMark > 0) {
+      items.add(AttentionItem(
+        AttentionKind.appointmentsToMark,
+        '$toMark ${toMark == 1 ? 'appointment is' : 'appointments are'} '
+        'waiting to be marked Completed or No-show',
+        toMark,
+      ));
+    }
+
+    final warned = appointmentsWithWarnings;
+    if (warned > 0) {
+      items.add(AttentionItem(
+        AttentionKind.appointmentWarnings,
+        '$warned upcoming ${warned == 1 ? 'appointment has' : 'appointments have'} '
+        'a heads-up about the donor',
+        warned,
+      ));
+    }
+    return items;
   }
   // ── Mock data ───────────────────────────────────────────────────────────
 

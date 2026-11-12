@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../features/admin/admin_provider.dart';
-import '../features/auth/auth_provider.dart';
 import '../features/map/centre_model.dart';
 import 'admin/admin_appointments_page.dart';
 import 'admin/admin_campaigns_page.dart';
+import 'admin/admin_dashboard_page.dart';
 import 'admin/admin_donors_page.dart';
 import 'admin/admin_hospitals_page.dart';
 import 'admin/admin_reports_page.dart';
@@ -102,7 +102,7 @@ class _AdminShellState extends State<AdminShell> {
   Widget _body() {
     final bank = CentreModel.byId(bloodBankCentreId)?.name ?? bloodBankCentreId;
     return switch (_page) {
-      AdminPage.dashboard => _Welcome(bank: bank),
+      AdminPage.dashboard => const AdminDashboardPage(),
       AdminPage.donors => const AdminDonorsPage(),
       AdminPage.campaigns => const AdminCampaignsPage(),
       AdminPage.appointments => const AdminAppointmentsPage(),
@@ -115,32 +115,5 @@ class _AdminShellState extends State<AdminShell> {
           workplaceIcon: Icons.bloodtype_outlined,
         ),
     };
-  }
-}
-
-/// Stand-in Dashboard until the numbers exist (Part 2 onwards).
-class _Welcome extends StatelessWidget {
-  final String bank;
-  const _Welcome({required this.bank});
-
-  @override
-  Widget build(BuildContext context) {
-    final user = context.watch<AuthProvider>().user;
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        Text('Hello, ${user?.name ?? ''}',
-            style: Theme.of(context).textTheme.headlineSmall),
-        Text(bank),
-        const SizedBox(height: 16),
-        const Card(
-          child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text('Your pages are in the menu on the left. '
-                'They fill in over the next parts.'),
-          ),
-        ),
-      ],
-    );
   }
 }
