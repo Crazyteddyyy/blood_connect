@@ -6,7 +6,9 @@ import '../core/widgets/confirmation_dialog.dart';
 import '../features/auth/auth_provider.dart';
 import '../features/hospital/hospital_provider.dart';
 import '../features/map/centre_model.dart';
+import 'bank_page.dart';
 import 'dashboard_page.dart';
+import 'donors_page.dart';
 import 'new_request_dialog.dart';
 import 'requests_page.dart';
 
@@ -128,30 +130,10 @@ class _HospitalShellState extends State<HospitalShell> {
             selectedId: _selectedId,
             onSelect: (id) => setState(() => _selectedId = id),
           ),
+        HospitalPage.donors => const DonorsPage(),
+        HospitalPage.bank => const BankPage(),
         HospitalPage.settings => const SettingsPage(),
-        // Part 4 fills these in.
-        _ => _ComingSoon(page: _page),
       };
-}
-
-class _ComingSoon extends StatelessWidget {
-  final HospitalPage page;
-  const _ComingSoon({required this.page});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(page.icon, size: 40, color: AppColors.textHint),
-          const SizedBox(height: 8),
-          Text(page.label, style: Theme.of(context).textTheme.titleLarge),
-          const Text('Coming in the next part.'),
-        ],
-      ),
-    );
-  }
 }
 
 /// Who is logged in, for which hospital, and Log Out.

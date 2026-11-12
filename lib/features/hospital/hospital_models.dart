@@ -179,6 +179,27 @@ class DonorCandidate {
   bool canDonateNow(DateTime now) => restDaysLeft(now) == 0;
 }
 
+/// The hospital asked the blood bank for units of one type.
+/// [unitsOffered] is what the bank said it can send (never more than
+/// it has in stock).
+class BankOrder {
+  final String id;
+  final String bloodGroup;
+  final int unitsAsked;
+  final int unitsOffered;
+  final DateTime askedAt;
+
+  const BankOrder({
+    required this.id,
+    required this.bloodGroup,
+    required this.unitsAsked,
+    required this.unitsOffered,
+    required this.askedAt,
+  });
+
+  bool get isFull => unitsOffered >= unitsAsked;
+}
+
 /// Blood bank stock for one blood type.
 class BankStock {
   final String bloodGroup;

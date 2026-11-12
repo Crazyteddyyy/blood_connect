@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:blood_connect/features/hospital/hospital_models.dart';
 import 'package:blood_connect/features/hospital/hospital_provider.dart';
 import 'package:blood_connect/web/hospital_shell.dart';
 import 'package:blood_connect/web/hospital_web_app.dart';
@@ -86,6 +87,7 @@ void main() {
 
   part3();
   part4();
+  part5();
 }
 
 /// The rows of the one table on screen.
@@ -462,5 +464,221 @@ void part4() {
     expect(detail.left, greaterThan(table.left));
     expect(detail.top, lessThan(table.bottom)); // same band, not below it
     expect(tester.takeException(), isNull);
+  });
+}
+/// Part 5: Find Donors and Blood Bank pages.
+void part5() {
+  Future<void> openPage(
+    WidgetTester tester,
+    IconData icon, {
+    double width = 1400,
+    HospitalProvider? hospital,
+  }) async {
+    final loader = FontLoader('Inter')
+      ..addFont(rootBundle.load('assets/fonts/Inter_18pt-Regular.ttf'));
+    await loader.load();
+    tester.view.physicalSize = Size(width, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(HospitalWebApp(hospital: hospital));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dev Login (Hospital KL)'));
+    await tester.runAsync(
+        () => Future.delayed(const Duration(milliseconds: 700)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(icon));
+    await tester.pumpAndSettle();
+  }
+
+  List<String> donorNames(WidgetTester tester) => tester
+      .widget<DataTable>(find.byType(DataTable))
+      .rows
+      .map((r) => (r.cells.first.child as Text).data!)
+      .toList();
+
+  Future<void> pickType(WidgetTester tester, String type) async {
+    await tester.tap(find.widgetWithText(ChoiceChip, type));
+    await tester.pumpAndSettle();
+  }
+
+  group('Find Donors page', () {
+    testWidgets('asks for a blood type first', (tester) async {
+      await openPage(tester, Icons.group_outlined);
+      expect(find.textContaining("Pick the patient's blood type"),
+          findsOneWidget);
+      expect(find.byType(DataTable), findsNothing);
+    });
+
+    testWidgets('lists only safe donors, nearest first', (tester) async {
+      await openPage(tester, Icons.group_outlined);
+      await pickType(tester, 'O+');
+      // O+ patient: O+ and O- donors, within 10 km, not resting.
+      expect(donorNames(tester),
+          ['Jayson W.', 'Mei Ling T.', 'Siti A.', 'Hafiz M.']);
+      expect(find.textContaining('4 matching donors'), findsOneWidget);
+      expect(find.textContaining('safe types: O-, O+'), findsOneWidget);
+      // Never anyone with a type that cannot give to O+.
+      expect(find.text('Arjun S.'), findsNothing); // A+
+      expect(find.text('Kevin C.'), findsNothing); // AB+
+    });
+
+    testWidgets('O- patient only gets O- donors', (tester) async {
+      await openPage(tester, Icons.group_outlined);
+      await pickType(tester, 'O-');
+      expect(donorNames(tester), ['Mei Ling T.', 'Siti A.']);
+    });
+
+    testWidgets('rest period: hidden by default, shown with a reason',
+        (tester) async {
+      await openPage(tester, Icons.group_outlined);
+      await pickType(tester, 'O+');
+      await tester.tap(find.widgetWithText(FilterChip, 'Can donate now'));
+      await tester.pumpAndSettle();
+      expect(donorNames(tester), contains('Farah N.'));
+      expect(donorNames(tester), contains('Nurul H.'));
+      expect(find.text('Rest 12 more days'), findsOneWidget); // whole blood
+      expect(find.text('Rest 4 more days'), findsOneWidget); // platelets
+      expect(find.text('10 days ago · Platelets'), findsOneWidget);
+      // A resting donor can never be alerted.
+      expect(find.widgetWithText(OutlinedButton, 'Alert'), findsNWidgets(2));
+      expect(donorNames(tester).length, 6); // 4 ready + 2 resting
+    });
+
+    testWidgets('distance and name filters', (tester) async {
+      await openPage(tester, Icons.group_outlined);
+      await pickType(tester, 'O+');
+      await tester.tap(find.text('20 km'));
+      await tester.pumpAndSettle();
+      expect(donorNames(tester), contains('Wei Jie K.'));
+      await tester.tap(find.text('5 km'));
+      await tester.pumpAndSettle();
+      expect(donorNames(tester), ['Jayson W.', 'Mei Ling T.']);
+
+      await tester.enterText(find.byType(TextField), 'mei');
+      await tester.pumpAndSettle();
+      expect(donorNames(tester), ['Mei Ling T.']);
+      await tester.enterText(find.byType(TextField), 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('No one matches'), findsOneWidget);
+    });
+
+    testWidgets('Alert goes to the open request for that type',
+        (tester) async {
+      await openPage(tester, Icons.group_outlined);
+      await pickType(tester, 'O+');
+      // Jayson and Hafiz already said yes to the O+ request.
+      expect(find.text('Responded'), findsNWidgets(2));
+      expect(find.widgetWithText(OutlinedButton, 'Alert'), findsNWidgets(2));
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Alert').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Mei Ling T. alerted for the O+ request.'),
+          findsOneWidget);
+      expect(find.text('Alerted'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'Alert'), findsOneWidget);
+    });
+
+    testWidgets('no open request for the type: says so', (tester) async {
+      await openPage(tester, Icons.group_outlined);
+      await pickType(tester, 'AB+');
+      expect(find.text('No open request'), findsWidgets);
+      expect(find.widgetWithText(OutlinedButton, 'Alert'), findsNothing);
+    });
+
+    testWidgets('two open requests for one type: pick which',
+        (tester) async {
+      final now = DateTime.now();
+      HospitalRequest open(String id, int needed) => HospitalRequest(
+            id: id,
+            hospitalId: 'hkl',
+            bloodGroup: 'O+',
+            donorsNeeded: needed,
+            urgency: Urgency.high,
+            postedAt: now.subtract(const Duration(minutes: 5)),
+          );
+      final h = HospitalProvider(requests: [open('a', 2), open('b', 4)]);
+      await openPage(tester, Icons.group_outlined, hospital: h);
+      await pickType(tester, 'O+');
+      await tester.tap(find.text('Alert for…').first);
+      await tester.pumpAndSettle();
+      expect(find.byType(PopupMenuItem<HospitalRequest>), findsNWidgets(2));
+      await tester.tap(find.byType(PopupMenuItem<HospitalRequest>).last);
+      await tester.pumpAndSettle();
+      expect(h.byId('a')!.alertedDonorIds.length +
+              h.byId('b')!.alertedDonorIds.length,
+          1);
+      expect(tester.takeException(), isNull);
+    });
+    testWidgets('never shows phone numbers', (tester) async {
+      await openPage(tester, Icons.group_outlined);
+      await pickType(tester, 'O+');
+      expect(find.textContaining('011'), findsNothing);
+      expect(find.textContaining('Phone numbers stay hidden'),
+          findsOneWidget);
+    });
+
+    testWidgets('narrow window: no overflow', (tester) async {
+      await openPage(tester, Icons.group_outlined, width: 700);
+      await pickType(tester, 'O+');
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Blood Bank page', () {
+    testWidgets('shows stock and levels for all 8 types', (tester) async {
+      await openPage(tester, Icons.account_balance_outlined);
+      final rows = tester.widget<DataTable>(find.byType(DataTable)).rows;
+      expect(rows.length, 8);
+      expect(find.text('Good'), findsNWidgets(2)); // A+ 24, B+ 18
+      expect(find.text('Low'), findsNWidgets(2)); // AB+ 9, O+ 6
+      expect(find.text('Critical'), findsNWidgets(4)); // A- B- AB- O-
+      expect(find.text('6 of 8 blood types are low or critical.'),
+          findsOneWidget);
+      expect(find.text('Nothing asked yet.'), findsOneWidget);
+    });
+
+    testWidgets('asking for more than the bank has: tells the truth',
+        (tester) async {
+      await openPage(tester, Icons.account_balance_outlined);
+      // O- is the last row: 3 units in stock.
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Ask for units').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Ask for O- units'), findsOneWidget);
+      await tester.tap(find.byTooltip('More units'));
+      await tester.tap(find.byTooltip('More units'));
+      await tester.pumpAndSettle(); // 3 -> 5
+      await tester.tap(find.text('Send ask'));
+      await tester.pumpAndSettle();
+      expect(find.text('Blood bank can send 3 of 5 units of O-.'),
+          findsOneWidget);
+      expect(find.text('Asked for 5 units'), findsOneWidget);
+      expect(find.text('Bank can send 3'), findsOneWidget);
+      expect(find.text('Nothing asked yet.'), findsNothing);
+    });
+
+    testWidgets('asking for what the bank has: all of it', (tester) async {
+      await openPage(tester, Icons.account_balance_outlined);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Ask for units').first);
+      await tester.pumpAndSettle(); // A+: 24 units, ask 3
+      await tester.tap(find.text('Send ask'));
+      await tester.pumpAndSettle();
+      expect(find.text('Blood bank can send all 3 units of A+.'),
+          findsOneWidget);
+      expect(find.text('Bank can send all'), findsOneWidget);
+    });
+
+    testWidgets('Cancel asks nothing', (tester) async {
+      await openPage(tester, Icons.account_balance_outlined);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Ask for units').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nothing asked yet.'), findsOneWidget);
+    });
+
+    testWidgets('narrow window: no overflow', (tester) async {
+      await openPage(tester, Icons.account_balance_outlined, width: 700);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

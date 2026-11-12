@@ -184,6 +184,58 @@ void main() {
     });
   });
 
+  group('blood bank asks', () {
+    test('the bank offers what it has, never more', () {
+      final h = make();
+      final a = h.askBank('o-', 2); // has 3
+      expect(a.bloodGroup, 'O-');
+      expect(a.unitsOffered, 2);
+      expect(a.isFull, isTrue);
+
+      final b = h.askBank('O-', 5);
+      expect(b.unitsOffered, 3);
+      expect(b.isFull, isFalse);
+
+      final c = h.askBank('AB-', 4); // has 1
+      expect(c.unitsOffered, 1);
+    });
+
+    test('asking does not use up the stock', () {
+      final h = make();
+      h.askBank('O+', 6);
+      expect(h.bankStock.firstWhere((s) => s.bloodGroup == 'O+').units, 6);
+    });
+
+    test('newest ask first, and bad input is refused', () {
+      final h = make();
+      final first = h.askBank('A+', 1);
+      final second = h.askBank('B+', 2);
+      expect(h.bankOrders.map((o) => o.id), [second.id, first.id]);
+      expect(() => h.askBank('Z', 1), throwsArgumentError);
+      expect(() => h.askBank('A+', 0), throwsArgumentError);
+      expect(() => h.askBank('A+', 21), throwsArgumentError);
+    });
+  });
+
+  group('helpers for Find Donors', () {
+    test('open requests for a patient type', () {
+      final h = make();
+      expect(h.activeRequestsFor('o+').map((r) => r.id), ['req-001']);
+      expect(h.activeRequestsFor('A+'), isEmpty); // that one is fulfilled
+      expect(h.activeRequestsFor('AB+'), isEmpty);
+    });
+
+    test('days since the last donation', () {
+      final h = make();
+      final farah = h
+          .matchingDonors('O+', canDonateNowOnly: false)
+          .firstWhere((d) => d.name == 'Farah N.');
+      expect(h.daysSinceLastDonation(farah), 44);
+      const never =
+          DonorCandidate(id: 'x', name: 'New', bloodGroup: 'A+', distanceKm: 1);
+      expect(h.daysSinceLastDonation(never), isNull);
+    });
+  });
   group('who can use which app', () {
     setUp(() {
       TestWidgetsFlutterBinding.ensureInitialized();

@@ -1,0 +1,290 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../core/theme/app_colors.dart';
+import '../features/appointments/appointment_model.dart';
+import '../features/hospital/blood_compatibility.dart';
+import '../features/hospital/hospital_models.dart';
+import '../features/hospital/hospital_provider.dart';
+import 'widgets/request_widgets.dart';
+
+/// Search registered donors who can safely give to a patient.
+/// Hospitals see name, blood type, distance and rest period only.
+/// Phone numbers and IC numbers are never shown.
+class DonorsPage extends StatefulWidget {
+  const DonorsPage({super.key});
+
+  @override
+  State<DonorsPage> createState() => _DonorsPageState();
+}
+
+class _DonorsPageState extends State<DonorsPage> {
+  String? _type; // no default: pick the patient's type on purpose
+  bool _canNow = true;
+  double _km = HospitalProvider.defaultMaxKm;
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _say(String message) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+
+  void _alert(HospitalRequest r, DonorCandidate d) {
+    try {
+      context.read<HospitalProvider>().alertDonor(r.id, d.id);
+      _say('${d.name} alerted for the ${r.bloodGroup} request.');
+    } on StateError catch (e) {
+      _say(e.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final h = context.watch<HospitalProvider>();
+    final donors = _type == null
+        ? const <DonorCandidate>[]
+        : h.matchingDonors(
+            _type!,
+            maxKm: _km,
+            canDonateNowOnly: _canNow,
+            query: _search.text,
+          );
+
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        Text('Find Donors', style: Theme.of(context).textTheme.headlineSmall),
+        const Text('Only donors who can safely give to the patient are shown.'),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text("Patient's blood type",
+                    style: Theme.of(context).textTheme.labelLarge),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final t in BloodCompatibility.types)
+                      ChoiceChip(
+                        label: Text(t),
+                        selected: _type == t,
+                        onSelected: (_) => setState(() => _type = t),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 16,
+                  runSpacing: 12,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    FilterChip(
+                      label: const Text('Can donate now'),
+                      selected: _canNow,
+                      onSelected: (v) => setState(() => _canNow = v),
+                    ),
+                    SegmentedButton<double>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(value: 5, label: Text('5 km')),
+                        ButtonSegment(value: 10, label: Text('10 km')),
+                        ButtonSegment(value: 20, label: Text('20 km')),
+                      ],
+                      selected: {_km},
+                      onSelectionChanged: (s) =>
+                          setState(() => _km = s.first),
+                    ),
+                    SizedBox(
+                      width: 240,
+                      child: TextField(
+                        controller: _search,
+                        onChanged: (_) => setState(() {}),
+                        decoration: const InputDecoration(
+                          labelText: 'Search by name',
+                          prefixIcon: Icon(Icons.search),
+                          isDense: true,
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (_type == null)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text("Pick the patient's blood type to see donors "
+                  'who can safely give.'),
+            ),
+          )
+        else ...[
+          Text(
+            '${donors.length} matching ${donors.length == 1 ? 'donor' : 'donors'}'
+            ' · safe types: ${BloodCompatibility.safeDonorsFor(_type!).join(', ')}',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: donors.isEmpty
+                ? const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text('No one matches. Try a wider distance, or '
+                        'turn off "Can donate now".'),
+                  )
+                : SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 760),
+                      child: DataTable(
+                        columns: const [
+                          DataColumn(label: Text('Donor')),
+                          DataColumn(label: Text('Type')),
+                          DataColumn(label: Text('Distance'), numeric: true),
+                          DataColumn(label: Text('Last donation')),
+                          DataColumn(label: Text('Status')),
+                          DataColumn(label: Text('')),
+                        ],
+                        rows: [
+                          for (final d in donors)
+                            DataRow(cells: [
+                              DataCell(Text(d.name,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w600))),
+                              DataCell(BloodTypeTag(d.bloodGroup)),
+                              DataCell(Text('${d.distanceKm} km')),
+                              DataCell(Text(_lastDonation(h, d))),
+                              DataCell(_status(h, d)),
+                              DataCell(_AlertCell(
+                                donor: d,
+                                patientType: _type!,
+                                onAlert: _alert,
+                              )),
+                            ]),
+                        ],
+                      ),
+                    ),
+                  ),
+          ),
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text(
+              'Phone numbers stay hidden. You contact donors through the app.',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  String _lastDonation(HospitalProvider h, DonorCandidate d) {
+    final days = h.daysSinceLastDonation(d);
+    if (days == null) return 'Never';
+    final kind = d.lastDonationType?.label ?? '';
+    return '$days days ago · $kind';
+  }
+
+  Widget _status(HospitalProvider h, DonorCandidate d) {
+    final left = h.restDaysLeft(d);
+    if (left == 0) {
+      return const _Tag('Can donate', AppColors.success, AppColors.successLight);
+    }
+    return _Tag('Rest $left more ${left == 1 ? 'day' : 'days'}',
+        AppColors.warning, AppColors.warningLight);
+  }
+}
+
+/// The last column: Alert / Alerted / Responded / why not.
+class _AlertCell extends StatelessWidget {
+  final DonorCandidate donor;
+  final String patientType;
+  final void Function(HospitalRequest, DonorCandidate) onAlert;
+
+  const _AlertCell({
+    required this.donor,
+    required this.patientType,
+    required this.onAlert,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final h = context.watch<HospitalProvider>();
+    if (!h.canDonateNow(donor)) return const SizedBox.shrink();
+
+    final requests = h.activeRequestsFor(patientType);
+    if (requests.isEmpty) {
+      return Tooltip(
+        message: 'Post a $patientType request first, then alert donors.',
+        child: const Text('No open request',
+            style: TextStyle(color: AppColors.textSecondary)),
+      );
+    }
+    // Requests this donor has not been asked about or answered yet.
+    final answered =
+        requests.where((r) => r.responses.any((x) => x.donorId == donor.id));
+    final todo = requests
+        .where((r) =>
+            !r.alertedDonorIds.contains(donor.id) &&
+            !r.responses.any((x) => x.donorId == donor.id))
+        .toList();
+
+    if (todo.isEmpty) {
+      return answered.isNotEmpty
+          ? const _Tag('Responded', AppColors.info, AppColors.infoLight)
+          : const _Tag('Alerted', AppColors.success, AppColors.successLight);
+    }
+    if (todo.length == 1) {
+      return OutlinedButton(
+        onPressed: () => onAlert(todo.first, donor),
+        child: const Text('Alert'),
+      );
+    }
+    return PopupMenuButton<HospitalRequest>(
+      tooltip: 'Alert for which request?',
+      onSelected: (r) => onAlert(r, donor),
+      itemBuilder: (_) => [
+        for (final r in todo)
+          PopupMenuItem(
+            value: r,
+            child: Text('${r.bloodGroup} · ${r.donorsNeeded} donors · '
+                '${timeAgo(r.postedAt)}'),
+          ),
+      ],
+      child: const Chip(label: Text('Alert for…')),
+    );
+  }
+}
+
+class _Tag extends StatelessWidget {
+  final String text;
+  final Color fg;
+  final Color bg;
+  const _Tag(this.text, this.fg, this.bg);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration:
+          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
+      child: Text(text,
+          style:
+              TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fg)),
+    );
+  }
+}

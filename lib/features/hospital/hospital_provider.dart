@@ -28,6 +28,7 @@ class HospitalProvider extends ChangeNotifier {
   final List<DonorCandidate> _donors;
   final Map<String, int> _stock;
   late List<HospitalRequest> _requests;
+  List<BankOrder> _orders = [];
   int _nextId = 100;
 
   /// How far away a donor can be and still be matched.
@@ -107,6 +108,57 @@ class HospitalProvider extends ChangeNotifier {
 
   bool canDonateNow(DonorCandidate d) => d.canDonateNow(_now());
   int restDaysLeft(DonorCandidate d) => d.restDaysLeft(_now());
+
+  /// Whole days since the donor last gave blood, or null if never.
+  int? daysSinceLastDonation(DonorCandidate d) {
+    final last = d.lastDonation;
+    if (last == null) return null;
+    final now = _now();
+    return DateTime(now.year, now.month, now.day)
+        .difference(DateTime(last.year, last.month, last.day))
+        .inDays;
+  }
+
+  /// Open requests for exactly this patient type. Used by Find Donors to
+  /// decide which request an "Alert" belongs to.
+  List<HospitalRequest> activeRequestsFor(String patientType) {
+    final type = BloodCompatibility.normalize(patientType);
+    return activeRequests.where((r) => r.bloodGroup == type).toList();
+  }
+
+  // ── Blood bank ──────────────────────────────────────────────────────────
+
+  static const maxUnitsPerAsk = 20;
+
+  /// Newest first.
+  List<BankOrder> get bankOrders => List.unmodifiable(_orders.reversed);
+
+  /// Asks the blood bank for [units] of one exact blood type. The fake
+  /// bank answers at once with what it has, up to what was asked.
+  /// The offer does not reduce stock: the bank only reserves it once it
+  /// confirms, which the admin side will do later.
+  /// TODO(firebase): write to `bloodBank/{id}/orders`; admin answers.
+  BankOrder askBank(String bloodGroup, int units) {
+    final type = BloodCompatibility.normalize(bloodGroup);
+    if (type == null) {
+      throw ArgumentError.value(bloodGroup, 'bloodGroup', 'Not a blood type');
+    }
+    if (units < 1 || units > maxUnitsPerAsk) {
+      throw ArgumentError.value(
+          units, 'units', 'Must be 1 to $maxUnitsPerAsk');
+    }
+    final have = _stock[type] ?? 0;
+    final order = BankOrder(
+      id: 'ord-${_nextId++}',
+      bloodGroup: type,
+      unitsAsked: units,
+      unitsOffered: units < have ? units : have,
+      askedAt: _now(),
+    );
+    _orders = [..._orders, order];
+    notifyListeners();
+    return order;
+  }
 
   // ── Changing ────────────────────────────────────────────────────────────
 
