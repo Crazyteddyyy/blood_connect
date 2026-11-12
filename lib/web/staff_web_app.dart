@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/theme/app_theme.dart';
 import '../features/admin/admin_provider.dart';
+import '../features/auth/auth_backend.dart';
 import '../features/auth/auth_provider.dart';
 import '../features/hospital/hospital_provider.dart';
 import 'admin_shell.dart';
@@ -16,7 +17,11 @@ class StaffWebApp extends StatelessWidget {
   final AdminProvider? admin;
   final AuthProvider? auth;
 
-  const StaffWebApp({super.key, this.hospital, this.admin, this.auth});
+  /// Where accounts live. Null means the offline pretend accounts.
+  final AuthBackend? backend;
+
+  const StaffWebApp(
+      {super.key, this.hospital, this.admin, this.auth, this.backend});
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +29,9 @@ class StaffWebApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(
           create: (_) =>
-              auth ?? (AuthProvider(surface: AppSurface.web)..checkAuth()),
+              auth ??
+              (AuthProvider(surface: AppSurface.web, backend: backend)
+                ..checkAuth()),
         ),
         ChangeNotifierProvider(create: (_) => hospital ?? HospitalProvider()),
         ChangeNotifierProvider(create: (_) => admin ?? AdminProvider()),

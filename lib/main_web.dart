@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'data/auth/firebase_auth_backend.dart';
 import 'firebase_options.dart';
 import 'web/staff_web_app.dart';
 
@@ -8,5 +9,5 @@ import 'web/staff_web_app.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  runApp(const StaffWebApp());
+  runApp(StaffWebApp(backend: FirebaseAuthBackend()));
 }

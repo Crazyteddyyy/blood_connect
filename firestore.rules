@@ -1,0 +1,56 @@
+﻿rules_version = '2';
+
+// Blood Connect security rules.
+// Paste into Firebase console -> Firestore Database -> Rules -> Publish.
+// Keep the sign-up field list in step with FirebaseAuthBackend.donorFields.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isActive == true;
+    }
+
+    match /users/{uid} {
+      // You can read your own profile. Admins can read everyone's.
+      allow read: if isOwner(uid) || isAdmin();
+
+      // A person can only create their own profile, and only as a donor.
+      allow create: if isOwner(uid)
+        && request.resource.data.role == 'donor'
+        && request.resource.data.isActive == true
+        && request.resource.data.keys().hasOnly([
+          'name', 'email', 'phone', 'icNumber', 'bloodGroup',
+          'dateOfBirth', 'role', 'isActive', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'name', 'email', 'phone', 'icNumber', 'bloodGroup',
+          'dateOfBirth', 'role', 'isActive'
+        ]);
+
+      // You can change only your name, phone and photo. Admins can change all.
+      allow update: if (isOwner(uid)
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['name', 'phone', 'photoUrl']))
+        || isAdmin();
+
+      // Accounts are disabled (isActive = false), never deleted.
+      allow delete: if false;
+    }
+
+    // Everything else is closed until a rule opens it.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -4,16 +4,20 @@ import 'package:provider/provider.dart';
 import '../core/theme/app_theme.dart';
 import '../core/constants/app_constants.dart';
 import '../features/auth/auth_provider.dart';
+import '../features/auth/auth_backend.dart';
 import 'routes.dart';
 
 class BloodConnectApp extends StatelessWidget {
-  const BloodConnectApp({super.key});
+  /// Where accounts live. Null means the offline pretend accounts.
+  final AuthBackend? backend;
+
+  const BloodConnectApp({super.key, this.backend});
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => AuthProvider(backend: backend)),
       ],
       child: MaterialApp(
         title: 'Blood Connect',

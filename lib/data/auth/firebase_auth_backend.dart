@@ -1,0 +1,206 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+import '../../features/auth/auth_backend.dart';
+import '../../features/auth/user_model.dart';
+
+/// Real accounts: Firebase Authentication checks the password, and the
+/// Firestore document `users/{uid}` says who the person is and what role
+/// they have.
+///
+/// Who may read or write those documents is decided by `firestore.rules`.
+/// This class only follows the same rules; it is not what protects the data.
+class FirebaseAuthBackend implements AuthBackend {
+  FirebaseAuthBackend({FirebaseAuth? auth, FirebaseFirestore? firestore})
+      : _auth = auth ?? FirebaseAuth.instance,
+        _db = firestore ?? FirebaseFirestore.instance;
+
+  final FirebaseAuth _auth;
+  final FirebaseFirestore _db;
+
+  static const usersCollection = 'users';
+
+  /// The only roles that exist. Anything else gets no access.
+  static const roles = {'donor', 'healthcare', 'admin'};
+
+  /// Every field of a donor's profile when they sign up. The Firestore rules
+  /// allow exactly these (a test keeps the two lists in step).
+  static const donorFields = [
+    'name',
+    'email',
+    'phone',
+    'icNumber',
+    'bloodGroup',
+    'dateOfBirth',
+    'role',
+    'isActive',
+    'createdAt',
+  ];
+
+  @override
+  Future<UserModel?> restore() async {
+    try {
+      // On the web the saved sign-in arrives a moment after start-up.
+      final fb = _auth.currentUser ??
+          await _auth
+              .authStateChanges()
+              .first
+              .timeout(const Duration(seconds: 5), onTimeout: () => null);
+      if (fb == null) return null;
+      return await _profileOf(fb);
+    } on AuthFailure {
+      // Signed in, but not allowed in (disabled, or no profile).
+      await signOut();
+      return null;
+    } on FirebaseException {
+      return null; // No network at start-up: ask to log in again.
+    }
+  }
+
+  @override
+  Future<UserModel> signIn(
+      {required String email, required String password}) async {
+    try {
+      final cred = await _auth.signInWithEmailAndPassword(
+          email: email.trim(), password: password);
+      final fb = cred.user;
+      if (fb == null) throw const AuthFailure('Login failed. Please try again.');
+      try {
+        return await _profileOf(fb);
+      } on AuthFailure {
+        await _auth.signOut(); // never leave a half-allowed sign-in behind
+        rethrow;
+      }
+    } on FirebaseAuthException catch (e) {
+      throw AuthFailure(_messageFor(e));
+    } on FirebaseException catch (e) {
+      throw AuthFailure(_dataMessageFor(e));
+    }
+  }
+
+  @override
+  Future<UserModel> registerDonor(DonorSignUp d) async {
+    final email = d.email.trim().toLowerCase();
+    final User fb;
+    try {
+      final cred = await _auth.createUserWithEmailAndPassword(
+          email: email, password: d.password);
+      fb = cred.user!;
+    } on FirebaseAuthException catch (e) {
+      throw AuthFailure(_messageFor(e));
+    }
+
+    // The role is always "donor". The rules refuse anything else, so
+    // nobody can make themselves staff or admin from the sign-up form.
+    try {
+      await _db.collection(usersCollection).doc(fb.uid).set({
+        'name': d.name.trim(),
+        'email': email,
+        'phone': d.phone.trim(),
+        'icNumber': d.icNumber.trim(),
+        'bloodGroup': d.bloodGroup,
+        'dateOfBirth': d.dateOfBirth,
+        'role': 'donor',
+        'isActive': true,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    } catch (_) {
+      // Do not leave a login with no profile: the email would be stuck.
+      try {
+        await fb.delete();
+      } catch (_) {
+        await _auth.signOut();
+      }
+      throw const AuthFailure(
+          'Could not finish creating your account. Please try again.');
+    }
+
+    return UserModel(
+      id: fb.uid,
+      name: d.name.trim(),
+      email: email,
+      phone: d.phone.trim(),
+      icNumber: d.icNumber.trim(),
+      bloodGroup: d.bloodGroup,
+      dateOfBirth: d.dateOfBirth,
+      role: 'donor',
+    );
+  }
+
+  @override
+  Future<void> sendPasswordReset({required String email}) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: email.trim());
+    } on FirebaseAuthException catch (e) {
+      // Same answer whether or not the email has an account, so nobody can
+      // use this screen to find out who is registered.
+      if (e.code == 'user-not-found') return;
+      throw AuthFailure(_messageFor(e));
+    }
+  }
+
+  @override
+  Future<void> signOut() => _auth.signOut();
+
+  // ── Helpers ─────────────────────────────────────────────────────────────
+
+  /// Reads `users/{uid}` and checks the person may come in.
+  Future<UserModel> _profileOf(User fb) async {
+    final DocumentSnapshot<Map<String, dynamic>> doc;
+    try {
+      doc = await _db.collection(usersCollection).doc(fb.uid).get();
+    } on FirebaseException catch (e) {
+      throw AuthFailure(_dataMessageFor(e));
+    }
+    final data = doc.data();
+    if (!doc.exists || data == null) {
+      throw const AuthFailure('This account has no profile yet. '
+          'Please ask the blood bank admin.');
+    }
+    if (data['isActive'] == false) {
+      throw const AuthFailure(
+          'This account has been disabled. Please contact the blood bank.');
+    }
+    final role = data['role'];
+    if (role is! String || !roles.contains(role)) {
+      throw const AuthFailure('This account has no access.');
+    }
+    return UserModel.fromJson({
+      ...data,
+      'id': fb.uid,
+      'email': fb.email ?? data['email'],
+      'role': role,
+      // Photos are not stored online yet, and a stored value would be wrong.
+      'photoUrl': null,
+    });
+  }
+
+  static String _messageFor(FirebaseAuthException e) => switch (e.code) {
+        'invalid-credential' ||
+        'wrong-password' ||
+        'user-not-found' ||
+        'invalid-login-credentials' =>
+          'Wrong email or password.',
+        'invalid-email' => 'Enter a valid email address.',
+        'user-disabled' =>
+          'This account has been disabled. Please contact the blood bank.',
+        'too-many-requests' =>
+          'Too many tries. Please wait a few minutes and try again.',
+        'network-request-failed' =>
+          'No internet connection. Please check it and try again.',
+        'email-already-in-use' => 'This email already has an account.',
+        'weak-password' => 'Choose a stronger password.',
+        'operation-not-allowed' =>
+          'Email login is not turned on for this project yet.',
+        _ => 'Something went wrong (${e.code}). Please try again.',
+      };
+
+  static String _dataMessageFor(FirebaseException e) => switch (e.code) {
+        'permission-denied' => 'This account cannot sign in here. '
+            'Please contact the blood bank.',
+        'unavailable' ||
+        'deadline-exceeded' =>
+          'No internet connection. Please check it and try again.',
+        _ => 'Something went wrong (${e.code}). Please try again.',
+      };
+}

@@ -1,6 +1,6 @@
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import '../../data/api/api_client.dart';
+import '../../data/auth/local_auth_backend.dart';
+import 'auth_backend.dart';
 import 'user_model.dart';
 
 enum AuthStatus { unknown, authenticated, unauthenticated }
@@ -25,9 +25,11 @@ extension AppSurfaceRoles on AppSurface {
 }
 
 class AuthProvider extends ChangeNotifier {
-  AuthProvider({this.surface = AppSurface.phone});
+  AuthProvider({this.surface = AppSurface.phone, AuthBackend? backend})
+      : _backend = backend ?? LocalAuthBackend();
 
   final AppSurface surface;
+  final AuthBackend _backend;
 
   AuthStatus _status = AuthStatus.unknown;
   UserModel? _user;
@@ -40,31 +42,19 @@ class AuthProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   bool get isLoggedIn => _status == AuthStatus.authenticated;
 
-  /// Called at app start — checks for a stored token.
+  /// Called at app start: restores the last sign-in, if any.
   Future<void> checkAuth() async {
-    final hasToken = await ApiClient.instance.hasToken();
-    if (hasToken) {
-      final userJson = await ApiClient.instance.getUserData();
-      if (userJson != null) {
-        try {
-          final saved = UserModel.fromJson(
-            jsonDecode(userJson) as Map<String, dynamic>,
-          );
-          if (surface.allows(saved)) {
-            _user = saved;
-            _status = AuthStatus.authenticated;
-          } else {
-            // A saved session from the other app's role: start fresh.
-            await ApiClient.instance.logout();
-            _status = AuthStatus.unauthenticated;
-          }
-        } catch (_) {
-          _status = AuthStatus.unauthenticated;
-        }
+    try {
+      final saved = await _backend.restore();
+      if (saved != null && surface.allows(saved)) {
+        _user = saved;
+        _status = AuthStatus.authenticated;
       } else {
+        // Nobody saved, or a session from the other app's role.
+        if (saved != null) await _backend.signOut();
         _status = AuthStatus.unauthenticated;
       }
-    } else {
+    } catch (_) {
       _status = AuthStatus.unauthenticated;
     }
     notifyListeners();
@@ -77,25 +67,18 @@ class AuthProvider extends ChangeNotifier {
     _setLoading(true);
     _clearError();
     try {
-      final response = await ApiClient.instance.login(
-        email: email,
-        password: password,
-      );
-      final token = response['token'] as String;
-      final userJson = response['user'] as Map<String, dynamic>;
-      final user = UserModel.fromJson(userJson);
+      final user = await _backend.signIn(email: email, password: password);
       // Right password, wrong app: don't sign in here.
       if (!surface.allows(user)) {
+        await _backend.signOut();
         _setError(surface.wrongAppMessage);
         return false;
       }
       _user = user;
-      await ApiClient.instance.saveToken(token);
-      await ApiClient.instance.saveUserData(jsonEncode(_user!.toJson()));
       _status = AuthStatus.authenticated;
       notifyListeners();
       return true;
-    } on ApiException catch (e) {
+    } on AuthFailure catch (e) {
       _setError(e.message);
       return false;
     } catch (_) {
@@ -118,7 +101,7 @@ class AuthProvider extends ChangeNotifier {
     _setLoading(true);
     _clearError();
     try {
-      final response = await ApiClient.instance.register(
+      _user = await _backend.registerDonor(DonorSignUp(
         name: name,
         email: email,
         password: password,
@@ -126,16 +109,11 @@ class AuthProvider extends ChangeNotifier {
         icNumber: icNumber,
         bloodGroup: bloodGroup,
         dateOfBirth: dateOfBirth,
-      );
-      final token = response['token'] as String;
-      final userJson = response['user'] as Map<String, dynamic>;
-      _user = UserModel.fromJson(userJson);
-      await ApiClient.instance.saveToken(token);
-      await ApiClient.instance.saveUserData(jsonEncode(_user!.toJson()));
+      ));
       _status = AuthStatus.authenticated;
       notifyListeners();
       return true;
-    } on ApiException catch (e) {
+    } on AuthFailure catch (e) {
       _setError(e.message);
       return false;
     } catch (_) {
@@ -150,9 +128,9 @@ class AuthProvider extends ChangeNotifier {
     _setLoading(true);
     _clearError();
     try {
-      await ApiClient.instance.forgotPassword(email: email);
+      await _backend.sendPasswordReset(email: email);
       return true;
-    } on ApiException catch (e) {
+    } on AuthFailure catch (e) {
       _setError(e.message);
       return false;
     } catch (_) {
@@ -162,7 +140,6 @@ class AuthProvider extends ChangeNotifier {
       _setLoading(false);
     }
   }
-
   /// Dev-only: loads a hardcoded donor so the UI can be tested without a backend.
   Future<void> loginWithMockUser() async {
     _user = const UserModel(
@@ -210,7 +187,7 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> logout() async {
     try {
-      await ApiClient.instance.logout();
+      await _backend.signOut();
     } catch (e) {
       // Still sign out locally if clearing storage fails.
       debugPrint('logout: could not clear storage: $e');

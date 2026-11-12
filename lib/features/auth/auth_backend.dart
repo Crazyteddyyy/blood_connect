@@ -1,0 +1,54 @@
+import 'user_model.dart';
+
+/// Signing in failed, in words a person can read. The login screens show
+/// [message] as it is.
+class AuthFailure implements Exception {
+  final String message;
+  const AuthFailure(this.message);
+
+  @override
+  String toString() => 'AuthFailure: $message';
+}
+
+/// What a donor types into the Sign up form.
+class DonorSignUp {
+  final String name;
+  final String email;
+  final String password;
+  final String phone;
+  final String icNumber;
+  final String bloodGroup;
+  final String dateOfBirth;
+
+  const DonorSignUp({
+    required this.name,
+    required this.email,
+    required this.password,
+    required this.phone,
+    required this.icNumber,
+    required this.bloodGroup,
+    required this.dateOfBirth,
+  });
+}
+
+/// Where accounts live. [AuthProvider] decides who may use which app;
+/// the backend only signs people in and out.
+///
+/// - `LocalAuthBackend`: pretend accounts on this device, for tests and
+///   working on screens offline.
+/// - `FirebaseAuthBackend`: the real thing.
+abstract class AuthBackend {
+  /// The person who was signed in last time, or null.
+  Future<UserModel?> restore();
+
+  /// Throws [AuthFailure] with a readable message if it does not work.
+  Future<UserModel> signIn({required String email, required String password});
+
+  /// Donors sign themselves up. Staff accounts are made by an admin.
+  Future<UserModel> registerDonor(DonorSignUp data);
+
+  Future<void> sendPasswordReset({required String email});
+
+  /// Forgets the sign-in, so the next start asks for a password again.
+  Future<void> signOut();
+}
