@@ -60,6 +60,13 @@ class LocalAuthBackend implements AuthBackend {
   }
 
   @override
+  Future<void> saveProfile({
+    required String userId,
+    required String name,
+    required String phone,
+  }) async {} // pretend accounts: the in-memory user is the record
+
+  @override
   Future<void> signOut() => ApiClient.instance.logout();
 
   Future<UserModel> _remember(Map<String, dynamic> response) async {

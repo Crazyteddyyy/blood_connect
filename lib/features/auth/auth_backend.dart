@@ -49,6 +49,14 @@ abstract class AuthBackend {
 
   Future<void> sendPasswordReset({required String email});
 
+  /// Saves the two things a donor may change about themselves.
+  /// Throws [AuthFailure] with a readable message if it does not work.
+  Future<void> saveProfile({
+    required String userId,
+    required String name,
+    required String phone,
+  });
+
   /// Forgets the sign-in, so the next start asks for a password again.
   Future<void> signOut();
 }

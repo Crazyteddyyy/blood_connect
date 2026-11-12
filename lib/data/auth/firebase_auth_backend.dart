@@ -140,6 +140,23 @@ class FirebaseAuthBackend implements AuthBackend {
   }
 
   @override
+  Future<void> saveProfile({
+    required String userId,
+    required String name,
+    required String phone,
+  }) async {
+    // Only these two fields: the rules refuse anything else.
+    try {
+      await _db.collection(usersCollection).doc(userId).update({
+        'name': name,
+        'phone': phone,
+      });
+    } on FirebaseException catch (e) {
+      throw AuthFailure(_dataMessageFor(e));
+    }
+  }
+
+  @override
   Future<void> signOut() => _auth.signOut();
 
   // ── Helpers ─────────────────────────────────────────────────────────────

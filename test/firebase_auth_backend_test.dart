@@ -9,14 +9,14 @@ import 'package:blood_connect/features/auth/auth_backend.dart';
 import 'package:blood_connect/features/auth/auth_provider.dart';
 
 DonorSignUp _signUp() => const DonorSignUp(
-      name: ' Ali ',
-      email: 'Ali@Mail.com',
-      password: 'secret123',
-      phone: '012-3456789',
-      icNumber: '001231101234',
-      bloodGroup: 'O+',
-      dateOfBirth: '2000-12-31',
-    );
+  name: ' Ali ',
+  email: 'Ali@Mail.com',
+  password: 'secret123',
+  phone: '012-3456789',
+  icNumber: '001231101234',
+  bloodGroup: 'O+',
+  dateOfBirth: '2000-12-31',
+);
 
 void main() {
   late FakeFirebaseFirestore db;
@@ -39,8 +39,8 @@ void main() {
       });
 
   MockFirebaseAuth authWith(String uid) => MockFirebaseAuth(
-        mockUser: MockUser(uid: uid, email: 'p@mail.com'),
-      );
+    mockUser: MockUser(uid: uid, email: 'p@mail.com'),
+  );
 
   test('sign-up writes role donor and exactly the allowed fields', () async {
     final auth = MockFirebaseAuth();
@@ -49,8 +49,7 @@ void main() {
     expect(user.name, 'Ali');
     expect(user.email, 'ali@mail.com');
     final doc = await db.collection('users').doc(user.id).get();
-    expect(doc.data()!.keys.toSet(),
-        FirebaseAuthBackend.donorFields.toSet());
+    expect(doc.data()!.keys.toSet(), FirebaseAuthBackend.donorFields.toSet());
     expect(doc['role'], 'donor');
     expect(doc['isActive'], true);
   });
@@ -70,8 +69,13 @@ void main() {
         .thenThrow(FirebaseAuthException(code: 'invalid-credential'));
     expect(
       () => backendFor(auth).signIn(email: 'a@b.com', password: 'x'),
-      throwsA(isA<AuthFailure>()
-          .having((e) => e.message, 'message', 'Wrong email or password.')),
+      throwsA(
+        isA<AuthFailure>().having(
+          (e) => e.message,
+          'message',
+          'Wrong email or password.',
+        ),
+      ),
     );
   });
 
@@ -97,8 +101,7 @@ void main() {
   test('unknown role is refused', () async {
     await addProfile('u3', {'role': 'superuser'});
     await expectLater(
-      backendFor(authWith('u3'))
-          .signIn(email: 'p@mail.com', password: 'x'),
+      backendFor(authWith('u3')).signIn(email: 'p@mail.com', password: 'x'),
       throwsA(isA<AuthFailure>()),
     );
   });
@@ -107,7 +110,9 @@ void main() {
     await addProfile('u4', {'role': 'donor'});
     final signedIn = authWith('u4');
     await signedIn.signInWithEmailAndPassword(
-        email: 'p@mail.com', password: 'x');
+      email: 'p@mail.com',
+      password: 'x',
+    );
     expect((await backendFor(signedIn).restore())?.id, 'u4');
     expect(await backendFor(MockFirebaseAuth()).restore(), isNull);
   });
@@ -133,8 +138,40 @@ void main() {
   test('provider lets staff into the website', () async {
     await addProfile('u6', {'role': 'healthcare'});
     final provider = AuthProvider(
-        surface: AppSurface.web, backend: backendFor(authWith('u6')));
+      surface: AppSurface.web,
+      backend: backendFor(authWith('u6')),
+    );
     expect(await provider.login(email: 'p@mail.com', password: 'x'), true);
     expect(provider.user!.isHealthcare, true);
+  });
+
+  test('saveProfile changes only name and phone', () async {
+    await addProfile('u7', {'role': 'donor'});
+    await backendFor(authWith('u7'))
+        .saveProfile(userId: 'u7', name: 'New Name', phone: '019-999');
+    final d = (await db.collection('users').doc('u7').get()).data()!;
+    expect(d['name'], 'New Name');
+    expect(d['phone'], '019-999');
+    expect(d['role'], 'donor');
+    expect(d['email'], 'p@mail.com');
+  });
+
+  test('saveProfile on a missing profile gives a readable failure', () async {
+    await expectLater(
+      backendFor(authWith('nobody'))
+          .saveProfile(userId: 'nobody', name: 'A', phone: '1'),
+      throwsA(isA<AuthFailure>()),
+    );
+  });
+
+  test('provider keeps the old name when saving fails', () async {
+    await addProfile('u8', {'role': 'donor', 'name': 'Old'});
+    final provider = AuthProvider(backend: backendFor(authWith('u8')));
+    await provider.login(email: 'p@mail.com', password: 'x');
+    await db.collection('users').doc('u8').delete();
+    final ok = await provider.updateProfile(name: 'New', phone: '1');
+    expect(ok, false);
+    expect(provider.user!.name, 'Old');
+    expect(provider.errorMessage, isNotNull);
   });
 }

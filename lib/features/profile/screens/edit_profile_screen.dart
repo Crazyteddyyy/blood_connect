@@ -129,7 +129,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       photoUrl: _photo,
       removePhoto: _photo == null && _originalPhoto != null,
     );
-    if (!ok) return;
+    if (!ok) {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(
+        content: Text(context.read<AuthProvider>().errorMessage ??
+            'Could not save your profile.'),
+      ));
+      return;
+    }
     nav.pop();
     messenger.showSnackBar(const SnackBar(content: Text('Profile updated')));
   }

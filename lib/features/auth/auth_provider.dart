@@ -159,9 +159,8 @@ class AuthProvider extends ChangeNotifier {
 
   /// Updates the fields a donor may change themselves.
   /// [photoUrl] sets a new profile picture; [removePhoto] clears it.
-  /// Mock for now: changes the in-memory user only.
-  /// TODO(backend): upload the photo, PUT /users/me, then save the
-  /// returned user (with the server's photo address).
+  /// Name and phone are saved online. The photo stays on this phone for now.
+  /// TODO(firebase): upload the photo (needs Firebase Storage).
   Future<bool> updateProfile({
     required String name,
     required String phone,
@@ -173,6 +172,11 @@ class AuthProvider extends ChangeNotifier {
     _clearError();
     try {
       await Future<void>.delayed(const Duration(milliseconds: 400));
+      await _backend.saveProfile(
+        userId: _user!.id,
+        name: name.trim(),
+        phone: phone.trim(),
+      );
       _user = _user!.copyWith(
         name: name.trim(),
         phone: phone.trim(),
@@ -180,6 +184,12 @@ class AuthProvider extends ChangeNotifier {
         removePhoto: removePhoto,
       );
       return true;
+    } on AuthFailure catch (e) {
+      _setError(e.message);
+      return false;
+    } catch (_) {
+      _setError('Could not save your profile. Please try again.');
+      return false;
     } finally {
       _setLoading(false);
     }
