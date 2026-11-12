@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../features/admin/admin_provider.dart';
 import '../features/auth/auth_provider.dart';
 import '../features/map/centre_model.dart';
 import 'admin/admin_appointments_page.dart';
 import 'admin/admin_campaigns_page.dart';
 import 'admin/admin_donors_page.dart';
+import 'admin/admin_hospitals_page.dart';
+import 'admin/admin_reports_page.dart';
+import 'admin/admin_requests_page.dart';
 import 'settings_page.dart';
 import 'widgets/staff_rail.dart';
 
@@ -74,6 +78,7 @@ class _AdminShellState extends State<AdminShell> {
 
   @override
   Widget build(BuildContext context) {
+    final asking = context.watch<AdminProvider>().activeRequestCount;
     return Scaffold(
       body: Row(
         children: [
@@ -82,7 +87,9 @@ class _AdminShellState extends State<AdminShell> {
             selectedIndex: _page.index,
             onSelected: (i) => _select(AdminPage.values[i]),
             items: [
-              for (final p in AdminPage.values) RailItem(p.label, p.icon),
+              for (final p in AdminPage.values)
+                RailItem(p.label, p.icon,
+                    badge: p == AdminPage.requests ? asking : 0),
             ],
           ),
           const VerticalDivider(width: 1),
@@ -99,13 +106,14 @@ class _AdminShellState extends State<AdminShell> {
       AdminPage.donors => const AdminDonorsPage(),
       AdminPage.campaigns => const AdminCampaignsPage(),
       AdminPage.appointments => const AdminAppointmentsPage(),
+      AdminPage.requests => const AdminRequestsPage(),
+      AdminPage.reports => const AdminReportsPage(),
+      AdminPage.hospitals => const AdminHospitalsPage(),
       AdminPage.settings => SettingsPage(
           workplace: bank,
           roleLabel: 'Blood Bank Admin',
           workplaceIcon: Icons.bloodtype_outlined,
         ),
-      // Part 4 fills these in.
-      _ => ComingSoonPage(title: _page.label, icon: _page.icon),
     };
   }
 }

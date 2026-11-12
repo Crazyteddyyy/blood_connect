@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
 
+import '../../core/utils/validators.dart';
 import '../appointments/appointment_model.dart';
 import '../home/donor_progress.dart' show restDays, shortDate, timeLabel;
 import '../hospital/blood_compatibility.dart';
+import '../hospital/hospital_models.dart';
 import '../map/centre_model.dart';
 import 'admin_models.dart';
 
@@ -16,16 +18,22 @@ class AdminProvider extends ChangeNotifier {
     List<DonorRecord>? donors,
     List<AdminCampaign>? campaigns,
     List<AdminAppointment>? appointments,
+    List<HospitalRequest>? requests,
+    List<HospitalAccount>? hospitals,
   }) : _now = clock ?? DateTime.now {
     _donors = donors ?? _mockDonors(_now());
     _campaigns = campaigns ?? _mockCampaigns(_now());
     _appointments = appointments ?? _mockAppointments(_now());
+    _requests = requests ?? _mockRequests(_now());
+    _hospitals = hospitals ?? _mockHospitals();
   }
 
   final DateTime Function() _now;
   late List<DonorRecord> _donors;
   late List<AdminCampaign> _campaigns;
   late List<AdminAppointment> _appointments;
+  late List<HospitalRequest> _requests;
+  late List<HospitalAccount> _hospitals;
   final List<AuditEntry> _audit = [];
   int _nextId = 1;
 
@@ -425,7 +433,346 @@ class AdminProvider extends ChangeNotifier {
       donorId: donorId,
     ));
   }
+  // ── Emergency requests ──────────────────────────────────────────────────
+
+  /// The blood bank can post a request itself. Its id is its centre id.
+  static const bloodBankId = 'pdn';
+  static const maxDonorsPerRequest = 20;
+  static const maxNoteLength = 300;
+
+  int get totalRequests => _requests.length;
+
+  int countRequests(RequestStatus status) =>
+      _requests.where((r) => r.status == status).length;
+
+  /// Open or partly filled: still asking for donors.
+  int get activeRequestCount => _requests.where((r) => r.isActive).length;
+
+  HospitalRequest? requestById(String id) =>
+      _requests.where((r) => r.id == id).firstOrNull;
+
+  /// Newest first.
+  List<HospitalRequest> requests({RequestStatus? status, String? sourceId}) =>
+      _requests
+          .where((r) => status == null || r.status == status)
+          .where((r) => sourceId == null || r.hospitalId == sourceId)
+          .toList()
+        ..sort((a, b) => b.postedAt.compareTo(a.postedAt));
+
+  /// Who posted a request: a hospital's name, or the blood bank.
+  String sourceName(String sourceId) {
+    if (sourceId == bloodBankId) return 'Blood bank (direct)';
+    return hospitalById(sourceId)?.name ?? sourceId;
+  }
+
+  /// Eligible donors who can safely give to [patientType]. Shown before
+  /// publishing. (The admin side has no distances, so no distance limit.)
+  int reachCount(String patientType) => _reach(patientType).length;
+
+  List<DonorRecord> _reach(String patientType) => _donors
+      .where((d) => statusOf(d) == DonorStatus.eligible)
+      .where((d) => BloodCompatibility.canGive(d.bloodGroup, patientType))
+      .toList();
+
+  /// The first thing wrong with a request, in words, or null if fine.
+  String? validateRequest({
+    required String? sourceId,
+    required String? bloodGroup,
+    required int donorsNeeded,
+    String note = '',
+  }) {
+    if (sourceId == null) return 'Pick who the request is from.';
+    final fromBank = sourceId == bloodBankId;
+    final hospital = hospitalById(sourceId);
+    if (!fromBank && (hospital == null || !hospital.isActive)) {
+      return 'That hospital account is not active.';
+    }
+    if (BloodCompatibility.normalize(bloodGroup) == null) {
+      return 'Pick the blood type first.';
+    }
+    if (donorsNeeded < 1 || donorsNeeded > maxDonorsPerRequest) {
+      return 'Donors needed must be 1 to $maxDonorsPerRequest.';
+    }
+    if (note.trim().length > maxNoteLength) {
+      return 'The note is too long ($maxNoteLength letters at most).';
+    }
+    return null;
+  }
+
+  /// Posts an emergency request for the blood bank or a hospital.
+  /// Every eligible donor who can give is alerted. Throws [ArgumentError]
+  /// if [validateRequest] would have found a problem.
+  HospitalRequest publishRequest({
+    required String sourceId,
+    required String bloodGroup,
+    required int donorsNeeded,
+    required Urgency urgency,
+    String note = '',
+    required String by,
+  }) {
+    final problem = validateRequest(
+      sourceId: sourceId,
+      bloodGroup: bloodGroup,
+      donorsNeeded: donorsNeeded,
+      note: note,
+    );
+    if (problem != null) throw ArgumentError(problem);
+    final type = BloodCompatibility.normalize(bloodGroup)!;
+    final r = HospitalRequest(
+      id: 'req-${_nextId++}',
+      hospitalId: sourceId,
+      bloodGroup: type,
+      donorsNeeded: donorsNeeded,
+      urgency: urgency,
+      note: note.trim(),
+      postedAt: _now(),
+      alertedDonorIds: _reach(type).map((d) => d.id).toSet(),
+    );
+    _requests = [..._requests, r];
+    _log('Emergency request published: $type from ${sourceName(sourceId)}', by);
+    notifyListeners();
+    return r;
+  }
+
+  /// Stops a request that is still asking. Donors on the way are told
+  /// to stop.
+  void closeRequest(String id, {required String by}) {
+    final r = requestById(id);
+    if (r == null) throw ArgumentError.value(id, 'id', 'No such request');
+    if (r.isClosed) throw StateError('This request is already closed.');
+    if (!r.isActive) throw StateError('This request is already fulfilled.');
+    _requests = [
+      for (final x in _requests)
+        x.id == id
+            ? x.copyWith(closedAt: _now(), responses: [
+                for (final y in x.responses)
+                  y.status == ResponseStatus.onTheWay
+                      ? y.copyWith(status: ResponseStatus.cancelled)
+                      : y,
+              ])
+            : x,
+    ];
+    _log('Emergency request closed: ${r.bloodGroup} from '
+        '${sourceName(r.hospitalId)}', by);
+    notifyListeners();
+  }
+
+  // ── Hospital accounts ───────────────────────────────────────────────────
+
+  static const maxHospitalNameLength = 80;
+
+  /// A to Z.
+  List<HospitalAccount> get hospitals => List.unmodifiable(
+      [..._hospitals]..sort(
+          (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())));
+
+  HospitalAccount? hospitalById(String id) =>
+      _hospitals.where((h) => h.id == id).firstOrNull;
+
+  int get activeHospitalCount => _hospitals.where((h) => h.isActive).length;
+
+  /// Requests from this hospital that are still asking for donors.
+  int openRequestsOf(String hospitalId) =>
+      _requests.where((r) => r.hospitalId == hospitalId && r.isActive).length;
+
+  String? validateHospital({required String name, required String email}) {
+    final n = name.trim();
+    if (n.isEmpty) return 'Add the hospital name.';
+    if (n.length > maxHospitalNameLength) {
+      return 'The name is too long ($maxHospitalNameLength letters at most).';
+    }
+    final emailProblem = Validators.email(email);
+    if (emailProblem != null) return emailProblem;
+    final e = email.trim().toLowerCase();
+    if (_hospitals.any((h) => h.email.toLowerCase() == e)) {
+      return 'That email already has an account.';
+    }
+    if (_hospitals.any((h) => h.name.toLowerCase() == n.toLowerCase())) {
+      return 'A hospital with that name already has an account.';
+    }
+    return null;
+  }
+
+  /// Creates a hospital account. Throws [ArgumentError] if
+  /// [validateHospital] would have found a problem.
+  /// TODO(firebase): create the Firebase Auth user with a Cloud Function
+  /// and email a password-setup link.
+  HospitalAccount createHospital({
+    required String name,
+    required String email,
+    required String by,
+  }) {
+    final problem = validateHospital(name: name, email: email);
+    if (problem != null) throw ArgumentError(problem);
+    final h = HospitalAccount(
+      id: 'hosp-${_nextId++}',
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+    );
+    _hospitals = [..._hospitals, h];
+    _log('Hospital account created: ${h.name}', by);
+    notifyListeners();
+    return h;
+  }
+
+  /// Switches a hospital's login off or on. Does nothing (and logs nothing)
+  /// if already in that state. Its open requests stay open until closed.
+  void setHospitalActive(String id, bool active, {required String by}) {
+    final h = hospitalById(id);
+    if (h == null) throw ArgumentError.value(id, 'id', 'No such hospital');
+    if (h.isActive == active) return;
+    _hospitals = [
+      for (final x in _hospitals) x.id == id ? x.copyWith(isActive: active) : x,
+    ];
+    _log(active ? 'Hospital enabled: ${h.name}' : 'Hospital disabled: ${h.name}',
+        by);
+    notifyListeners();
+  }
+
+  // ── Reports ─────────────────────────────────────────────────────────────
+
+  /// Counts everything from the data held right now. There is no history
+  /// yet, so there are no monthly charts. They come with the database.
+  AdminReport buildReport() {
+    String pct(int part, int whole) =>
+        whole == 0 ? 'n/a' : '${(part * 100 / whole).round()}%';
+    final donorTotal = _donors.length;
+
+    return AdminReport(_now(), [
+      // Donors
+      ReportRow('Donors', 'Registered donors', '$donorTotal'),
+      for (final s in DonorStatus.values.reversed)
+        ReportRow('Donors', s.label, '${countWhere(s)}'),
+      // Donors by blood type (with bars)
+      for (final t in BloodCompatibility.types)
+        ReportRow(
+          'Donors by blood type',
+          t,
+          '${_donors.where((d) => d.bloodGroup == t).length}',
+          share: donorTotal == 0
+              ? 0
+              : _donors.where((d) => d.bloodGroup == t).length / donorTotal,
+        ),
+      // Emergency requests
+      ReportRow('Emergency requests', 'Total requests', '$totalRequests'),
+      for (final s in RequestStatus.values)
+        ReportRow('Emergency requests', s.label, '${countRequests(s)}'),
+      ReportRow(
+        'Emergency requests',
+        'Fulfilled, of those finished',
+        pct(countRequests(RequestStatus.fulfilled),
+            countRequests(RequestStatus.fulfilled) +
+                countRequests(RequestStatus.closed)),
+      ),
+      // Appointments
+      ReportRow('Appointments', 'Total appointments', '$totalAppointments'),
+      for (final s in AppointmentOutcome.values)
+        ReportRow('Appointments', s.label, '${countAppointments(s)}'),
+      ReportRow(
+        'Appointments',
+        'No-show rate, of those that took place',
+        pct(countAppointments(AppointmentOutcome.noShow),
+            countAppointments(AppointmentOutcome.noShow) +
+                countAppointments(AppointmentOutcome.completed)),
+      ),
+      // Campaigns
+      ReportRow('Campaigns', 'Total campaigns', '$totalCampaigns'),
+      for (final p in CampaignPhase.values.reversed)
+        ReportRow('Campaigns', p.label, '${countPhase(p)}'),
+      ReportRow('Campaigns', 'People joined',
+          '${_campaigns.fold<int>(0, (sum, c) => sum + c.joinedCount)}'),
+    ]);
+  }
   // ── Mock data ───────────────────────────────────────────────────────────
+
+  static List<HospitalAccount> _mockHospitals() => const [
+        HospitalAccount(
+            id: 'hkl',
+            name: 'Hospital Kuala Lumpur',
+            email: 'hospital@gmail.com',
+            staffCount: 3),
+        HospitalAccount(
+            id: 'selayang',
+            name: 'Hospital Selayang',
+            email: 'selayang@moh.gov.my',
+            staffCount: 2),
+        HospitalAccount(
+            id: 'hukm',
+            name: 'HUKM',
+            email: 'hukm@ukm.edu.my',
+            isActive: false),
+      ];
+
+  static List<HospitalRequest> _mockRequests(DateTime now) {
+    DonorResponse r(String id, String name, String type, DateTime at,
+            [ResponseStatus s = ResponseStatus.onTheWay]) =>
+        DonorResponse(
+          donorId: id,
+          donorName: name,
+          bloodGroup: type,
+          distanceKm: 3,
+          respondedAt: at,
+          status: s,
+        );
+    return [
+      HospitalRequest(
+        id: 'req-001',
+        hospitalId: 'hkl',
+        bloodGroup: 'O+',
+        donorsNeeded: 5,
+        urgency: Urgency.critical,
+        note: 'Road accident patient in surgery.',
+        postedAt: now.subtract(const Duration(minutes: 4)),
+        responses: [
+          r('dev-001', 'Jayson Wong', 'O+',
+              now.subtract(const Duration(minutes: 3))),
+          r('d-011', 'Wei Jie Koh', 'O+',
+              now.subtract(const Duration(minutes: 2))),
+        ],
+      ),
+      HospitalRequest(
+        id: 'req-002',
+        hospitalId: 'selayang',
+        bloodGroup: 'B-',
+        donorsNeeded: 2,
+        urgency: Urgency.high,
+        postedAt: now.subtract(const Duration(hours: 1)),
+        responses: [
+          r('d-002', 'Mei Ling Tan', 'O-',
+              now.subtract(const Duration(minutes: 40)),
+              ResponseStatus.donated),
+        ],
+      ),
+      HospitalRequest(
+        id: 'req-003',
+        hospitalId: 'hkl',
+        bloodGroup: 'A+',
+        donorsNeeded: 1,
+        urgency: Urgency.today,
+        postedAt: now.subtract(const Duration(days: 1)),
+        responses: [
+          r('d-003', 'Arjun Singh', 'A+',
+              now.subtract(const Duration(hours: 23)),
+              ResponseStatus.donated),
+        ],
+      ),
+      // Called off by an admin.
+      HospitalRequest(
+        id: 'req-004',
+        hospitalId: bloodBankId,
+        bloodGroup: 'B+',
+        donorsNeeded: 3,
+        urgency: Urgency.high,
+        postedAt: now.subtract(const Duration(days: 3)),
+        closedAt: now.subtract(const Duration(days: 2)),
+        responses: [
+          r('d-005', 'Daniel Lim', 'B+',
+              now.subtract(const Duration(days: 3)),
+              ResponseStatus.cancelled),
+        ],
+      ),
+    ];
+  }
 
   static List<AdminCampaign> _mockCampaigns(DateTime now) {
     DateTime day(int offset) => DateTime(now.year, now.month, now.day + offset);

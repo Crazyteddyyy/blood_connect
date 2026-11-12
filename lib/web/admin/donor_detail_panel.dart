@@ -8,37 +8,12 @@ import '../../features/admin/admin_provider.dart';
 import '../../features/auth/auth_provider.dart';
 import '../../features/appointments/appointment_model.dart';
 import '../widgets/request_widgets.dart';
+import '../widgets/side_panel.dart';
 import 'donor_status_pill.dart';
 
 /// Opens one donor's record in a panel on the right.
 Future<void> showDonorPanel(BuildContext context, String donorId) =>
-    showGeneralDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: 'Close',
-      barrierColor: Colors.black38,
-      transitionDuration: const Duration(milliseconds: 180),
-      pageBuilder: (_, _, _) => Align(
-        alignment: Alignment.centerRight,
-        child: Material(
-          color: AppColors.surface,
-          elevation: 8,
-          child: SizedBox(
-            width: 400,
-            height: double.infinity,
-            child: DonorDetailPanel(donorId: donorId),
-          ),
-        ),
-      ),
-      transitionBuilder: (context, animation, _, child) {
-        if (MediaQuery.disableAnimationsOf(context)) return child;
-        return SlideTransition(
-          position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(
-              CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
-          child: child,
-        );
-      },
-    );
+    showSidePanel(context, DonorDetailPanel(donorId: donorId), width: 400);
 
 class DonorDetailPanel extends StatefulWidget {
   final String donorId;

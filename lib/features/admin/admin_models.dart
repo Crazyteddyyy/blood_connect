@@ -218,3 +218,81 @@ class AdminAppointment {
         status: status ?? this.status,
       );
 }
+
+// ─── Hospital accounts ───────────────────────────────────────────────────────
+
+/// A hospital that may post emergency requests. Only an admin creates these.
+class HospitalAccount {
+  final String id;
+  final String name;
+
+  /// Login email for the first staff member.
+  final String email;
+  final int staffCount;
+  final bool isActive;
+
+  const HospitalAccount({
+    required this.id,
+    required this.name,
+    required this.email,
+    this.staffCount = 1,
+    this.isActive = true,
+  });
+
+  HospitalAccount copyWith({bool? isActive}) => HospitalAccount(
+        id: id,
+        name: name,
+        email: email,
+        staffCount: staffCount,
+        isActive: isActive ?? this.isActive,
+      );
+}
+
+// ─── Reports ─────────────────────────────────────────────────────────────────
+
+/// One line of a report: "Donors / Eligible now / 7".
+class ReportRow {
+  final String section;
+  final String item;
+  final String value;
+
+  /// 0 to 1, for a bar next to the value. Null = no bar.
+  final double? share;
+
+  const ReportRow(this.section, this.item, this.value, {this.share});
+}
+
+/// A snapshot of the numbers, as of [generatedAt]. Everything in it is
+/// counted from the data on screen. Nothing is estimated.
+class AdminReport {
+  final DateTime generatedAt;
+  final List<ReportRow> rows;
+
+  const AdminReport(this.generatedAt, this.rows);
+
+  /// The section names, in order.
+  List<String> get sections => {for (final r in rows) r.section}.toList();
+
+  List<ReportRow> inSection(String section) =>
+      rows.where((r) => r.section == section).toList();
+
+  /// Comma-separated text that opens in Excel or Google Sheets.
+  String toCsv() {
+    final d = generatedAt;
+    final date = '${d.year}-${d.month.toString().padLeft(2, '0')}-'
+        '${d.day.toString().padLeft(2, '0')}';
+    final lines = <String>[
+      'Blood Connect report,$date',
+      'Section,Item,Value',
+      for (final r in rows)
+        '${_csv(r.section)},${_csv(r.item)},${_csv(r.value)}',
+    ];
+    return '${lines.join('\n')}\n';
+  }
+
+  /// Quotes a cell if it holds a comma, quote or new line.
+  static String _csv(String cell) {
+    if (!cell.contains(RegExp(r'[",\n\r]'))) return cell;
+    return '"${cell.replaceAll('"', '""')}"';
+  }
+}

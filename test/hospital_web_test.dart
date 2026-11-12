@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:blood_connect/features/admin/admin_provider.dart';
 import 'package:blood_connect/features/auth/auth_provider.dart';
 import 'package:blood_connect/features/hospital/hospital_models.dart';
 import 'package:blood_connect/features/hospital/hospital_provider.dart';
@@ -95,6 +96,7 @@ void main() {
   adminPart1();
   adminPart2();
   adminPart3();
+  adminPart4();
 }
 
 /// The rows of the one table on screen.
@@ -749,9 +751,9 @@ void adminPart1() {
       await openWeb(tester);
       await tester.tap(find.text('Dev Login (Blood Bank Admin)'));
       await waitServer(tester);
-      await tester.tap(find.byIcon(Icons.bar_chart)); // Reports: not built yet
+      await tester.tap(find.byIcon(Icons.bar_chart)); // Reports
       await tester.pumpAndSettle();
-      expect(find.text('Coming in the next part.'), findsOneWidget);
+      expect(find.text('Copy as CSV'), findsOneWidget);
       await tester.tap(find.byIcon(Icons.settings_outlined));
       await tester.pumpAndSettle();
       expect(find.text('Nurul Aini'), findsOneWidget);
@@ -1263,6 +1265,367 @@ void adminPart3() {
 
     testWidgets('narrow window: no overflow', (tester) async {
       await openAdmin(tester, Icons.event_outlined, width: 700);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}
+/// Admin Part 4: Requests, Hospitals and Reports pages.
+void adminPart4() {
+  Future<void> openAdmin(WidgetTester tester, IconData icon,
+      {double width = 1500, AdminProvider? admin}) async {
+    final loader = FontLoader('Inter')
+      ..addFont(rootBundle.load('assets/fonts/Inter_18pt-Regular.ttf'));
+    await loader.load();
+    tester.view.physicalSize = Size(width, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(StaffWebApp(admin: admin));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dev Login (Blood Bank Admin)'));
+    await tester.runAsync(
+        () => Future.delayed(const Duration(milliseconds: 700)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(icon));
+    await tester.pumpAndSettle();
+  }
+
+  List<DataRow> rows(WidgetTester tester) =>
+      tester.widget<DataTable>(find.byType(DataTable)).rows;
+
+  Future<void> confirm(WidgetTester tester, String action) async {
+    await tester.tap(find.descendant(
+        of: find.byType(ConfirmationDialog), matching: find.text(action)));
+    await tester.pumpAndSettle();
+  }
+
+  String badge(WidgetTester tester) =>
+      ((tester.widget<Badge>(find.byType(Badge))).label as Text).data!;
+
+  group('Admin Requests page', () {
+    testWidgets('lists every request, with counts and a badge',
+        (tester) async {
+      await openAdmin(tester, Icons.emergency_outlined);
+      expect(rows(tester).length, 4);
+      expect(find.text('All (4)'), findsOneWidget);
+      expect(find.text('Open (1)'), findsOneWidget);
+      expect(find.text('Partly filled (1)'), findsOneWidget);
+      expect(find.text('Fulfilled (1)'), findsOneWidget);
+      expect(find.text('Closed (1)'), findsOneWidget);
+      expect(find.text('Hospital Kuala Lumpur'), findsNWidgets(2));
+      expect(find.text('Hospital Selayang'), findsOneWidget);
+      expect(find.text('Blood bank (direct)'), findsOneWidget);
+      expect(badge(tester), '2'); // open + partly filled
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('status chips filter the table', (tester) async {
+      await openAdmin(tester, Icons.emergency_outlined);
+      await tester.tap(find.text('Closed (1)'));
+      await tester.pumpAndSettle();
+      expect(rows(tester).length, 1);
+      expect(find.text('Blood bank (direct)'), findsOneWidget);
+    });
+
+    testWidgets('the panel shows who is answering, read only',
+        (tester) async {
+      await openAdmin(tester, Icons.emergency_outlined);
+      await tester.tap(find.text('Hospital Selayang'));
+      await tester.pumpAndSettle();
+      expect(find.text('Donors who answered (1)'), findsOneWidget);
+      expect(find.text('Mei Ling Tan · O-'), findsOneWidget);
+      expect(find.text('Donated'), findsNWidgets(2)); // the count and the tag
+      // The admin watches. The hospital runs the donors.
+      expect(find.text('Arrived'), findsNothing);
+      expect(find.text('Mark donated'), findsNothing);
+    });
+
+    testWidgets('only a request that is still asking can be closed',
+        (tester) async {
+      await openAdmin(tester, Icons.emergency_outlined);
+      await tester.tap(find.text('Fulfilled (1)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hospital Kuala Lumpur'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(OutlinedButton, 'Close request'), findsNothing);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Closed (1)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Blood bank (direct)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Cancelled'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'Close request'), findsNothing);
+    });
+
+    testWidgets('Close asks first, stops donors on the way, updates counts',
+        (tester) async {
+      await openAdmin(tester, Icons.emergency_outlined);
+      await tester.tap(find.text('Open (1)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hospital Kuala Lumpur'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Close request'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('2 donors are on the way'), findsOneWidget);
+      await tester.tap(find.descendant(
+          of: find.byType(ConfirmationDialog), matching: find.text('Cancel')));
+      await tester.pumpAndSettle();
+      expect(find.text('Cancelled'), findsNothing); // nothing changed
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Close request'));
+      await tester.pumpAndSettle();
+      await confirm(tester, 'Close request');
+      expect(find.text('Cancelled'), findsNWidgets(2));
+      expect(find.widgetWithText(OutlinedButton, 'Close request'), findsNothing);
+
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.text('Closed (2)'), findsOneWidget);
+      expect(find.text('Open (0)'), findsOneWidget);
+      expect(badge(tester), '1');
+    });
+
+    testWidgets('Publish: asks for source and blood type, then alerts donors',
+        (tester) async {
+      await openAdmin(tester, Icons.emergency_outlined);
+      await tester.tap(find.text('Publish Request'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Publish and Alert Donors'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pick who the request is from.'), findsOneWidget);
+
+      await tester.tap(find.byType(DropdownButton<String>));
+      await tester.pumpAndSettle();
+      expect(find.text('HUKM'), findsNothing); // disabled: not offered
+      await tester.tap(find.text('Blood bank (direct)').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Publish and Alert Donors'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pick the blood type first.'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'AB+'));
+      await tester.pumpAndSettle();
+      expect(find.text('7 eligible donors can give to AB+. '
+          'They get an alert right away.'), findsOneWidget);
+      await tester.tap(find.text('Publish and Alert Donors'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Published. 7 donors alerted.'), findsOneWidget);
+      expect(rows(tester).length, 5);
+      expect(badge(tester), '3');
+    });
+
+    testWidgets('Publish says so when no eligible donor can give',
+        (tester) async {
+      await openAdmin(tester, Icons.emergency_outlined,
+          admin: AdminProvider(donors: const []));
+      await tester.tap(find.text('Publish Request'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButton<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Blood bank (direct)').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ChoiceChip, 'O+'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('No eligible donor can give to O+'),
+          findsOneWidget);
+      await tester.tap(find.text('Publish and Alert Donors'));
+      await tester.pumpAndSettle();
+      expect(find.text('Published. No eligible donors can give to O+ right now.'),
+          findsOneWidget);
+    });
+
+    testWidgets('Cancel publishes nothing', (tester) async {
+      await openAdmin(tester, Icons.emergency_outlined);
+      await tester.tap(find.text('Publish Request'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(rows(tester).length, 4);
+    });
+
+    testWidgets('narrow window: no overflow, panel opens', (tester) async {
+      await openAdmin(tester, Icons.emergency_outlined, width: 700);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Hospital Selayang'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Admin Hospitals page', () {
+    testWidgets('lists hospitals A to Z with open requests and status',
+        (tester) async {
+      await openAdmin(tester, Icons.local_hospital_outlined);
+      final names = rows(tester)
+          .map((r) => (r.cells.first.child as Text).data!)
+          .toList();
+      expect(names, ['Hospital Kuala Lumpur', 'Hospital Selayang', 'HUKM']);
+      expect(find.text('2 of 3 active'), findsOneWidget);
+      expect(find.text('Active'), findsNWidgets(2));
+      expect(find.text('Disabled'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Enable'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Disable warns about open requests; Enable needs no asking',
+        (tester) async {
+      await openAdmin(tester, Icons.local_hospital_outlined);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Disable').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Disable Hospital Kuala Lumpur?'), findsOneWidget);
+      expect(
+          find.textContaining('1 open request stays open until you close it'),
+          findsOneWidget);
+      await tester.tap(find.descendant(
+          of: find.byType(ConfirmationDialog), matching: find.text('Cancel')));
+      await tester.pumpAndSettle();
+      expect(find.text('2 of 3 active'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Disable').first);
+      await tester.pumpAndSettle();
+      await confirm(tester, 'Disable account');
+      expect(find.text('Hospital Kuala Lumpur disabled.'), findsOneWidget);
+      expect(find.text('1 of 3 active'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Enable').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Hospital Kuala Lumpur enabled.'), findsOneWidget);
+      expect(find.text('2 of 3 active'), findsOneWidget);
+    });
+
+    testWidgets('Add Hospital says what is wrong, then creates it',
+        (tester) async {
+      await openAdmin(tester, Icons.local_hospital_outlined);
+      await tester.tap(find.text('Add Hospital'));
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextField);
+
+      await tester.tap(find.text('Create account'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add the hospital name.'), findsOneWidget);
+
+      await tester.enterText(fields.at(0), 'Sunway Medical');
+      await tester.tap(find.text('Create account'));
+      await tester.pumpAndSettle();
+      expect(find.text('Email is required'), findsOneWidget);
+
+      await tester.enterText(fields.at(1), 'nope');
+      await tester.tap(find.text('Create account'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a valid email address'), findsOneWidget);
+
+      await tester.enterText(fields.at(1), 'HOSPITAL@gmail.com');
+      await tester.tap(find.text('Create account'));
+      await tester.pumpAndSettle();
+      expect(find.text('That email already has an account.'), findsOneWidget);
+
+      await tester.enterText(fields.at(1), 'sunway@sunmed.com');
+      await tester.tap(find.text('Create account'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Account created for Sunway Medical.'), findsOneWidget);
+      expect(rows(tester).length, 4);
+      expect(find.text('3 of 4 active'), findsOneWidget);
+      expect(find.text('sunway@sunmed.com'), findsOneWidget);
+    });
+
+    testWidgets('a new hospital can publish; a disabled one cannot',
+        (tester) async {
+      await openAdmin(tester, Icons.local_hospital_outlined);
+      await tester.tap(find.text('Add Hospital'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(0), 'Sunway Medical');
+      await tester.enterText(find.byType(TextField).at(1), 'sunway@sunmed.com');
+      await tester.tap(find.text('Create account'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Disable').first);
+      await tester.pumpAndSettle();
+      await confirm(tester, 'Disable account'); // Hospital Kuala Lumpur
+
+      await tester.tap(find.byIcon(Icons.emergency_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Publish Request'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButton<String>));
+      await tester.pumpAndSettle();
+      expect(find.text('Sunway Medical'), findsOneWidget); // offered
+      // HKL is now off, so only its two table rows mention it.
+      expect(find.text('Hospital Kuala Lumpur'), findsNWidgets(2));
+    });
+
+    testWidgets('narrow window: no overflow', (tester) async {
+      await openAdmin(tester, Icons.local_hospital_outlined, width: 700);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Admin Reports page', () {
+    testWidgets('shows every section and the counted numbers',
+        (tester) async {
+      await openAdmin(tester, Icons.bar_chart);
+      // Two of these words are also in the side menu.
+      expect(find.text('Donors by blood type'), findsOneWidget);
+      expect(find.text('Emergency requests'), findsOneWidget);
+      expect(find.text('Appointments'), findsNWidgets(2));
+      expect(find.text('Campaigns'), findsNWidgets(2));
+      expect(find.text('Registered donors'), findsOneWidget);
+      expect(find.text('People joined'), findsOneWidget);
+      expect(find.text('286'), findsOneWidget);
+      expect(find.text('50%'), findsNWidgets(2));
+      // The note is at the bottom, below the visible part of the page.
+      await tester.scrollUntilVisible(
+          find.textContaining('Monthly charts need donation history'), 300);
+      expect(find.textContaining('Monthly charts need donation history'),
+          findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Copy as CSV puts the report on the clipboard',
+        (tester) async {
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null));
+
+      await openAdmin(tester, Icons.bar_chart);
+      await tester.tap(find.text('Copy as CSV'));
+      await tester.pumpAndSettle();
+      expect(copied, isNotNull);
+      expect(copied, contains('Section,Item,Value'));
+      expect(copied, contains('Donors,Registered donors,12'));
+      expect(copied, contains('Campaigns,People joined,286'));
+      expect(find.text('Report copied. Paste it into Excel or Google Sheets.'),
+          findsOneWidget);
+    });
+
+    testWidgets('the numbers follow the data', (tester) async {
+      await openAdmin(tester, Icons.event_outlined);
+      await tester.tap(find.widgetWithText(FilledButton, 'Completed').first);
+      await tester.pumpAndSettle();
+      await confirm(tester, 'Record donation');
+      await tester.tap(find.byIcon(Icons.bar_chart));
+      await tester.pumpAndSettle();
+      // Each report row is its name, then its value.
+      final texts = tester
+          .widgetList<Text>(find.byType(Text))
+          .map((w) => w.data)
+          .toList();
+      String after(String item) => texts[texts.indexOf(item) + 1]!;
+      expect(after('Resting'), '4'); // Jayson joined them
+      expect(after('Completed'), '2');
+    });
+
+    testWidgets('narrow window: no overflow', (tester) async {
+      await openAdmin(tester, Icons.bar_chart, width: 700);
       expect(tester.takeException(), isNull);
     });
   });
