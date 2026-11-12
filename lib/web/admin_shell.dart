@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../features/auth/auth_provider.dart';
 import '../features/map/centre_model.dart';
+import 'admin/admin_appointments_page.dart';
+import 'admin/admin_campaigns_page.dart';
 import 'admin/admin_donors_page.dart';
 import 'settings_page.dart';
 import 'widgets/staff_rail.dart';
@@ -95,12 +97,14 @@ class _AdminShellState extends State<AdminShell> {
     return switch (_page) {
       AdminPage.dashboard => _Welcome(bank: bank),
       AdminPage.donors => const AdminDonorsPage(),
+      AdminPage.campaigns => const AdminCampaignsPage(),
+      AdminPage.appointments => const AdminAppointmentsPage(),
       AdminPage.settings => SettingsPage(
           workplace: bank,
           roleLabel: 'Blood Bank Admin',
           workplaceIcon: Icons.bloodtype_outlined,
         ),
-      // Parts 2 to 4 fill these in.
+      // Part 4 fills these in.
       _ => ComingSoonPage(title: _page.label, icon: _page.icon),
     };
   }

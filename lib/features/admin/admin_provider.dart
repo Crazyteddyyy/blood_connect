@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 
 import '../appointments/appointment_model.dart';
-import '../home/donor_progress.dart' show restDays;
+import '../home/donor_progress.dart' show restDays, shortDate, timeLabel;
+import '../hospital/blood_compatibility.dart';
+import '../map/centre_model.dart';
 import 'admin_models.dart';
 
 /// Everything the Blood Bank Admin can do. Mock data in memory for now.
@@ -9,13 +11,21 @@ import 'admin_models.dart';
 /// audit -> `auditLog`. Disabling also needs to switch off the Firebase
 /// Auth account, which only a Cloud Function (admin SDK) can do.
 class AdminProvider extends ChangeNotifier {
-  AdminProvider({DateTime Function()? clock, List<DonorRecord>? donors})
-      : _now = clock ?? DateTime.now {
+  AdminProvider({
+    DateTime Function()? clock,
+    List<DonorRecord>? donors,
+    List<AdminCampaign>? campaigns,
+    List<AdminAppointment>? appointments,
+  }) : _now = clock ?? DateTime.now {
     _donors = donors ?? _mockDonors(_now());
+    _campaigns = campaigns ?? _mockCampaigns(_now());
+    _appointments = appointments ?? _mockAppointments(_now());
   }
 
   final DateTime Function() _now;
   late List<DonorRecord> _donors;
+  late List<AdminCampaign> _campaigns;
+  late List<AdminAppointment> _appointments;
   final List<AuditEntry> _audit = [];
   int _nextId = 1;
 
@@ -121,6 +131,9 @@ class AdminProvider extends ChangeNotifier {
     ]);
   }
 
+  /// Every change by an admin, newest first.
+  List<AuditEntry> get recentActivity => List.unmodifiable(_audit.reversed);
+
   /// Newest first.
   List<AuditEntry> auditFor(String donorId) => List.unmodifiable(
       _audit.where((e) => e.donorId == donorId).toList().reversed);
@@ -152,7 +165,346 @@ class AdminProvider extends ChangeNotifier {
     return d;
   }
 
+  // ── Campaigns ───────────────────────────────────────────────────────────
+
+  static const maxTitleLength = 80;
+  static const maxPlaceLength = 80;
+  static const maxDescriptionLength = 500;
+
+  /// Today's date, without the time. The pages use it for "Today" labels
+  /// and the earliest day a campaign can start.
+  DateTime get today {
+    final n = _now();
+    return DateTime(n.year, n.month, n.day);
+  }
+
+  DateTime get _today => today;
+
+  CampaignPhase phaseOf(AdminCampaign c) {
+    if (c.closedAt != null) return CampaignPhase.closed;
+    if (c.endDate.isBefore(_today)) return CampaignPhase.ended;
+    if (c.startDate.isAfter(_today)) return CampaignPhase.upcoming;
+    return CampaignPhase.active;
+  }
+
+  int countPhase(CampaignPhase phase) =>
+      _campaigns.where((c) => phaseOf(c) == phase).length;
+
+  int get totalCampaigns => _campaigns.length;
+
+  AdminCampaign? campaignById(String id) =>
+      _campaigns.where((c) => c.id == id).firstOrNull;
+
+  /// Newest start date first.
+  List<AdminCampaign> campaigns({CampaignPhase? phase}) => _campaigns
+      .where((c) => phase == null || phaseOf(c) == phase)
+      .toList()
+    ..sort((a, b) => b.startDate.compareTo(a.startDate));
+
+  /// The first thing wrong with a new campaign, in words, or null if fine.
+  /// The form shows this under the fields.
+  String? validateCampaign({
+    required String title,
+    required String location,
+    required DateTime startDate,
+    required DateTime endDate,
+    String description = '',
+    List<String> bloodGroups = const [],
+  }) {
+    final t = title.trim();
+    final l = location.trim();
+    if (t.isEmpty) return 'Add a title.';
+    if (t.length > maxTitleLength) {
+      return 'The title is too long ($maxTitleLength letters at most).';
+    }
+    if (l.isEmpty) return 'Add a place.';
+    if (l.length > maxPlaceLength) {
+      return 'The place is too long ($maxPlaceLength letters at most).';
+    }
+    final start = DateTime(startDate.year, startDate.month, startDate.day);
+    final end = DateTime(endDate.year, endDate.month, endDate.day);
+    if (start.isBefore(_today)) return 'The campaign cannot start in the past.';
+    if (end.isBefore(start)) return 'The end date is before the start date.';
+    if (description.trim().length > maxDescriptionLength) {
+      return 'The description is too long ($maxDescriptionLength letters at most).';
+    }
+    for (final g in bloodGroups) {
+      if (BloodCompatibility.normalize(g) == null) return 'Not a blood type: $g';
+    }
+    return null;
+  }
+
+  /// Publishes a campaign. Throws [ArgumentError] if [validateCampaign]
+  /// would have found a problem.
+  AdminCampaign createCampaign({
+    required String title,
+    required String location,
+    required DateTime startDate,
+    required DateTime endDate,
+    String description = '',
+    List<String> bloodGroups = const [],
+    required String by,
+  }) {
+    final problem = validateCampaign(
+      title: title,
+      location: location,
+      startDate: startDate,
+      endDate: endDate,
+      description: description,
+      bloodGroups: bloodGroups,
+    );
+    if (problem != null) throw ArgumentError(problem);
+
+    final types = {
+      for (final g in bloodGroups) BloodCompatibility.normalize(g)!,
+    }.toList()
+      ..sort((a, b) => BloodCompatibility.types
+          .indexOf(a)
+          .compareTo(BloodCompatibility.types.indexOf(b)));
+    final c = AdminCampaign(
+      id: 'camp-${_nextId++}',
+      title: title.trim(),
+      location: location.trim(),
+      description: description.trim(),
+      startDate: DateTime(startDate.year, startDate.month, startDate.day),
+      endDate: DateTime(endDate.year, endDate.month, endDate.day),
+      bloodGroups: types,
+    );
+    _campaigns = [..._campaigns, c];
+    _log('Campaign "${c.title}" published', by);
+    notifyListeners();
+    return c;
+  }
+
+  /// Stops a campaign that has not finished. Donors can no longer join.
+  void closeCampaign(String id, {required String by}) {
+    final c = campaignById(id);
+    if (c == null) throw ArgumentError.value(id, 'id', 'No such campaign');
+    final phase = phaseOf(c);
+    if (phase == CampaignPhase.closed || phase == CampaignPhase.ended) {
+      throw StateError('"${c.title}" is already ${phase.label.toLowerCase()}.');
+    }
+    _campaigns = [
+      for (final x in _campaigns) x.id == id ? x.copyWith(closedAt: _now()) : x,
+    ];
+    _log('Campaign "${c.title}" closed', by);
+    notifyListeners();
+  }
+
+  // ── Appointments ────────────────────────────────────────────────────────
+
+  int get totalAppointments => _appointments.length;
+
+  AdminAppointment? appointmentById(String id) =>
+      _appointments.where((a) => a.id == id).firstOrNull;
+
+  int countAppointments(AppointmentOutcome status) =>
+      _appointments.where((a) => a.status == status).length;
+
+  /// Soonest first.
+  List<AdminAppointment> appointments({
+    String? centreId,
+    AppointmentOutcome? status,
+  }) =>
+      _appointments
+          .where((a) => centreId == null || a.centreId == centreId)
+          .where((a) => status == null || a.status == status)
+          .toList()
+        ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
+
+  /// Centres that have at least one appointment, for the filter.
+  List<String> get appointmentCentreIds =>
+      {for (final a in _appointments) a.centreId}.toList();
+
+  /// Today or earlier. Completed and no-show can only be set for these.
+  bool hasStarted(AdminAppointment a) {
+    final day = DateTime(a.dateTime.year, a.dateTime.month, a.dateTime.day);
+    return !day.isAfter(_today);
+  }
+
+  /// A heads-up about the donor for a confirmed booking, or null if all
+  /// is well. The admin can still go ahead.
+  String? appointmentWarning(String id) {
+    final a = _getAppointment(id);
+    if (a.status != AppointmentOutcome.confirmed) return null;
+    final d = _get(a.donorId);
+    if (!d.isActive) return 'Account is disabled.';
+    // Age on the day of the booking.
+    var age = a.dateTime.year - d.dateOfBirth.year;
+    final hadBirthday = a.dateTime.month > d.dateOfBirth.month ||
+        (a.dateTime.month == d.dateOfBirth.month &&
+            a.dateTime.day >= d.dateOfBirth.day);
+    if (!hadBirthday) age--;
+    if (age < minAge || age > maxAge) {
+      return 'Outside the age range ($minAge to $maxAge).';
+    }
+    final last = d.lastDonation;
+    if (last != null) {
+      final rest = restDays[d.lastDonationType ?? DonationType.wholeBlood]!;
+      final readyOn = DateTime(last.year, last.month, last.day + rest);
+      final onDay = DateTime(a.dateTime.year, a.dateTime.month, a.dateTime.day);
+      if (onDay.isBefore(readyOn)) {
+        return 'Still resting on that day. Ready on ${shortDate(readyOn)}.';
+      }
+    }
+    return null;
+  }
+
+  /// The donor came and gave blood. Updates the donor's record: last
+  /// donation, how many times, and so the rest period starts.
+  void completeAppointment(String id, {required String by}) {
+    final a = _getChangeable(id, needsStarted: true);
+    final d = _get(a.donorId);
+    final now = _now();
+    final when = a.dateTime.isAfter(now) ? now : a.dateTime;
+    _donors = [
+      for (final x in _donors)
+        x.id == d.id
+            ? x.copyWith(
+                donationCount: x.donationCount + 1,
+                lastDonation: when,
+                lastDonationType: a.type,
+              )
+            : x,
+    ];
+    _setAppointment(a.copyWith(status: AppointmentOutcome.completed));
+    _log('Donation recorded: ${a.type.label} at ${_centreName(a.centreId)}',
+        by, donorId: d.id);
+    notifyListeners();
+  }
+
+  /// The donor did not come.
+  void markNoShow(String id, {required String by}) {
+    final a = _getChangeable(id, needsStarted: true);
+    _setAppointment(a.copyWith(status: AppointmentOutcome.noShow));
+    _log('Marked as no-show (${timeLabel(a.dateTime)} at '
+        '${_centreName(a.centreId)})', by, donorId: a.donorId);
+    notifyListeners();
+  }
+
+  /// Cancels a booking, on any day.
+  void cancelAppointment(String id, {required String by}) {
+    final a = _getChangeable(id, needsStarted: false);
+    _setAppointment(a.copyWith(status: AppointmentOutcome.cancelled));
+    _log('Appointment cancelled by admin (${shortDate(a.dateTime)} at '
+        '${_centreName(a.centreId)})', by, donorId: a.donorId);
+    notifyListeners();
+  }
+
+  String _centreName(String centreId) =>
+      CentreModel.byId(centreId)?.name ?? centreId;
+
+  AdminAppointment _getAppointment(String id) {
+    final a = appointmentById(id);
+    if (a == null) throw ArgumentError.value(id, 'id', 'No such appointment');
+    return a;
+  }
+
+  AdminAppointment _getChangeable(String id, {required bool needsStarted}) {
+    final a = _getAppointment(id);
+    if (a.status != AppointmentOutcome.confirmed) {
+      throw StateError('Only a confirmed appointment can be changed '
+          '(this one is ${a.status.label.toLowerCase()}).');
+    }
+    if (needsStarted && !hasStarted(a)) {
+      throw StateError('That appointment is on a later day.');
+    }
+    return a;
+  }
+
+  void _setAppointment(AdminAppointment a) {
+    _appointments = [for (final x in _appointments) x.id == a.id ? a : x];
+  }
+
+  void _log(String message, String by, {String? donorId}) {
+    _audit.add(AuditEntry(
+      id: 'aud-${_nextId++}',
+      message: message,
+      by: by,
+      at: _now(),
+      donorId: donorId,
+    ));
+  }
   // ── Mock data ───────────────────────────────────────────────────────────
+
+  static List<AdminCampaign> _mockCampaigns(DateTime now) {
+    DateTime day(int offset) => DateTime(now.year, now.month, now.day + offset);
+    return [
+      AdminCampaign(
+        id: 'camp-001',
+        title: 'World Blood Donor Day Drive',
+        location: 'KLCC, Kuala Lumpur',
+        description: 'All eligible donors welcome.',
+        startDate: day(-3),
+        endDate: day(1),
+        bloodGroups: const ['A+', 'O+', 'O-'],
+        joinedCount: 120,
+      ),
+      AdminCampaign(
+        id: 'camp-002',
+        title: 'Hospital Selayang Drive',
+        location: 'Hospital Selayang',
+        startDate: day(3),
+        endDate: day(4),
+        bloodGroups: const ['B+', 'AB+'],
+        joinedCount: 48,
+      ),
+      AdminCampaign(
+        id: 'camp-003',
+        title: 'UTM Campus Drive',
+        location: 'UTM Skudai, Johor',
+        startDate: day(10),
+        endDate: day(10),
+        joinedCount: 22,
+      ),
+      AdminCampaign(
+        id: 'camp-004',
+        title: 'Merdeka Drive',
+        location: 'Dataran Merdeka',
+        startDate: day(-60),
+        endDate: day(-58),
+        joinedCount: 96,
+      ),
+      // Called off by an admin before it started.
+      AdminCampaign(
+        id: 'camp-005',
+        title: 'Sunway Campus Drive',
+        location: 'Sunway University',
+        startDate: day(20),
+        endDate: day(20),
+        closedAt: now.subtract(const Duration(days: 1)),
+      ),
+    ];
+  }
+
+  static List<AdminAppointment> _mockAppointments(DateTime now) {
+    AdminAppointment a(String id, String donor, String centre, int dayOffset,
+            int hour, int minute, DonationType type,
+            [AppointmentOutcome status = AppointmentOutcome.confirmed]) =>
+        AdminAppointment(
+          id: id,
+          donorId: donor,
+          centreId: centre,
+          dateTime: DateTime(now.year, now.month, now.day + dayOffset, hour, minute),
+          type: type,
+          status: status,
+        );
+    const whole = DonationType.wholeBlood;
+    return [
+      a('appt-1', 'dev-001', 'pdn', 0, 9, 30, whole),
+      a('appt-2', 'd-003', 'pdn', 0, 11, 0, DonationType.platelets),
+      a('appt-3', 'd-006', 'hkl', 0, 14, 0, whole),
+      a('appt-4', 'd-007', 'pdn', 1, 10, 0, whole),
+      // Booked while still resting: the page shows a warning.
+      a('appt-5', 'd-004', 'hukm', 2, 16, 30, whole),
+      a('appt-6', 'd-002', 'hkl', -1, 15, 0, DonationType.plasma,
+          AppointmentOutcome.completed),
+      a('appt-7', 'd-005', 'hukm', -2, 9, 0, whole,
+          AppointmentOutcome.noShow),
+      a('appt-8', 'd-011', 'pdn', -1, 11, 0, whole,
+          AppointmentOutcome.cancelled),
+    ];
+  }
 
   static List<DonorRecord> _mockDonors(DateTime now) {
     // Birthday today, so the age is exactly [age].

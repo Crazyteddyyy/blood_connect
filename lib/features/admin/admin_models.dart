@@ -118,3 +118,103 @@ class AuditEntry {
     this.donorId,
   });
 }
+
+// ─── Campaigns ───────────────────────────────────────────────────────────────
+
+/// Where a campaign is in time, worked out from its dates and whether an
+/// admin closed it. If more than one applies, the first in this list wins.
+enum CampaignPhase { closed, ended, upcoming, active }
+
+extension CampaignPhaseLabel on CampaignPhase {
+  String get label => switch (this) {
+        CampaignPhase.closed => 'Closed',
+        CampaignPhase.ended => 'Ended',
+        CampaignPhase.upcoming => 'Upcoming',
+        CampaignPhase.active => 'Active',
+      };
+}
+
+/// A blood drive the blood bank publishes for donors.
+/// Dates are whole days (no time of day).
+class AdminCampaign {
+  final String id;
+  final String title;
+  final String location;
+  final String description;
+  final DateTime startDate;
+  final DateTime endDate;
+
+  /// Blood types the drive asks for. Empty means any type.
+  final List<String> bloodGroups;
+  final int joinedCount;
+
+  /// Set when an admin stops the campaign early.
+  final DateTime? closedAt;
+
+  const AdminCampaign({
+    required this.id,
+    required this.title,
+    required this.location,
+    required this.startDate,
+    required this.endDate,
+    this.description = '',
+    this.bloodGroups = const [],
+    this.joinedCount = 0,
+    this.closedAt,
+  });
+
+  bool get asksForAnyType => bloodGroups.isEmpty;
+
+  AdminCampaign copyWith({DateTime? closedAt}) => AdminCampaign(
+        id: id,
+        title: title,
+        location: location,
+        description: description,
+        startDate: startDate,
+        endDate: endDate,
+        bloodGroups: bloodGroups,
+        joinedCount: joinedCount,
+        closedAt: closedAt ?? this.closedAt,
+      );
+}
+
+// ─── Appointments ────────────────────────────────────────────────────────────
+
+enum AppointmentOutcome { confirmed, completed, noShow, cancelled }
+
+extension AppointmentOutcomeLabel on AppointmentOutcome {
+  String get label => switch (this) {
+        AppointmentOutcome.confirmed => 'Confirmed',
+        AppointmentOutcome.completed => 'Completed',
+        AppointmentOutcome.noShow => 'No-show',
+        AppointmentOutcome.cancelled => 'Cancelled',
+      };
+}
+
+/// A donor's booking at a centre, as the admin schedules it.
+class AdminAppointment {
+  final String id;
+  final String donorId;
+  final String centreId;
+  final DateTime dateTime;
+  final DonationType type;
+  final AppointmentOutcome status;
+
+  const AdminAppointment({
+    required this.id,
+    required this.donorId,
+    required this.centreId,
+    required this.dateTime,
+    required this.type,
+    this.status = AppointmentOutcome.confirmed,
+  });
+
+  AdminAppointment copyWith({AppointmentOutcome? status}) => AdminAppointment(
+        id: id,
+        donorId: donorId,
+        centreId: centreId,
+        dateTime: dateTime,
+        type: type,
+        status: status ?? this.status,
+      );
+}

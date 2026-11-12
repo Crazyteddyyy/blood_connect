@@ -6,6 +6,7 @@ import 'package:blood_connect/features/auth/auth_provider.dart';
 import 'package:blood_connect/features/hospital/hospital_models.dart';
 import 'package:blood_connect/features/hospital/hospital_provider.dart';
 import 'package:blood_connect/core/widgets/confirmation_dialog.dart';
+import 'package:blood_connect/features/home/donor_progress.dart';
 import 'package:blood_connect/web/admin_shell.dart';
 import 'package:blood_connect/web/hospital_shell.dart';
 import 'package:blood_connect/web/staff_web_app.dart';
@@ -93,6 +94,7 @@ void main() {
   part5();
   adminPart1();
   adminPart2();
+  adminPart3();
 }
 
 /// The rows of the one table on screen.
@@ -747,7 +749,7 @@ void adminPart1() {
       await openWeb(tester);
       await tester.tap(find.text('Dev Login (Blood Bank Admin)'));
       await waitServer(tester);
-      await tester.tap(find.byIcon(Icons.campaign_outlined));
+      await tester.tap(find.byIcon(Icons.bar_chart)); // Reports: not built yet
       await tester.pumpAndSettle();
       expect(find.text('Coming in the next part.'), findsOneWidget);
       await tester.tap(find.byIcon(Icons.settings_outlined));
@@ -1006,6 +1008,261 @@ void adminPart2() {
       await openDonor(tester, 'Jayson Wong');
       await tester.tap(find.text('Verify eligibility'));
       await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  });
+}
+/// Admin Part 3: Campaigns and Appointments pages.
+void adminPart3() {
+  Future<void> openAdmin(WidgetTester tester, IconData icon,
+      {double width = 1500}) async {
+    final loader = FontLoader('Inter')
+      ..addFont(rootBundle.load('assets/fonts/Inter_18pt-Regular.ttf'));
+    await loader.load();
+    tester.view.physicalSize = Size(width, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const StaffWebApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dev Login (Blood Bank Admin)'));
+    await tester.runAsync(
+        () => Future.delayed(const Duration(milliseconds: 700)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(icon));
+    await tester.pumpAndSettle();
+  }
+
+  List<DataRow> rows(WidgetTester tester) =>
+      tester.widget<DataTable>(find.byType(DataTable)).rows;
+
+  Future<void> confirm(WidgetTester tester, String action) async {
+    await tester.tap(find.descendant(
+        of: find.byType(ConfirmationDialog), matching: find.text(action)));
+    await tester.pumpAndSettle();
+  }
+
+  group('Admin Campaigns page', () {
+    testWidgets('lists campaigns newest first, with counts per phase',
+        (tester) async {
+      await openAdmin(tester, Icons.campaign_outlined);
+      expect(rows(tester).length, 5);
+      expect(find.text('All (5)'), findsOneWidget);
+      expect(find.text('Active (1)'), findsOneWidget);
+      expect(find.text('Upcoming (2)'), findsOneWidget);
+      expect(find.text('Ended (1)'), findsOneWidget);
+      expect(find.text('Closed (1)'), findsOneWidget);
+      expect(find.text('Any type'), findsNWidgets(3)); // UTM, Merdeka, Sunway
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('phase chips filter the table', (tester) async {
+      await openAdmin(tester, Icons.campaign_outlined);
+      await tester.tap(find.text('Upcoming (2)'));
+      await tester.pumpAndSettle();
+      expect(rows(tester).length, 2);
+      expect(find.text('UTM Campus Drive'), findsOneWidget);
+      expect(find.text('World Blood Donor Day Drive'), findsNothing);
+      await tester.tap(find.text('Ended (1)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Merdeka Drive'), findsOneWidget);
+      // An ended campaign cannot be closed.
+      expect(find.widgetWithText(OutlinedButton, 'Close'), findsNothing);
+    });
+
+    testWidgets('Close asks first, then closes and moves the counts',
+        (tester) async {
+      await openAdmin(tester, Icons.campaign_outlined);
+      await tester.tap(find.text('Active (1)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Close'));
+      await tester.pumpAndSettle();
+      expect(find.text('Close "World Blood Donor Day Drive"?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Active (1)'), findsOneWidget); // unchanged
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Close'));
+      await tester.pumpAndSettle();
+      await confirm(tester, 'Close campaign');
+      expect(find.text('"World Blood Donor Day Drive" closed.'),
+          findsOneWidget);
+      expect(find.text('Active (0)'), findsOneWidget);
+      expect(find.text('Closed (2)'), findsOneWidget);
+    });
+
+    testWidgets('New Campaign: needs a title and a place', (tester) async {
+      await openAdmin(tester, Icons.campaign_outlined);
+      await tester.tap(find.text('New Campaign'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Publish'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add a title.'), findsOneWidget);
+      expect(find.byType(AlertDialog), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).first, 'Sunway Drive');
+      await tester.tap(find.text('Publish'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add a place.'), findsOneWidget);
+    });
+
+    testWidgets('New Campaign: publishes and shows in the table',
+        (tester) async {
+      await openAdmin(tester, Icons.campaign_outlined);
+      await tester.tap(find.text('New Campaign'));
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), '  Sunway Drive ');
+      await tester.enterText(fields.at(1), 'Sunway University');
+      await tester.tap(find.byTooltip('More days')); // 1 -> 2 days
+      await tester.tap(find.widgetWithText(FilterChip, 'O+'));
+      await tester.tap(find.widgetWithText(FilterChip, 'A+'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Ends '), findsOneWidget);
+      await tester.tap(find.text('Publish'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('"Sunway Drive" published.'), findsOneWidget);
+      expect(rows(tester).length, 6);
+      expect(find.text('Sunway Drive'), findsOneWidget); // trimmed
+      expect(find.text('All (6)'), findsOneWidget);
+      expect(find.text('Upcoming (3)'), findsOneWidget);
+    });
+
+    testWidgets('New Campaign: Cancel publishes nothing', (tester) async {
+      await openAdmin(tester, Icons.campaign_outlined);
+      await tester.tap(find.text('New Campaign'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'Draft');
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(rows(tester).length, 5);
+    });
+
+    testWidgets('narrow window: no overflow', (tester) async {
+      await openAdmin(tester, Icons.campaign_outlined, width: 700);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Admin Appointments page', () {
+    testWidgets('lists bookings soonest first, with counts', (tester) async {
+      await openAdmin(tester, Icons.event_outlined);
+      expect(rows(tester).length, 8);
+      expect(find.text('All (8)'), findsOneWidget);
+      expect(find.text('Confirmed (5)'), findsOneWidget);
+      expect(find.text('Completed (1)'), findsOneWidget);
+      expect(find.text('No-show (1)'), findsOneWidget);
+      expect(find.text('Cancelled (1)'), findsOneWidget);
+      expect(find.textContaining('Today, '), findsNWidgets(3));
+      expect(find.textContaining('Tomorrow, '), findsOneWidget);
+      expect(find.textContaining('Yesterday, '), findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('status chips and the centre filter', (tester) async {
+      await openAdmin(tester, Icons.event_outlined);
+      await tester.tap(find.text('Confirmed (5)'));
+      await tester.pumpAndSettle();
+      expect(rows(tester).length, 5);
+
+      await tester.tap(find.byType(DropdownButton<String?>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hospital Kuala Lumpur').last);
+      await tester.pumpAndSettle();
+      expect(rows(tester).length, 1); // Siti, today 2 PM
+      expect(find.text('Siti Aminah'), findsOneWidget);
+    });
+
+    testWidgets('a booking made while resting shows a heads-up',
+        (tester) async {
+      await openAdmin(tester, Icons.event_outlined);
+      expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+      final n = DateTime.now();
+      final ready = shortDate(DateTime(n.year, n.month, n.day + 12));
+      expect(find.byTooltip('Still resting on that day. Ready on $ready.'),
+          findsOneWidget);
+    });
+
+    testWidgets('Completed records the donation, after asking',
+        (tester) async {
+      await openAdmin(tester, Icons.event_outlined);
+      await tester.tap(find.widgetWithText(FilledButton, 'Completed').first);
+      await tester.pumpAndSettle();
+      expect(find.text("Record Jayson Wong's donation?"), findsOneWidget);
+      await tester.tap(find.descendant(
+          of: find.byType(ConfirmationDialog), matching: find.text('Cancel')));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirmed (5)'), findsOneWidget); // nothing changed
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Completed').first);
+      await tester.pumpAndSettle();
+      await confirm(tester, 'Record donation');
+      expect(
+          find.text('Jayson Wong: donation recorded. Rest period started.'),
+          findsOneWidget);
+      expect(find.text('Confirmed (4)'), findsOneWidget);
+      expect(find.text('Completed (2)'), findsOneWidget);
+
+      // The donor's record moved too: now resting, 8 donations.
+      await tester.tap(find.byIcon(Icons.people_outline));
+      await tester.pumpAndSettle();
+      expect(find.text('Resting (4)'), findsOneWidget); // Jayson joined 3
+      await tester.tap(find.text('Jayson Wong'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Donation recorded: Whole Blood at'),
+          findsOneWidget);
+    });
+
+    testWidgets('a later day cannot be completed or no-show, but can be '
+        'cancelled', (tester) async {
+      await openAdmin(tester, Icons.event_outlined);
+      await tester.tap(find.byType(DropdownButton<String?>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pusat Darah Negara').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirmed (5)'));
+      await tester.pumpAndSettle();
+      // Pusat Darah Negara, confirmed: Jayson, Arjun (today), Kevin (tomorrow).
+      expect(rows(tester).length, 3);
+      final completed = tester.widgetList<FilledButton>(
+          find.widgetWithText(FilledButton, 'Completed')).toList();
+      expect(completed.map((b) => b.onPressed == null), [false, false, true]);
+
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Cancel this appointment?'), findsOneWidget);
+      await tester.tap(find.text('Keep it'));
+      await tester.pumpAndSettle();
+      expect(rows(tester).length, 3);
+
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel').last);
+      await tester.pumpAndSettle();
+      await confirm(tester, 'Cancel appointment');
+      expect(find.text('Appointment cancelled.'), findsOneWidget);
+      expect(rows(tester).length, 2);
+      await tester.tap(find.text('Cancelled (2)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kevin Chong'), findsOneWidget);
+    });
+
+    testWidgets('No-show asks first and leaves the donor alone',
+        (tester) async {
+      await openAdmin(tester, Icons.event_outlined);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'No-show').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Mark Jayson Wong as a no-show?'), findsOneWidget);
+      await confirm(tester, 'Mark no-show');
+      expect(find.text('Jayson Wong marked as a no-show.'), findsOneWidget);
+      expect(find.text('No-show (2)'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.people_outline));
+      await tester.pumpAndSettle();
+      expect(find.text('Resting (3)'), findsOneWidget); // unchanged
+    });
+
+    testWidgets('narrow window: no overflow', (tester) async {
+      await openAdmin(tester, Icons.event_outlined, width: 700);
       expect(tester.takeException(), isNull);
     });
   });
