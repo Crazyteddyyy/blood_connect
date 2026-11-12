@@ -5,6 +5,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/confirmation_dialog.dart';
 import '../../features/admin/admin_models.dart';
 import '../../features/admin/admin_provider.dart';
+import '../../features/admin/staff_account_creator.dart';
+import '../../features/auth/auth_backend.dart';
 import '../../features/auth/auth_provider.dart';
 
 /// The hospitals allowed to post emergencies. Hospital staff can't sign up
@@ -162,6 +164,7 @@ class _AddHospitalDialogState extends State<_AddHospitalDialog> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   String? _error;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -170,7 +173,7 @@ class _AddHospitalDialogState extends State<_AddHospitalDialog> {
     super.dispose();
   }
 
-  void _create() {
+  Future<void> _create() async {
     final admin = context.read<AdminProvider>();
     final problem =
         admin.validateHospital(name: _name.text, email: _email.text);
@@ -178,10 +181,40 @@ class _AddHospitalDialogState extends State<_AddHospitalDialog> {
       setState(() => _error = problem);
       return;
     }
+    final creator = context.read<StaffAccountCreator>();
+    final by = context.read<AuthProvider>().user?.name ?? 'Admin';
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await creator.createHospitalStaff(
+        name: _name.text,
+        email: _email.text,
+        hospitalId: admin.nextHospitalId,
+      );
+    } on AuthFailure catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.message;
+          _busy = false;
+        });
+      }
+      return;
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _error = 'Could not create the account. Please try again.';
+          _busy = false;
+        });
+      }
+      return;
+    }
+    if (!mounted) return;
     final h = admin.createHospital(
       name: _name.text,
       email: _email.text,
-      by: context.read<AuthProvider>().user?.name ?? 'Admin',
+      by: by,
     );
     Navigator.pop(context, h);
   }
@@ -210,6 +243,7 @@ class _AddHospitalDialogState extends State<_AddHospitalDialog> {
               keyboardType: TextInputType.emailAddress,
               decoration: const InputDecoration(
                 labelText: 'Login email for the first staff member',
+                helperText: 'They get an email to set their own password.',
                 border: OutlineInputBorder(),
               ),
             ),
@@ -224,10 +258,13 @@ class _AddHospitalDialogState extends State<_AddHospitalDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: _busy ? null : () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        FilledButton(onPressed: _create, child: const Text('Create account')),
+        FilledButton(
+          onPressed: _busy ? null : _create,
+          child: Text(_busy ? 'Creating...' : 'Create account'),
+        ),
       ],
     );
   }

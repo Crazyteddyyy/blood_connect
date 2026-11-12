@@ -1,4 +1,4 @@
-﻿rules_version = '2';
+rules_version = '2';
 
 // Blood Connect security rules.
 // Paste into Firebase console -> Firestore Database -> Rules -> Publish.
@@ -36,6 +36,18 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll([
           'name', 'email', 'phone', 'icNumber', 'bloodGroup',
           'dateOfBirth', 'role', 'isActive'
+        ]);
+
+      // An admin can create a hospital staff profile (never another admin).
+      allow create: if isAdmin()
+        && request.resource.data.role == 'healthcare'
+        && request.resource.data.isActive == true
+        && request.resource.data.keys().hasOnly([
+          'name', 'email', 'phone', 'icNumber', 'bloodGroup',
+          'dateOfBirth', 'role', 'isActive', 'createdAt', 'hospitalId'
+        ])
+        && request.resource.data.keys().hasAll([
+          'name', 'email', 'role', 'isActive', 'hospitalId'
         ]);
 
       // You can change only your name, phone and photo. Admins can change all.

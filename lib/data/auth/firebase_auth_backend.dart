@@ -72,7 +72,7 @@ class FirebaseAuthBackend implements AuthBackend {
         rethrow;
       }
     } on FirebaseAuthException catch (e) {
-      throw AuthFailure(_messageFor(e));
+      throw AuthFailure(messageFor(e));
     } on FirebaseException catch (e) {
       throw AuthFailure(_dataMessageFor(e));
     }
@@ -87,7 +87,7 @@ class FirebaseAuthBackend implements AuthBackend {
           email: email, password: d.password);
       fb = cred.user!;
     } on FirebaseAuthException catch (e) {
-      throw AuthFailure(_messageFor(e));
+      throw AuthFailure(messageFor(e));
     }
 
     // The role is always "donor". The rules refuse anything else, so
@@ -135,7 +135,7 @@ class FirebaseAuthBackend implements AuthBackend {
       // Same answer whether or not the email has an account, so nobody can
       // use this screen to find out who is registered.
       if (e.code == 'user-not-found') return;
-      throw AuthFailure(_messageFor(e));
+      throw AuthFailure(messageFor(e));
     }
   }
 
@@ -175,7 +175,8 @@ class FirebaseAuthBackend implements AuthBackend {
     });
   }
 
-  static String _messageFor(FirebaseAuthException e) => switch (e.code) {
+  /// Plain words for a Firebase sign-in or sign-up error code.
+  static String messageFor(FirebaseAuthException e) => switch (e.code) {
         'invalid-credential' ||
         'wrong-password' ||
         'user-not-found' ||

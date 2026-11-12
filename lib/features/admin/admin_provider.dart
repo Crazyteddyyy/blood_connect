@@ -595,6 +595,9 @@ class AdminProvider extends ChangeNotifier {
     return null;
   }
 
+  /// The id the next hospital will get. The login profile stores it.
+  String get nextHospitalId => 'hosp-$_nextId';
+
   /// Creates a hospital account. Throws [ArgumentError] if
   /// [validateHospital] would have found a problem.
   /// TODO(firebase): create the Firebase Auth user with a Cloud Function
