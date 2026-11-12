@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../features/auth/auth_provider.dart';
 import '../features/map/centre_model.dart';
+import 'admin/admin_donors_page.dart';
 import 'settings_page.dart';
 import 'widgets/staff_rail.dart';
 
@@ -93,6 +94,7 @@ class _AdminShellState extends State<AdminShell> {
     final bank = CentreModel.byId(bloodBankCentreId)?.name ?? bloodBankCentreId;
     return switch (_page) {
       AdminPage.dashboard => _Welcome(bank: bank),
+      AdminPage.donors => const AdminDonorsPage(),
       AdminPage.settings => SettingsPage(
           workplace: bank,
           roleLabel: 'Blood Bank Admin',

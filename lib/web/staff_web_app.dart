@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/theme/app_theme.dart';
+import '../features/admin/admin_provider.dart';
 import '../features/auth/auth_provider.dart';
 import '../features/hospital/hospital_provider.dart';
 import 'admin_shell.dart';
@@ -12,9 +13,10 @@ import 'web_login_screen.dart';
 class StaffWebApp extends StatelessWidget {
   /// Tests can pass their own data.
   final HospitalProvider? hospital;
+  final AdminProvider? admin;
   final AuthProvider? auth;
 
-  const StaffWebApp({super.key, this.hospital, this.auth});
+  const StaffWebApp({super.key, this.hospital, this.admin, this.auth});
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +27,7 @@ class StaffWebApp extends StatelessWidget {
               auth ?? (AuthProvider(surface: AppSurface.web)..checkAuth()),
         ),
         ChangeNotifierProvider(create: (_) => hospital ?? HospitalProvider()),
+        ChangeNotifierProvider(create: (_) => admin ?? AdminProvider()),
       ],
       child: MaterialApp(
         title: 'Blood Connect Staff',

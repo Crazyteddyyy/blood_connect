@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:blood_connect/features/auth/auth_provider.dart';
 import 'package:blood_connect/features/hospital/hospital_models.dart';
 import 'package:blood_connect/features/hospital/hospital_provider.dart';
+import 'package:blood_connect/core/widgets/confirmation_dialog.dart';
 import 'package:blood_connect/web/admin_shell.dart';
 import 'package:blood_connect/web/hospital_shell.dart';
 import 'package:blood_connect/web/staff_web_app.dart';
@@ -91,6 +92,7 @@ void main() {
   part4();
   part5();
   adminPart1();
+  adminPart2();
 }
 
 /// The rows of the one table on screen.
@@ -809,6 +811,201 @@ void adminPart1() {
       await waitServer(tester);
       expect(find.byType(AdminShell), findsOneWidget);
       expect(find.text('Blood Connect'), findsNothing); // compact rail
+      expect(tester.takeException(), isNull);
+    });
+  });
+}
+/// Admin Part 2: the Donors page, eligibility, disable and enable.
+void adminPart2() {
+  Future<void> openDonors(WidgetTester tester, {double width = 1400}) async {
+    final loader = FontLoader('Inter')
+      ..addFont(rootBundle.load('assets/fonts/Inter_18pt-Regular.ttf'));
+    await loader.load();
+    tester.view.physicalSize = Size(width, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const StaffWebApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dev Login (Blood Bank Admin)'));
+    await tester.runAsync(
+        () => Future.delayed(const Duration(milliseconds: 700)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.people_outline));
+    await tester.pumpAndSettle();
+  }
+
+  List<String> names(WidgetTester tester) => tester
+      .widget<DataTable>(find.byType(DataTable))
+      .rows
+      .map((r) => (r.cells.first.child as Text).data!)
+      .toList();
+
+  Future<void> openDonor(WidgetTester tester, String name) async {
+    await tester.tap(find.text(name));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> confirm(WidgetTester tester, String action) async {
+    await tester.tap(find.descendant(
+        of: find.byType(ConfirmationDialog), matching: find.text(action)));
+    await tester.pumpAndSettle();
+  }
+
+  group('Admin Donors page', () {
+    testWidgets('lists every donor A to Z with counts per status',
+        (tester) async {
+      await openDonors(tester);
+      expect(names(tester), [
+        'Arjun Singh', 'Daniel Lim', 'Farah Nasir', 'Grace Yeoh',
+        'Hafiz Munir', 'Jayson Wong', 'Kevin Chong', 'Mei Ling Tan',
+        'Nurul Huda', 'Priya Raj', 'Siti Aminah', 'Wei Jie Koh',
+      ]);
+      expect(find.text('12 of 12'), findsOneWidget);
+      expect(find.text('All (12)'), findsOneWidget);
+      expect(find.text('Eligible (7)'), findsOneWidget);
+      expect(find.text('Resting (3)'), findsOneWidget);
+      expect(find.text('Outside age range (1)'), findsOneWidget);
+      expect(find.text('Disabled (1)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('status chips filter the table', (tester) async {
+      await openDonors(tester);
+      await tester.tap(find.text('Resting (3)'));
+      await tester.pumpAndSettle();
+      expect(names(tester), ['Farah Nasir', 'Nurul Huda', 'Priya Raj']);
+      expect(find.text('3 of 12'), findsOneWidget);
+
+      await tester.tap(find.text('Outside age range (1)'));
+      await tester.pumpAndSettle();
+      expect(names(tester), ['Hafiz Munir']);
+
+      await tester.tap(find.text('All (12)'));
+      await tester.pumpAndSettle();
+      expect(names(tester).length, 12);
+    });
+
+    testWidgets('blood type and name filters work together', (tester) async {
+      await openDonors(tester);
+      await tester.tap(find.byType(DropdownButton<String?>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('O+').last); // the open menu is on top
+      await tester.pumpAndSettle();
+      expect(names(tester), [
+        'Farah Nasir', 'Hafiz Munir', 'Jayson Wong', 'Nurul Huda',
+        'Wei Jie Koh',
+      ]);
+
+      await tester.enterText(find.byType(TextField), 'wong');
+      await tester.pumpAndSettle();
+      expect(names(tester), ['Jayson Wong']);
+
+      await tester.enterText(find.byType(TextField), 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.text('No donors match.'), findsOneWidget);
+    });
+  });
+
+  group('Admin donor panel', () {
+    testWidgets('shows the record with IC and phone hidden', (tester) async {
+      await openDonors(tester);
+      await openDonor(tester, 'Jayson Wong');
+      expect(find.text('Age'), findsOneWidget);
+      expect(find.text('25'), findsOneWidget);
+      expect(find.text('••••••-••-1234'), findsOneWidget);
+      expect(find.text('011-•••• 5678'), findsOneWidget);
+      // The full numbers are never on screen.
+      expect(find.textContaining('001231'), findsNothing);
+      expect(find.textContaining('12345678'), findsNothing);
+      expect(find.text('58 days ago · Whole Blood'), findsWidgets);
+    });
+
+    testWidgets('Verify eligibility: a ready donor passes', (tester) async {
+      await openDonors(tester);
+      await openDonor(tester, 'Jayson Wong');
+      expect(find.textContaining('Eligible. The nurse'), findsNothing);
+      await tester.tap(find.text('Verify eligibility'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.check_circle), findsNWidgets(3));
+      expect(find.text('Age is between 18 and 65'), findsOneWidget);
+      expect(find.text('25 years old'), findsOneWidget);
+      expect(
+          find.text('Eligible. The nurse still screens every donor on the day.'),
+          findsOneWidget);
+    });
+
+    testWidgets('Verify eligibility: too old, and still resting',
+        (tester) async {
+      await openDonors(tester);
+      await openDonor(tester, 'Hafiz Munir');
+      await tester.tap(find.text('Verify eligibility'));
+      await tester.pumpAndSettle();
+      expect(find.text('67 years old'), findsOneWidget);
+      expect(find.byIcon(Icons.cancel), findsOneWidget);
+      expect(find.text('Not eligible right now.'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+
+      await openDonor(tester, 'Farah Nasir');
+      await tester.tap(find.text('Verify eligibility'));
+      await tester.pumpAndSettle();
+      expect(find.text('Last gave 44 days ago, 12 more days to wait'),
+          findsOneWidget);
+    });
+
+    testWidgets('Disable asks first; Cancel changes nothing', (tester) async {
+      await openDonors(tester);
+      await openDonor(tester, 'Kevin Chong');
+      await tester.tap(find.text('Disable account'));
+      await tester.pumpAndSettle();
+      expect(find.text('Disable Kevin Chong?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Disable account'), findsOneWidget);
+      expect(find.text('History'), findsNothing);
+    });
+
+    testWidgets('Disable, then Enable, with a history of who did it',
+        (tester) async {
+      await openDonors(tester);
+      await openDonor(tester, 'Kevin Chong');
+      await tester.tap(find.text('Verify eligibility'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Eligible. The nurse'), findsOneWidget);
+
+      await tester.tap(find.text('Disable account'));
+      await tester.pumpAndSettle();
+      await confirm(tester, 'Disable account');
+      // The old check is wiped, the button flips, history appears.
+      expect(find.textContaining('Eligible. The nurse'), findsNothing);
+      expect(find.text('Enable account'), findsOneWidget);
+      expect(find.text('Account disabled'), findsOneWidget);
+      expect(find.textContaining('by Nurul Aini'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.text('Disabled (2)'), findsOneWidget);
+      expect(find.text('Eligible (6)'), findsOneWidget);
+
+      await openDonor(tester, 'Kevin Chong');
+      await tester.tap(find.text('Enable account'));
+      await tester.pumpAndSettle();
+      expect(find.text('Disable account'), findsOneWidget);
+      expect(find.text('Account enabled'), findsOneWidget);
+      expect(find.text('Account disabled'), findsOneWidget); // older entry
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.text('Disabled (1)'), findsOneWidget);
+      expect(find.text('Eligible (7)'), findsOneWidget);
+    });
+
+    testWidgets('narrow window: no overflow, panel still opens',
+        (tester) async {
+      await openDonors(tester, width: 700);
+      expect(tester.takeException(), isNull);
+      await openDonor(tester, 'Jayson Wong');
+      await tester.tap(find.text('Verify eligibility'));
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
   });
