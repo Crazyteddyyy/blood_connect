@@ -5,13 +5,14 @@ import '../core/theme/app_colors.dart';
 import '../features/hospital/hospital_models.dart';
 import '../features/hospital/hospital_provider.dart';
 import 'hospital_shell.dart';
+import 'request_detail_panel.dart';
 import 'widgets/request_widgets.dart';
 
 enum RequestFilter { active, past, all }
 
 /// Every request this hospital has posted, as a sortable table.
 class RequestsPage extends StatefulWidget {
-  /// Highlighted row. Part 4 shows its details on the right.
+  /// The request whose details are open.
   final String? selectedId;
   final ValueChanged<String> onSelect;
 
@@ -91,7 +92,9 @@ class _RequestsPageState extends State<RequestsPage> {
           onSelectionChanged: (s) => setState(() => _filter = s.first),
         ),
         const SizedBox(height: 12),
-        Card(
+        ..._layout(
+          context,
+          table: Card(
           child: rows.isEmpty
               ? Padding(
                   padding: const EdgeInsets.all(24),
@@ -148,8 +151,30 @@ class _RequestsPageState extends State<RequestsPage> {
                   ),
                 ),
         ),
+        ),
       ],
     );
   }
 
+  /// Table on the left and details on the right when the window is wide,
+  /// stacked when it is not.
+  List<Widget> _layout(BuildContext context, {required Widget table}) {
+    final id = widget.selectedId;
+    if (id == null) return [table];
+    final detail = RequestDetailPanel(key: ValueKey(id), requestId: id);
+    final wide = MediaQuery.sizeOf(context).width >= 1300;
+    if (wide) {
+      return [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(flex: 5, child: table),
+            const SizedBox(width: 16),
+            Expanded(flex: 4, child: detail),
+          ],
+        ),
+      ];
+    }
+    return [table, const SizedBox(height: 16), detail];
+  }
 }

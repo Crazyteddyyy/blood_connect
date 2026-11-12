@@ -28,9 +28,29 @@ class HospitalWebApp extends StatelessWidget {
       child: MaterialApp(
         title: 'Blood Connect for Hospitals',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
+        theme: _webTheme(),
         home: const _AuthGate(),
       ),
+    );
+  }
+
+  /// The phone theme makes every button full width and 52 tall.
+  /// On a desktop page, buttons sit inside rows and tables, so they
+  /// get their natural width and a smaller height.
+  static ThemeData _webTheme() {
+    final base = AppTheme.light;
+    final size = WidgetStatePropertyAll(const Size(64, 40));
+    ButtonStyle compact(ButtonStyle? s) =>
+        (s ?? const ButtonStyle()).copyWith(minimumSize: size);
+    return base.copyWith(
+      elevatedButtonTheme:
+          ElevatedButtonThemeData(style: compact(base.elevatedButtonTheme.style)),
+      filledButtonTheme:
+          FilledButtonThemeData(style: compact(base.filledButtonTheme.style)),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+          style: compact(base.outlinedButtonTheme.style)),
+      textButtonTheme:
+          TextButtonThemeData(style: compact(base.textButtonTheme.style)),
     );
   }
 }
