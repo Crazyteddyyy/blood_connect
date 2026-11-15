@@ -63,6 +63,12 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
+        if (context.watch<AdminProvider>().campaignError != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(context.watch<AdminProvider>().campaignError!,
+                style: const TextStyle(color: AppColors.error)),
+          ),
         Row(
           children: [
             Expanded(

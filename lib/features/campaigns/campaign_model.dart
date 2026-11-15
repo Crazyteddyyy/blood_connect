@@ -1,4 +1,10 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+
+import '../admin/admin_models.dart';
+import '../home/donor_progress.dart' show shortDate;
 
 enum CampaignStatus { open, upcoming, closed }
 
@@ -34,6 +40,12 @@ class CampaignModel {
   /// Fallback colour if the image fails to load.
   final List<Color> coverGradient;
 
+  /// Donors can't see how many others joined, so real campaigns hide it.
+  final bool showJoinedCount;
+
+  /// A photo an admin uploaded. Shown instead of [coverImage] when set.
+  final Uint8List? coverBytes;
+
   const CampaignModel({
     required this.id,
     required this.title,
@@ -48,7 +60,49 @@ class CampaignModel {
     required this.status,
     required this.coverImage,
     required this.coverGradient,
+    this.showJoinedCount = true,
+    this.coverBytes,
   });
+
+  /// A campaign an admin published. The admin form has no time, category or
+  /// photo, so those use plain defaults.
+  factory CampaignModel.fromAdmin(AdminCampaign c, DateTime now) {
+    final today = DateTime(now.year, now.month, now.day);
+    final sameDay = c.startDate == c.endDate;
+    final status = c.closedAt != null || c.endDate.isBefore(today)
+        ? CampaignStatus.closed
+        : c.startDate.isAfter(today)
+            ? CampaignStatus.upcoming
+            : CampaignStatus.open;
+    return CampaignModel(
+      id: c.id,
+      title: c.title,
+      category: 'Blood Drive',
+      location: c.location,
+      dateRange: sameDay
+          ? '${shortDate(c.startDate)} ${c.startDate.year}'
+          : '${shortDate(c.startDate)} - ${shortDate(c.endDate)} ${c.endDate.year}',
+      timeRange: 'All day',
+      organiser: 'Blood Connect',
+      description: c.description,
+      bloodGroupsNeeded: c.bloodGroups.isEmpty ? const ['All types'] : c.bloodGroups,
+      joinedCount: 0,
+      status: status,
+      coverImage: 'assets/images/campaigns/camp_drive.jpg',
+      coverGradient: const [Color(0xFFC62828), Color(0xFFE53935), Color(0xFFFF5252)],
+      showJoinedCount: false,
+      coverBytes: _decode(c.coverPhoto),
+    );
+  }
+
+  static Uint8List? _decode(String? base64Text) {
+    if (base64Text == null || base64Text.isEmpty) return null;
+    try {
+      return base64Decode(base64Text);
+    } on FormatException {
+      return null;
+    }
+  }
 
   /// True when this campaign asks for the donor's blood type.
   bool needsBloodGroup(String? group) =>

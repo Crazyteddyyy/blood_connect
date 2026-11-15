@@ -151,6 +151,9 @@ class AdminCampaign {
   /// Set when an admin stops the campaign early.
   final DateTime? closedAt;
 
+  /// A cover photo as base64 text (a small JPEG), or null.
+  final String? coverPhoto;
+
   const AdminCampaign({
     required this.id,
     required this.title,
@@ -161,11 +164,16 @@ class AdminCampaign {
     this.bloodGroups = const [],
     this.joinedCount = 0,
     this.closedAt,
+    this.coverPhoto,
   });
+
+  /// The biggest cover photo we save, as base64 text. Firestore holds 1 MB
+  /// per document, so this leaves room for the rest.
+  static const maxCoverPhotoLength = 600000;
 
   bool get asksForAnyType => bloodGroups.isEmpty;
 
-  AdminCampaign copyWith({DateTime? closedAt}) => AdminCampaign(
+  AdminCampaign copyWith({DateTime? closedAt, int? joinedCount}) => AdminCampaign(
         id: id,
         title: title,
         location: location,
@@ -173,8 +181,9 @@ class AdminCampaign {
         startDate: startDate,
         endDate: endDate,
         bloodGroups: bloodGroups,
-        joinedCount: joinedCount,
+        joinedCount: joinedCount ?? this.joinedCount,
         closedAt: closedAt ?? this.closedAt,
+        coverPhoto: coverPhoto,
       );
 }
 

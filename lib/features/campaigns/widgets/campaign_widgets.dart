@@ -4,7 +4,28 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/peek_menu.dart';
+import 'package:provider/provider.dart';
+import '../campaign_feed.dart';
 import '../campaign_model.dart';
+
+Widget _fallbackCover(CampaignModel campaign) => DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: campaign.coverGradient,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+    );
+
+/// The live feed, or null when there is none (tests, offline work).
+CampaignFeed? campaignFeedOf(BuildContext context) {
+  try {
+    return Provider.of<CampaignFeed>(context, listen: false);
+  } on ProviderNotFoundException {
+    return null;
+  }
+}
 
 /// Join or leave (open campaign), or set or remove a reminder (upcoming).
 /// Shows a snackbar. Used by the Join button and the long-press menu.
@@ -12,7 +33,18 @@ void toggleCampaign(BuildContext context, CampaignModel campaign) {
   final isUpcoming = campaign.status == CampaignStatus.upcoming;
   final notifier = isUpcoming ? CampaignModel.reminders : CampaignModel.joined;
   final active = notifier.value.contains(campaign.id);
-  CampaignModel.toggle(notifier, campaign.id);
+  final feed = campaignFeedOf(context);
+  if (feed == null) {
+    CampaignModel.toggle(notifier, campaign.id);
+  } else {
+    final messenger = ScaffoldMessenger.of(context);
+    feed.toggle(campaign).then((ok) {
+      if (!ok) {
+        messenger.showSnackBar(
+            SnackBar(content: Text(feed.error ?? 'Could not save.')));
+      }
+    });
+  }
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
@@ -186,19 +218,18 @@ class CampaignCover extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(
-            campaign.coverImage,
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: campaign.coverGradient,
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-              ),
+          if (campaign.coverBytes != null)
+            Image.memory(
+              campaign.coverBytes!,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => _fallbackCover(campaign),
+            )
+          else
+            Image.asset(
+              campaign.coverImage,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => _fallbackCover(campaign),
             ),
-          ),
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -365,6 +396,7 @@ class CampaignJoinedCount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!campaign.showJoinedCount) return const SizedBox.shrink();
     return ValueListenableBuilder<Set<String>>(
       valueListenable: CampaignModel.joined,
       builder: (_, ids, _) {

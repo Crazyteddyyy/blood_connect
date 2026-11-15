@@ -9,6 +9,7 @@ import '../hospital/blood_compatibility.dart';
 import '../hospital/hospital_models.dart';
 import '../map/centre_model.dart';
 import 'admin_models.dart';
+import 'campaign_repository.dart';
 import 'donor_repository.dart';
 import 'hospital_repository.dart';
 import '../hospital/request_repository.dart';
@@ -28,12 +29,15 @@ class AdminProvider extends ChangeNotifier {
     HospitalRepository? hospitalRepository,
     RequestRepository? requestRepository,
     DonorRepository? donorRepository,
+    CampaignRepository? campaignRepository,
   })  : _now = clock ?? DateTime.now,
         _hospitalRepo = hospitalRepository,
         _requestRepo = requestRepository,
-        _donorRepo = donorRepository {
+        _donorRepo = donorRepository,
+        _campaignRepo = campaignRepository {
     _donors = donors ?? (_donorRepo == null ? _mockDonors(_now()) : []);
-    _campaigns = campaigns ?? _mockCampaigns(_now());
+    _campaigns =
+        campaigns ?? (_campaignRepo == null ? _mockCampaigns(_now()) : []);
     // The pretend appointments name pretend donors, so with real donors they
     // start empty until appointments are kept online too.
     _appointments =
@@ -46,6 +50,15 @@ class AdminProvider extends ChangeNotifier {
   final HospitalRepository? _hospitalRepo;
   final RequestRepository? _requestRepo;
   final DonorRepository? _donorRepo;
+  final CampaignRepository? _campaignRepo;
+  StreamSubscription<List<AdminCampaign>>? _campaignSub;
+  StreamSubscription<Map<String, int>>? _joinSub;
+  List<AdminCampaign> _campaignDocs = [];
+  Map<String, int> _joinCounts = {};
+  String? _campaignError;
+
+  /// Set when the campaigns could not be loaded or saved.
+  String? get campaignError => _campaignError;
   StreamSubscription<List<DonorRecord>>? _donorSub;
   String? _donorError;
 
@@ -60,6 +73,7 @@ class AdminProvider extends ChangeNotifier {
   void connect() {
     _connectRequests();
     _connectDonors();
+    _connectCampaigns();
     final repo = _hospitalRepo;
     if (repo == null) return;
     _hospitalSub?.cancel();
@@ -74,6 +88,42 @@ class AdminProvider extends ChangeNotifier {
         notifyListeners();
       },
     );
+  }
+
+  void _connectCampaigns() {
+    final repo = _campaignRepo;
+    if (repo == null) return;
+    void rebuild() {
+      _campaigns = [
+        for (final c in _campaignDocs)
+          c.copyWith(joinedCount: _joinCounts[c.id] ?? 0),
+      ];
+      _campaignError = null;
+      notifyListeners();
+    }
+
+    void fail(Object _) {
+      _campaignError = 'Could not load the campaigns.';
+      notifyListeners();
+    }
+
+    _campaignSub?.cancel();
+    _joinSub?.cancel();
+    _campaignSub = repo.watch().listen((list) {
+      _campaignDocs = list;
+      rebuild();
+    }, onError: fail);
+    _joinSub = repo.watchJoinCounts().listen((counts) {
+      _joinCounts = counts;
+      rebuild();
+    }, onError: fail);
+  }
+
+  void _saveCampaign(Future<void>? write) {
+    write?.catchError((Object _) {
+      _campaignError = 'Could not save. Check your connection and try again.';
+      notifyListeners();
+    });
   }
 
   void _connectDonors() {
@@ -130,6 +180,8 @@ class AdminProvider extends ChangeNotifier {
     _hospitalSub?.cancel();
     _requestSub?.cancel();
     _donorSub?.cancel();
+    _campaignSub?.cancel();
+    _joinSub?.cancel();
     super.dispose();
   }
 
@@ -324,6 +376,7 @@ class AdminProvider extends ChangeNotifier {
     required DateTime endDate,
     String description = '',
     List<String> bloodGroups = const [],
+    String? coverPhoto,
   }) {
     final t = title.trim();
     final l = location.trim();
@@ -345,6 +398,10 @@ class AdminProvider extends ChangeNotifier {
     for (final g in bloodGroups) {
       if (BloodCompatibility.normalize(g) == null) return 'Not a blood type: $g';
     }
+    if (coverPhoto != null &&
+        coverPhoto.length > AdminCampaign.maxCoverPhotoLength) {
+      return 'The photo is too big. Pick a smaller one.';
+    }
     return null;
   }
 
@@ -357,6 +414,7 @@ class AdminProvider extends ChangeNotifier {
     required DateTime endDate,
     String description = '',
     List<String> bloodGroups = const [],
+    String? coverPhoto,
     required String by,
   }) {
     final problem = validateCampaign(
@@ -366,6 +424,7 @@ class AdminProvider extends ChangeNotifier {
       endDate: endDate,
       description: description,
       bloodGroups: bloodGroups,
+      coverPhoto: coverPhoto,
     );
     if (problem != null) throw ArgumentError(problem);
 
@@ -376,15 +435,17 @@ class AdminProvider extends ChangeNotifier {
           .indexOf(a)
           .compareTo(BloodCompatibility.types.indexOf(b)));
     final c = AdminCampaign(
-      id: 'camp-${_nextId++}',
+      id: _campaignRepo?.newId() ?? 'camp-${_nextId++}',
       title: title.trim(),
       location: location.trim(),
       description: description.trim(),
       startDate: DateTime(startDate.year, startDate.month, startDate.day),
       endDate: DateTime(endDate.year, endDate.month, endDate.day),
       bloodGroups: types,
+      coverPhoto: coverPhoto,
     );
     _campaigns = [..._campaigns, c];
+    _saveCampaign(_campaignRepo?.add(c));
     _log('Campaign "${c.title}" published', by);
     notifyListeners();
     return c;
@@ -398,8 +459,10 @@ class AdminProvider extends ChangeNotifier {
     if (phase == CampaignPhase.closed || phase == CampaignPhase.ended) {
       throw StateError('"${c.title}" is already ${phase.label.toLowerCase()}.');
     }
+    final at = _now();
+    _saveCampaign(_campaignRepo?.close(id, at));
     _campaigns = [
-      for (final x in _campaigns) x.id == id ? x.copyWith(closedAt: _now()) : x,
+      for (final x in _campaigns) x.id == id ? x.copyWith(closedAt: at) : x,
     ];
     _log('Campaign "${c.title}" closed', by);
     notifyListeners();

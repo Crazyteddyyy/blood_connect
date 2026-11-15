@@ -1,6 +1,10 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/services/cover_photo_picker.dart';
 import '../../core/theme/app_colors.dart';
 import '../../features/admin/admin_models.dart';
 import '../../features/admin/admin_provider.dart';
@@ -10,14 +14,19 @@ import '../../features/home/donor_progress.dart';
 
 /// Opens the New Campaign form. Returns the published campaign,
 /// or null if the admin cancelled.
-Future<AdminCampaign?> showNewCampaignDialog(BuildContext context) =>
+Future<AdminCampaign?> showNewCampaignDialog(BuildContext context,
+        {CoverPhotoPicker picker = const CoverPhotoPicker()}) =>
     showDialog<AdminCampaign>(
       context: context,
-      builder: (_) => const NewCampaignDialog(),
+      builder: (_) => NewCampaignDialog(picker: picker),
     );
 
 class NewCampaignDialog extends StatefulWidget {
-  const NewCampaignDialog({super.key});
+  /// Tests pass a fake that returns a photo without opening a file window.
+  final CoverPhotoPicker picker;
+
+  const NewCampaignDialog(
+      {super.key, this.picker = const CoverPhotoPicker()});
 
   @override
   State<NewCampaignDialog> createState() => _NewCampaignDialogState();
@@ -31,6 +40,7 @@ class _NewCampaignDialogState extends State<NewCampaignDialog> {
   late DateTime _start;
   int _days = 1;
   String? _error;
+  Uint8List? _photo;
 
   @override
   void initState() {
@@ -62,8 +72,26 @@ class _NewCampaignDialogState extends State<NewCampaignDialog> {
     if (picked != null) setState(() => _start = picked);
   }
 
+  Future<void> _pickPhoto() async {
+    try {
+      final bytes = await widget.picker.pick();
+      if (bytes == null || !mounted) return;
+      if (bytes.length > CoverPhotoPicker.maxBytes) {
+        setState(() => _error = 'The photo is too big. Pick a smaller one.');
+        return;
+      }
+      setState(() {
+        _photo = bytes;
+        _error = null;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not open that photo.');
+    }
+  }
+
   void _publish() {
     final admin = context.read<AdminProvider>();
+    final coverPhoto = _photo == null ? null : base64Encode(_photo!);
     final problem = admin.validateCampaign(
       title: _title.text,
       location: _place.text,
@@ -71,6 +99,7 @@ class _NewCampaignDialogState extends State<NewCampaignDialog> {
       endDate: _end,
       description: _about.text,
       bloodGroups: _types.toList(),
+      coverPhoto: coverPhoto,
     );
     if (problem != null) {
       setState(() => _error = problem);
@@ -83,6 +112,7 @@ class _NewCampaignDialogState extends State<NewCampaignDialog> {
       endDate: _end,
       description: _about.text,
       bloodGroups: _types.toList(),
+      coverPhoto: coverPhoto,
       by: context.read<AuthProvider>().user?.name ?? 'Admin',
     );
     Navigator.pop(context, campaign);
@@ -169,6 +199,34 @@ class _NewCampaignDialogState extends State<NewCampaignDialog> {
                       selected: _types.contains(t),
                       onSelected: (on) =>
                           setState(() => on ? _types.add(t) : _types.remove(t)),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text('Cover photo (optional)',
+                  style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: 8),
+              if (_photo != null)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: Image.memory(_photo!, fit: BoxFit.cover),
+                  ),
+                ),
+              Wrap(
+                spacing: 12,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _pickPhoto,
+                    icon: const Icon(Icons.add_photo_alternate_outlined),
+                    label: Text(_photo == null ? 'Choose photo' : 'Change photo'),
+                  ),
+                  if (_photo != null)
+                    TextButton(
+                      onPressed: () => setState(() => _photo = null),
+                      child: const Text('Remove'),
                     ),
                 ],
               ),

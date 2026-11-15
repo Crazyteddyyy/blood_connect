@@ -157,6 +157,59 @@ service cloud.firestore {
 
       allow delete: if false;
     }
+    // Campaigns: admins publish and close them. Active donors can read them.
+    match /campaigns/{campaignId} {
+      allow read: if isAdmin() || isActiveDonor();
+
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'title', 'description', 'location', 'startDate', 'endDate',
+          'bloodGroups', 'coverPhoto'
+        ])
+        && request.resource.data.keys().hasAll([
+          'title', 'description', 'location', 'startDate', 'endDate',
+          'bloodGroups'
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 80
+        && request.resource.data.location is string
+        && request.resource.data.location.size() <= 80
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 500
+        && request.resource.data.startDate is timestamp
+        && request.resource.data.endDate is timestamp
+        && request.resource.data.bloodGroups is list
+        && (!('coverPhoto' in request.resource.data)
+          || (request.resource.data.coverPhoto is string
+              && request.resource.data.coverPhoto.size() <= 600000));
+
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['closedAt']);
+
+      allow delete: if false;
+    }
+
+    // A donor's join or reminder, named {campaignId}_{donorId}_{joined|reminder}.
+    // Admins can read them all, to count joins. A donor sees only their own.
+    match /campaignJoins/{joinId} {
+      allow read: if isAdmin()
+        || (isActiveDonor() && resource.data.donorId == request.auth.uid);
+
+      allow create: if isActiveDonor()
+        && request.resource.data.keys().hasOnly(['campaignId', 'donorId', 'kind'])
+        && request.resource.data.donorId == request.auth.uid
+        && request.resource.data.kind in ['joined', 'reminder']
+        && joinId == request.resource.data.campaignId + '_' + request.auth.uid
+            + '_' + request.resource.data.kind
+        && exists(/databases/$(database)/documents/campaigns/$(request.resource.data.campaignId))
+        && !('closedAt' in
+            get(/databases/$(database)/documents/campaigns/$(request.resource.data.campaignId)).data);
+
+      allow update: if false;
+
+      allow delete: if isActiveDonor() && resource.data.donorId == request.auth.uid;
+    }
     // Hospitals: only an admin may read or change them. Staff logins are
     // switched on and off through users/{uid}.isActive (see the users rules).
     match /hospitals/{hospitalId} {

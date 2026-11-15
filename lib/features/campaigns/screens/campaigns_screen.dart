@@ -3,15 +3,34 @@ import '../../../app/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/empty_state.dart';
+import 'package:provider/provider.dart';
+import '../campaign_feed.dart';
 import '../campaign_model.dart';
 import '../widgets/campaign_widgets.dart';
 
 class CampaignsScreen extends StatelessWidget {
   const CampaignsScreen({super.key});
 
+  static CampaignFeed? _feed(BuildContext context) {
+    try {
+      return Provider.of<CampaignFeed>(context);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    const campaigns = CampaignModel.mock;
+    final feed = _feed(context);
+    if (feed != null && !feed.loaded) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(title: const Text('Campaigns')),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    final List<CampaignModel> campaigns =
+        feed == null ? CampaignModel.mock : feed.campaigns;
 
     return Scaffold(
       backgroundColor: AppColors.background,

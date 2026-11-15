@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../app/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import 'package:provider/provider.dart';
+import '../../campaigns/campaign_feed.dart';
 import '../../campaigns/campaign_model.dart';
 import '../../campaigns/widgets/campaign_widgets.dart';
 
@@ -13,7 +15,13 @@ class FeaturedCampaigns extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final campaigns = [...CampaignModel.mock]
+    CampaignFeed? feed;
+    try {
+      feed = Provider.of<CampaignFeed>(context);
+    } on ProviderNotFoundException {
+      feed = null;
+    }
+    final campaigns = [...(feed?.campaigns ?? CampaignModel.mock)]
       ..removeWhere((c) => c.status == CampaignStatus.closed)
       ..sort((a, b) {
         final am = a.needsBloodGroup(bloodGroup) ? 0 : 1;

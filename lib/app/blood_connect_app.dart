@@ -5,6 +5,8 @@ import '../core/theme/app_theme.dart';
 import '../core/constants/app_constants.dart';
 import '../features/auth/auth_provider.dart';
 import '../features/auth/auth_backend.dart';
+import '../features/admin/campaign_repository.dart';
+import '../features/campaigns/campaign_feed.dart';
 import '../features/emergency/emergency_feed.dart';
 import '../features/hospital/request_repository.dart';
 import 'routes.dart';
@@ -16,13 +18,26 @@ class BloodConnectApp extends StatelessWidget {
   /// Where emergency requests live. Null means the pretend request.
   final RequestRepository? requestRepository;
 
-  const BloodConnectApp({super.key, this.backend, this.requestRepository});
+  /// Where campaigns live. Null means the fixed list.
+  final CampaignRepository? campaignRepository;
+
+  const BloodConnectApp({
+    super.key,
+    this.backend,
+    this.requestRepository,
+    this.campaignRepository,
+  });
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider(backend: backend)),
+        if (campaignRepository != null)
+          ChangeNotifierProxyProvider<AuthProvider, CampaignFeed>(
+            create: (_) => CampaignFeed(campaignRepository!),
+            update: (_, auth, feed) => feed!..attach(auth.user),
+          ),
         if (requestRepository != null)
           ChangeNotifierProxyProvider<AuthProvider, EmergencyFeed>(
             create: (_) => EmergencyFeed(requestRepository!),
