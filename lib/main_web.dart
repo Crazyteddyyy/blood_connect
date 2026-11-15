@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import 'data/auth/firebase_auth_backend.dart';
+import 'data/admin/firestore_donor_repository.dart';
 import 'data/admin/firestore_hospital_repository.dart';
 import 'data/auth/firebase_staff_creator.dart';
 import 'data/requests/firestore_request_repository.dart';
@@ -23,6 +24,7 @@ Future<void> main() async {
       admin: AdminProvider(
         hospitalRepository: FirestoreHospitalRepository(),
         requestRepository: requests,
+      donorRepository: FirestoreDonorRepository(),
       ),
       hospital: HospitalProvider(repository: requests),
     ),

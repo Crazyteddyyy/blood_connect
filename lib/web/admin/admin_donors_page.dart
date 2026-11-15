@@ -42,6 +42,12 @@ class _AdminDonorsPageState extends State<AdminDonorsPage> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
+        if (admin.donorError != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(admin.donorError!,
+                style: const TextStyle(color: AppColors.error)),
+          ),
         Row(
           children: [
             Expanded(

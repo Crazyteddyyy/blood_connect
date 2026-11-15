@@ -1,0 +1,62 @@
+﻿import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../../features/admin/admin_models.dart';
+import '../../features/admin/donor_repository.dart';
+import '../../features/appointments/appointment_model.dart';
+import '../auth/firebase_auth_backend.dart';
+
+/// Donors are the documents in `users` whose role is "donor". Only an admin
+/// can read all of them or change them (see `firestore.rules`).
+class FirestoreDonorRepository implements DonorRepository {
+  FirestoreDonorRepository({FirebaseFirestore? firestore})
+      : _db = firestore ?? FirebaseFirestore.instance;
+
+  final FirebaseFirestore _db;
+
+  CollectionReference<Map<String, dynamic>> get _users =>
+      _db.collection(FirebaseAuthBackend.usersCollection);
+
+  @override
+  Stream<List<DonorRecord>> watch() =>
+      _users.where('role', isEqualTo: 'donor').snapshots().map(
+            (snap) => [for (final d in snap.docs) _record(d.id, d.data())],
+          );
+
+  static DonorRecord _record(String id, Map<String, dynamic> m) {
+    final last = m['lastDonation'];
+    final type = m['lastDonationType'] as String?;
+    return DonorRecord(
+      id: id,
+      name: m['name'] as String? ?? '',
+      email: m['email'] as String? ?? '',
+      bloodGroup: m['bloodGroup'] as String? ?? '',
+      dateOfBirth: DateTime.tryParse(m['dateOfBirth'] as String? ?? '') ??
+          DateTime(2000),
+      icNumber: m['icNumber'] as String? ?? '',
+      phone: m['phone'] as String? ?? '',
+      donationCount: (m['donationCount'] as num?)?.toInt() ?? 0,
+      lastDonation: last is Timestamp ? last.toDate() : null,
+      lastDonationType: DonationType.values
+          .where((t) => t.name == type)
+          .firstOrNull,
+      isActive: m['isActive'] as bool? ?? true,
+    );
+  }
+
+  @override
+  Future<void> setActive(String donorId, bool active) =>
+      _users.doc(donorId).update({'isActive': active});
+
+  @override
+  Future<void> recordDonation(
+    String donorId, {
+    required int count,
+    required DateTime at,
+    required DonationType type,
+  }) =>
+      _users.doc(donorId).update({
+        'donationCount': count,
+        'lastDonation': Timestamp.fromDate(at),
+        'lastDonationType': type.name,
+      });
+}

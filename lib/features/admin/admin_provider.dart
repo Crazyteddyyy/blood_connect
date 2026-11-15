@@ -9,6 +9,7 @@ import '../hospital/blood_compatibility.dart';
 import '../hospital/hospital_models.dart';
 import '../map/centre_model.dart';
 import 'admin_models.dart';
+import 'donor_repository.dart';
 import 'hospital_repository.dart';
 import '../hospital/request_repository.dart';
 
@@ -26,12 +27,17 @@ class AdminProvider extends ChangeNotifier {
     List<HospitalAccount>? hospitals,
     HospitalRepository? hospitalRepository,
     RequestRepository? requestRepository,
+    DonorRepository? donorRepository,
   })  : _now = clock ?? DateTime.now,
         _hospitalRepo = hospitalRepository,
-        _requestRepo = requestRepository {
-    _donors = donors ?? _mockDonors(_now());
+        _requestRepo = requestRepository,
+        _donorRepo = donorRepository {
+    _donors = donors ?? (_donorRepo == null ? _mockDonors(_now()) : []);
     _campaigns = campaigns ?? _mockCampaigns(_now());
-    _appointments = appointments ?? _mockAppointments(_now());
+    // The pretend appointments name pretend donors, so with real donors they
+    // start empty until appointments are kept online too.
+    _appointments =
+        appointments ?? (_donorRepo == null ? _mockAppointments(_now()) : []);
     _requests =
         requests ?? (_requestRepo == null ? _mockRequests(_now()) : []);
     _hospitals = hospitals ?? (_hospitalRepo == null ? _mockHospitals() : []);
@@ -39,6 +45,12 @@ class AdminProvider extends ChangeNotifier {
 
   final HospitalRepository? _hospitalRepo;
   final RequestRepository? _requestRepo;
+  final DonorRepository? _donorRepo;
+  StreamSubscription<List<DonorRecord>>? _donorSub;
+  String? _donorError;
+
+  /// Set when the donors could not be loaded or saved.
+  String? get donorError => _donorError;
   StreamSubscription<List<HospitalRequest>>? _requestSub;
   StreamSubscription<List<HospitalAccount>>? _hospitalSub;
   String? _hospitalError;
@@ -47,6 +59,7 @@ class AdminProvider extends ChangeNotifier {
   /// before that, Firestore refuses. Safe to call again after a log-in.
   void connect() {
     _connectRequests();
+    _connectDonors();
     final repo = _hospitalRepo;
     if (repo == null) return;
     _hospitalSub?.cancel();
@@ -61,6 +74,30 @@ class AdminProvider extends ChangeNotifier {
         notifyListeners();
       },
     );
+  }
+
+  void _connectDonors() {
+    final repo = _donorRepo;
+    if (repo == null) return;
+    _donorSub?.cancel();
+    _donorSub = repo.watch().listen(
+      (list) {
+        _donors = list;
+        _donorError = null;
+        notifyListeners();
+      },
+      onError: (Object _) {
+        _donorError = 'Could not load the donors.';
+        notifyListeners();
+      },
+    );
+  }
+
+  void _saveDonor(Future<void>? write) {
+    write?.catchError((Object _) {
+      _donorError = 'Could not save. Check your connection and try again.';
+      notifyListeners();
+    });
   }
 
   void _connectRequests() {
@@ -92,6 +129,7 @@ class AdminProvider extends ChangeNotifier {
   void dispose() {
     _hospitalSub?.cancel();
     _requestSub?.cancel();
+    _donorSub?.cancel();
     super.dispose();
   }
 
@@ -224,6 +262,7 @@ class AdminProvider extends ChangeNotifier {
     _donors = [
       for (final x in _donors) x.id == donorId ? x.copyWith(isActive: active) : x,
     ];
+    _saveDonor(_donorRepo?.setActive(donorId, active));
     _audit.add(AuditEntry(
       id: 'aud-${_nextId++}',
       message: active ? 'Account enabled' : 'Account disabled',
@@ -434,6 +473,12 @@ class AdminProvider extends ChangeNotifier {
     final d = _get(a.donorId);
     final now = _now();
     final when = a.dateTime.isAfter(now) ? now : a.dateTime;
+    _saveDonor(_donorRepo?.recordDonation(
+      d.id,
+      count: d.donationCount + 1,
+      at: when,
+      type: a.type,
+    ));
     _donors = [
       for (final x in _donors)
         x.id == d.id
