@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../core/utils/validators.dart';
@@ -7,11 +9,12 @@ import '../hospital/blood_compatibility.dart';
 import '../hospital/hospital_models.dart';
 import '../map/centre_model.dart';
 import 'admin_models.dart';
+import 'hospital_repository.dart';
 
 /// Everything the Blood Bank Admin can do. Mock data in memory for now.
 /// TODO(firebase): donors -> Firestore `users` where role == 'donor';
-/// audit -> `auditLog`. Disabling also needs to switch off the Firebase
-/// Auth account, which only a Cloud Function (admin SDK) can do.
+/// audit -> `auditLog`. Hospitals use a [HospitalRepository] when one is
+/// given. Disabling a hospital switches its staff off in their profiles
 class AdminProvider extends ChangeNotifier {
   AdminProvider({
     DateTime Function()? clock,
@@ -20,12 +23,46 @@ class AdminProvider extends ChangeNotifier {
     List<AdminAppointment>? appointments,
     List<HospitalRequest>? requests,
     List<HospitalAccount>? hospitals,
-  }) : _now = clock ?? DateTime.now {
+    HospitalRepository? hospitalRepository,
+  })  : _now = clock ?? DateTime.now,
+        _hospitalRepo = hospitalRepository {
     _donors = donors ?? _mockDonors(_now());
     _campaigns = campaigns ?? _mockCampaigns(_now());
     _appointments = appointments ?? _mockAppointments(_now());
     _requests = requests ?? _mockRequests(_now());
-    _hospitals = hospitals ?? _mockHospitals();
+    _hospitals = hospitals ?? (_hospitalRepo == null ? _mockHospitals() : []);
+  }
+
+  final HospitalRepository? _hospitalRepo;
+  StreamSubscription<List<HospitalAccount>>? _hospitalSub;
+  String? _hospitalError;
+
+  /// Starts reading the hospital list. Call it once an admin is logged in:
+  /// before that, Firestore refuses. Safe to call again after a log-in.
+  void connect() {
+    final repo = _hospitalRepo;
+    if (repo == null) return;
+    _hospitalSub?.cancel();
+    _hospitalSub = repo.watch().listen(
+      (list) {
+        _hospitals = list;
+        _hospitalError = null;
+        notifyListeners();
+      },
+      onError: (Object _) {
+        _hospitalError = 'Could not load the hospitals.';
+        notifyListeners();
+      },
+    );
+  }
+
+  /// Set when the hospital list could not be loaded or saved.
+  String? get hospitalError => _hospitalError;
+
+  @override
+  void dispose() {
+    _hospitalSub?.cancel();
+    super.dispose();
   }
 
   final DateTime Function() _now;
@@ -595,26 +632,28 @@ class AdminProvider extends ChangeNotifier {
     return null;
   }
 
-  /// The id the next hospital will get. The login profile stores it.
-  String get nextHospitalId => 'hosp-$_nextId';
+  /// An id for a hospital about to be made. The staff login stores it, so it
+  /// must be picked before [createHospital] and passed in.
+  String newHospitalId() => _hospitalRepo?.newId() ?? 'hosp-${_nextId++}';
 
   /// Creates a hospital account. Throws [ArgumentError] if
   /// [validateHospital] would have found a problem.
-  /// TODO(firebase): create the Firebase Auth user with a Cloud Function
-  /// and email a password-setup link.
+  /// The staff login is made before this (see [StaffAccountCreator]).
   HospitalAccount createHospital({
     required String name,
     required String email,
     required String by,
+    String? id,
   }) {
     final problem = validateHospital(name: name, email: email);
     if (problem != null) throw ArgumentError(problem);
     final h = HospitalAccount(
-      id: 'hosp-${_nextId++}',
+      id: id ?? newHospitalId(),
       name: name.trim(),
       email: email.trim().toLowerCase(),
     );
     _hospitals = [..._hospitals, h];
+    _save(_hospitalRepo?.add(h));
     _log('Hospital account created: ${h.name}', by);
     notifyListeners();
     return h;
@@ -629,9 +668,19 @@ class AdminProvider extends ChangeNotifier {
     _hospitals = [
       for (final x in _hospitals) x.id == id ? x.copyWith(isActive: active) : x,
     ];
+    _save(_hospitalRepo?.setActive(id, active));
     _log(active ? 'Hospital enabled: ${h.name}' : 'Hospital disabled: ${h.name}',
         by);
     notifyListeners();
+  }
+
+  /// Saves in the background. If it fails, the next snapshot puts the old
+  /// list back and this says why.
+  void _save(Future<void>? write) {
+    write?.catchError((Object _) {
+      _hospitalError = 'Could not save. Check your connection and try again.';
+      notifyListeners();
+    });
   }
 
   // ── Reports ─────────────────────────────────────────────────────────────

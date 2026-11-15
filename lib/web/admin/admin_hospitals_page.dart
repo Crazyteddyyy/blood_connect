@@ -75,6 +75,12 @@ class AdminHospitalsPage extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
+        if (admin.hospitalError != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(admin.hospitalError!,
+                style: const TextStyle(color: AppColors.error)),
+          ),
         Text('${admin.activeHospitalCount} of ${hospitals.length} active',
             style: const TextStyle(color: AppColors.textSecondary)),
         const SizedBox(height: 12),
@@ -182,6 +188,7 @@ class _AddHospitalDialogState extends State<_AddHospitalDialog> {
       return;
     }
     final creator = context.read<StaffAccountCreator>();
+    final hospitalId = admin.newHospitalId();
     final by = context.read<AuthProvider>().user?.name ?? 'Admin';
     setState(() {
       _busy = true;
@@ -191,7 +198,7 @@ class _AddHospitalDialogState extends State<_AddHospitalDialog> {
       await creator.createHospitalStaff(
         name: _name.text,
         email: _email.text,
-        hospitalId: admin.nextHospitalId,
+        hospitalId: hospitalId,
       );
     } on AuthFailure catch (e) {
       if (mounted) {
@@ -215,6 +222,7 @@ class _AddHospitalDialogState extends State<_AddHospitalDialog> {
       name: _name.text,
       email: _email.text,
       by: by,
+      id: hospitalId,
     );
     Navigator.pop(context, h);
   }

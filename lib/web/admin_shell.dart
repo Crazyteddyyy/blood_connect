@@ -74,6 +74,13 @@ class AdminShell extends StatefulWidget {
 class _AdminShellState extends State<AdminShell> {
   AdminPage _page = AdminPage.dashboard;
 
+  @override
+  void initState() {
+    super.initState();
+    // Start reading the real hospital list now that an admin is in.
+    context.read<AdminProvider>().connect();
+  }
+
   void _select(AdminPage p) => setState(() => _page = p);
 
   @override
