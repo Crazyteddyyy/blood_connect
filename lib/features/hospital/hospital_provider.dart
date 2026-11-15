@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../appointments/appointment_model.dart';
+import '../map/centre_model.dart';
 import 'blood_compatibility.dart';
 import 'hospital_models.dart';
 import 'request_repository.dart';
@@ -36,6 +37,12 @@ class HospitalProvider extends ChangeNotifier {
 
   String get hospitalId => _homeHospital;
 
+  String? _hospitalName;
+
+  /// The name donors see on a request.
+  String get hospitalName =>
+      _hospitalName ?? CentreModel.byId(_homeHospital)?.name ?? 'Hospital';
+
   /// True when requests are kept online, not in this device's memory.
   bool get isLive => _repo != null;
 
@@ -44,10 +51,13 @@ class HospitalProvider extends ChangeNotifier {
 
   /// Starts reading this hospital's requests. Call it once staff are logged
   /// in: before that, Firestore refuses. [forHospital] is from their profile.
-  void connect({String? forHospital}) {
+  void connect({String? forHospital, String? hospitalName}) {
     final repo = _repo;
     if (repo == null) return;
     if (forHospital != null) _homeHospital = forHospital;
+    if (hospitalName != null && hospitalName.isNotEmpty) {
+      _hospitalName = hospitalName;
+    }
     _sub?.cancel();
     _sub = repo.watch(hospitalId: _homeHospital).listen(
       (list) {
@@ -238,6 +248,7 @@ class HospitalProvider extends ChangeNotifier {
     final request = HospitalRequest(
       id: _repo?.newId() ?? 'req-${_nextId++}',
       hospitalId: hospitalId,
+      hospitalName: hospitalName,
       bloodGroup: type,
       donorsNeeded: donorsNeeded,
       urgency: urgency,

@@ -5,19 +5,29 @@ import '../core/theme/app_theme.dart';
 import '../core/constants/app_constants.dart';
 import '../features/auth/auth_provider.dart';
 import '../features/auth/auth_backend.dart';
+import '../features/emergency/emergency_feed.dart';
+import '../features/hospital/request_repository.dart';
 import 'routes.dart';
 
 class BloodConnectApp extends StatelessWidget {
   /// Where accounts live. Null means the offline pretend accounts.
   final AuthBackend? backend;
 
-  const BloodConnectApp({super.key, this.backend});
+  /// Where emergency requests live. Null means the pretend request.
+  final RequestRepository? requestRepository;
+
+  const BloodConnectApp({super.key, this.backend, this.requestRepository});
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider(backend: backend)),
+        if (requestRepository != null)
+          ChangeNotifierProxyProvider<AuthProvider, EmergencyFeed>(
+            create: (_) => EmergencyFeed(requestRepository!),
+            update: (_, auth, feed) => feed!..attach(auth.user),
+          ),
       ],
       child: MaterialApp(
         title: 'Blood Connect',

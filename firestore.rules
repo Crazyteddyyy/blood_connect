@@ -65,7 +65,8 @@ service cloud.firestore {
         && request.resource.data.isActive == true
         && request.resource.data.keys().hasOnly([
           'name', 'email', 'phone', 'icNumber', 'bloodGroup',
-          'dateOfBirth', 'role', 'isActive', 'createdAt', 'hospitalId'
+          'dateOfBirth', 'role', 'isActive', 'createdAt', 'hospitalId',
+          'hospitalName'
         ])
         && request.resource.data.keys().hasAll([
           'name', 'email', 'role', 'isActive', 'hospitalId'
@@ -90,8 +91,8 @@ service cloud.firestore {
 
       allow create: if (isAdmin() || isStaffOf(request.resource.data.hospitalId))
         && request.resource.data.keys().hasOnly([
-          'hospitalId', 'bloodGroup', 'donorsNeeded', 'urgency', 'note',
-          'postedAt', 'alertedDonorIds', 'bankAsked'
+          'hospitalId', 'hospitalName', 'bloodGroup', 'donorsNeeded',
+          'urgency', 'note', 'postedAt', 'alertedDonorIds', 'bankAsked'
         ])
         && request.resource.data.keys().hasAll([
           'hospitalId', 'bloodGroup', 'donorsNeeded', 'urgency', 'note',
@@ -103,6 +104,8 @@ service cloud.firestore {
         && request.resource.data.donorsNeeded >= 1
         && request.resource.data.donorsNeeded <= 20
         && request.resource.data.urgency in ['critical', 'high', 'today']
+        && request.resource.data.hospitalName is string
+        && request.resource.data.hospitalName.size() <= 80
         && request.resource.data.note is string
         && request.resource.data.note.size() <= 300
         && request.resource.data.postedAt is timestamp

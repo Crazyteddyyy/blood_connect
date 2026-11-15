@@ -75,6 +75,7 @@ class FirebaseStaffCreator implements StaffAccountCreator {
             'dateOfBirth': '',
             'role': 'healthcare',
             'hospitalId': hospitalId,
+            'hospitalName': name.trim(),
             'isActive': true,
             'createdAt': FieldValue.serverTimestamp(),
           });

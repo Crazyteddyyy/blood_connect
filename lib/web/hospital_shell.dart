@@ -80,7 +80,10 @@ class _HospitalShellState extends State<HospitalShell> {
     // Start reading this hospital's requests now that staff are in.
     context
         .read<HospitalProvider>()
-        .connect(forHospital: context.read<AuthProvider>().user?.hospitalId);
+        .connect(
+          forHospital: context.read<AuthProvider>().user?.hospitalId,
+          hospitalName: context.read<AuthProvider>().user?.hospitalName,
+        );
   }
 
   void _select(HospitalPage p) => setState(() => _page = p);

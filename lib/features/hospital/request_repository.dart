@@ -10,6 +10,10 @@ abstract class RequestRepository {
   /// (hospital staff). Leave it out for all of them (admin).
   Stream<List<HospitalRequest>> watch({String? hospitalId});
 
+  /// What a donor sees: every request (no personal details in them), plus
+  /// only this donor's own answers.
+  Stream<List<HospitalRequest>> watchForDonor(String donorId);
+
   /// A new id no other request has.
   String newId();
 

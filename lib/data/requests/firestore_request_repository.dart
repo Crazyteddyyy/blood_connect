@@ -20,6 +20,7 @@ class FirestoreRequestRepository implements RequestRepository {
   /// Every field a new request has. The rules allow exactly these.
   static const requestFields = [
     'hospitalId',
+    'hospitalName',
     'bloodGroup',
     'donorsNeeded',
     'urgency',
@@ -57,7 +58,17 @@ class FirestoreRequestRepository implements RequestRepository {
       requests = requests.where('hospitalId', isEqualTo: hospitalId);
       responses = responses.where('hospitalId', isEqualTo: hospitalId);
     }
+    return _join(requests, responses);
+  }
 
+  @override
+  Stream<List<HospitalRequest>> watchForDonor(String donorId) =>
+      _join(_requests, _responses.where('donorId', isEqualTo: donorId));
+
+  Stream<List<HospitalRequest>> _join(
+    Query<Map<String, dynamic>> requests,
+    Query<Map<String, dynamic>> responses,
+  ) {
     late StreamController<List<HospitalRequest>> out;
     final subs = <StreamSubscription<Object?>>[];
     QuerySnapshot<Map<String, dynamic>>? lastRequests;
@@ -119,6 +130,7 @@ class FirestoreRequestRepository implements RequestRepository {
         HospitalRequest(
           id: d.id,
           hospitalId: d.data()['hospitalId'] as String? ?? '',
+          hospitalName: d.data()['hospitalName'] as String? ?? '',
           bloodGroup: d.data()['bloodGroup'] as String? ?? '',
           donorsNeeded: (d.data()['donorsNeeded'] as num?)?.toInt() ?? 1,
           urgency: Urgency.values.firstWhere(
@@ -147,6 +159,7 @@ class FirestoreRequestRepository implements RequestRepository {
   @override
   Future<void> post(HospitalRequest r) => _requests.doc(r.id).set({
     'hospitalId': r.hospitalId,
+    'hospitalName': r.hospitalName,
     'bloodGroup': r.bloodGroup,
     'donorsNeeded': r.donorsNeeded,
     'urgency': r.urgency.name,

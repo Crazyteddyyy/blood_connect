@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:provider/provider.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../home/screens/home_screen.dart';
 import '../../map/centre_model.dart';
 import '../../map/widgets/map_widgets.dart';
+import '../../hospital/hospital_models.dart';
 import '../eligibility_check_model.dart';
+import '../emergency_feed.dart';
 import '../emergency_request_model.dart';
 
 const _font = 'Inter';
@@ -19,11 +22,55 @@ class EmergencyScreen extends StatelessWidget {
 
   const EmergencyScreen({super.key, this.showMap = true});
 
+  /// The live feed, or null when there is none (tests, offline work).
+  static EmergencyFeed? _feedOf(BuildContext context) {
+    try {
+      return Provider.of<EmergencyFeed>(context);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    // In production, these come from the API / Provider.
-    final request = EmergencyRequest.mock;
+    final feed = _feedOf(context);
+    if (feed == null) return _page(context, EmergencyRequest.mock);
+    if (!feed.loaded) {
+      return _plain(const Center(child: CircularProgressIndicator()));
+    }
+    final live = feed.current;
+    if (live == null) {
+      return _plain(const _NoticeCard(
+        title: 'No emergencies right now',
+        body: 'When a hospital needs your blood type, it shows up here. '
+            'Thank you for being ready.',
+      ));
+    }
+    return _page(context, EmergencyRequest.fromRequest(live),
+        live: live, feed: feed);
+  }
+
+  Widget _plain(Widget child) => Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          backgroundColor: AppColors.surface,
+          centerTitle: false,
+          title: const Text('Emergency',
+              style: TextStyle(
+                fontFamily: _font,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              )),
+        ),
+        body: Padding(padding: const EdgeInsets.all(20), child: child),
+      );
+
+  Widget _page(BuildContext context, EmergencyRequest request,
+      {HospitalRequest? live, EmergencyFeed? feed}) {
     const eligibility = EligibilityCheck.eligible; // .ineligible to preview
+    final mine = (live != null && feed != null) ? feed.myResponse(live) : null;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -48,14 +95,20 @@ class EmergencyScreen extends StatelessWidget {
           children: [
             _HeroCard(request: request),
             const SizedBox(height: 16),
-            _MapPreview(request: request, showMap: showMap),
-            const SizedBox(height: 12),
-            _QuickFacts(request: request),
-            const SizedBox(height: 16),
+            if (request.centreId.isNotEmpty) ...[
+              _MapPreview(request: request, showMap: showMap),
+              const SizedBox(height: 12),
+            ],
+            if (request.distanceKm > 0) ...[
+              _QuickFacts(request: request),
+              const SizedBox(height: 16),
+            ],
             _EligibilityCard(eligibility: eligibility),
             const SizedBox(height: 20),
-            if (eligibility.isEligible)
-              ..._eligibleActions(context)
+            if (mine != null)
+              ..._answeredActions(context, live!, feed!, mine)
+            else if (eligibility.isEligible)
+              ..._eligibleActions(context, live, feed)
             else
               ..._ineligibleActions(context),
           ],
@@ -64,12 +117,72 @@ class EmergencyScreen extends StatelessWidget {
     );
   }
 
-  List<Widget> _eligibleActions(BuildContext context) => [
+  Future<void> _donate(BuildContext context, HospitalRequest? live,
+      EmergencyFeed? feed) async {
+    if (live == null || feed == null) {
+      Navigator.pushNamed(context, AppRoutes.donateConfirmed);
+      return;
+    }
+    final nav = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await feed.donate(live);
+    if (ok) {
+      nav.pushNamed(AppRoutes.donateConfirmed);
+    } else {
+      messenger.showSnackBar(SnackBar(
+          content: Text(feed.error ?? 'Could not save your answer.')));
+    }
+  }
+
+  List<Widget> _answeredActions(BuildContext context, HospitalRequest live,
+      EmergencyFeed feed, DonorResponse mine) {
+    final (title, body) = switch (mine.status) {
+      ResponseStatus.onTheWay => (
+          'You said you will donate',
+          'The hospital can see you are on the way. Thank you.',
+        ),
+      ResponseStatus.arrived => (
+          'The hospital has you as arrived',
+          'Please follow the hospital staff. Thank you.',
+        ),
+      ResponseStatus.donated => (
+          'Thank you for donating',
+          'The hospital recorded your donation.',
+        ),
+      ResponseStatus.cancelled => (
+          'You pulled out of this request',
+          'No worries. We\'ll tell you about the next one.',
+        ),
+    };
+    return [
+      _NoticeCard(title: title, body: body),
+      if (mine.status == ResponseStatus.onTheWay) ...[
+        const SizedBox(height: 16),
+        SizedBox(
+          height: 48,
+          child: OutlinedButton(
+            onPressed: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              final ok = await feed.cancel(live);
+              if (!ok) {
+                messenger.showSnackBar(SnackBar(
+                    content:
+                        Text(feed.error ?? 'Could not save your answer.')));
+              }
+            },
+            child: const Text('I can\'t make it'),
+          ),
+        ),
+      ],
+    ];
+  }
+
+  List<Widget> _eligibleActions(BuildContext context,
+          [HospitalRequest? live, EmergencyFeed? feed]) => [
         SizedBox(
           height: 52,
           child: FilledButton(
-            onPressed: () =>
-                Navigator.pushNamed(context, AppRoutes.donateConfirmed),
+            onPressed: () => _donate(context, live, feed),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.success,
               foregroundColor: Colors.white,
@@ -281,7 +394,9 @@ class _HeroCard extends StatelessWidget {
                   size: 16, color: Colors.white),
               const SizedBox(width: 6),
               Text(
-                '${r.donorsConfirmed} of ${r.donorsNeeded} donors on the way',
+                r.isLive
+                    ? '${r.donorsNeeded} donors needed'
+                    : '${r.donorsConfirmed} of ${r.donorsNeeded} donors on the way',
                 style: const TextStyle(
                   fontFamily: _font,
                   fontSize: 13,
@@ -291,7 +406,9 @@ class _HeroCard extends StatelessWidget {
               ),
               const Spacer(),
               Text(
-                r.donorsStillNeeded == 0
+                r.isLive
+                    ? ''
+                    : r.donorsStillNeeded == 0
                     ? 'Fully covered'
                     : '${r.donorsStillNeeded} more needed',
                 style: const TextStyle(
@@ -302,7 +419,8 @@ class _HeroCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          if (!r.isLive) const SizedBox(height: 8),
+          if (!r.isLive)
           ClipRRect(
             borderRadius: BorderRadius.circular(99),
             child: LinearProgressIndicator(

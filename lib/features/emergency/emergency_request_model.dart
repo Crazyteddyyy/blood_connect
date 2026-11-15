@@ -1,3 +1,6 @@
+import '../hospital/hospital_models.dart';
+import '../map/centre_model.dart';
+
 class EmergencyRequest {
   final String id;
   final String hospitalName;
@@ -17,6 +20,10 @@ class EmergencyRequest {
   /// Short note from the hospital.
   final String note;
 
+  /// True for a real request. Donors can't see how many others said yes, so
+  /// the progress bar is left out.
+  final bool isLive;
+
   const EmergencyRequest({
     required this.id,
     required this.hospitalName,
@@ -29,7 +36,29 @@ class EmergencyRequest {
     this.donorsNeeded = 1,
     this.donorsConfirmed = 0,
     this.note = '',
+    this.isLive = false,
   });
+
+  /// A real request. Distance is not known yet, and the address and map
+  /// are only shown for hospitals that are on our own map.
+  factory EmergencyRequest.fromRequest(HospitalRequest r) {
+    final centre = CentreModel.byId(r.hospitalId);
+    return EmergencyRequest(
+      id: r.id,
+      hospitalName: r.hospitalName.isNotEmpty
+          ? r.hospitalName
+          : (centre?.name ?? 'Hospital'),
+      hospitalAddress: centre?.address ?? '',
+      bloodGroup: r.bloodGroup,
+      distanceKm: 0,
+      postedAt: r.postedAt,
+      centreId: centre?.id ?? '',
+      isUrgent: r.urgency != Urgency.today,
+      donorsNeeded: r.donorsNeeded,
+      note: r.note,
+      isLive: true,
+    );
+  }
 
   String get minutesAgoLabel {
     final diff = DateTime.now().difference(postedAt).inMinutes;

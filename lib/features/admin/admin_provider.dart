@@ -590,6 +590,7 @@ class AdminProvider extends ChangeNotifier {
     final r = HospitalRequest(
       id: _requestRepo?.newId() ?? 'req-${_nextId++}',
       hospitalId: sourceId,
+      hospitalName: CentreModel.byId(sourceId)?.name ?? sourceName(sourceId),
       bloodGroup: type,
       donorsNeeded: donorsNeeded,
       urgency: urgency,

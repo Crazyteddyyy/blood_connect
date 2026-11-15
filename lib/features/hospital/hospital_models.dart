@@ -69,6 +69,10 @@ class DonorResponse {
 class HospitalRequest {
   final String id;
   final String hospitalId;
+
+  /// Copied onto the request so donors can see who needs blood. Donors can't
+  /// read the hospitals list.
+  final String hospitalName;
   final String bloodGroup;
   final int donorsNeeded;
   final Urgency urgency;
@@ -87,6 +91,7 @@ class HospitalRequest {
   const HospitalRequest({
     required this.id,
     required this.hospitalId,
+    this.hospitalName = '',
     required this.bloodGroup,
     required this.donorsNeeded,
     required this.urgency,
@@ -133,6 +138,7 @@ class HospitalRequest {
       HospitalRequest(
         id: id,
         hospitalId: hospitalId,
+        hospitalName: hospitalName,
         bloodGroup: bloodGroup,
         donorsNeeded: donorsNeeded,
         urgency: urgency,
