@@ -10,6 +10,7 @@ import '../hospital/hospital_models.dart';
 import '../map/centre_model.dart';
 import 'admin_models.dart';
 import 'hospital_repository.dart';
+import '../hospital/request_repository.dart';
 
 /// Everything the Blood Bank Admin can do. Mock data in memory for now.
 /// TODO(firebase): donors -> Firestore `users` where role == 'donor';
@@ -24,22 +25,28 @@ class AdminProvider extends ChangeNotifier {
     List<HospitalRequest>? requests,
     List<HospitalAccount>? hospitals,
     HospitalRepository? hospitalRepository,
+    RequestRepository? requestRepository,
   })  : _now = clock ?? DateTime.now,
-        _hospitalRepo = hospitalRepository {
+        _hospitalRepo = hospitalRepository,
+        _requestRepo = requestRepository {
     _donors = donors ?? _mockDonors(_now());
     _campaigns = campaigns ?? _mockCampaigns(_now());
     _appointments = appointments ?? _mockAppointments(_now());
-    _requests = requests ?? _mockRequests(_now());
+    _requests =
+        requests ?? (_requestRepo == null ? _mockRequests(_now()) : []);
     _hospitals = hospitals ?? (_hospitalRepo == null ? _mockHospitals() : []);
   }
 
   final HospitalRepository? _hospitalRepo;
+  final RequestRepository? _requestRepo;
+  StreamSubscription<List<HospitalRequest>>? _requestSub;
   StreamSubscription<List<HospitalAccount>>? _hospitalSub;
   String? _hospitalError;
 
   /// Starts reading the hospital list. Call it once an admin is logged in:
   /// before that, Firestore refuses. Safe to call again after a log-in.
   void connect() {
+    _connectRequests();
     final repo = _hospitalRepo;
     if (repo == null) return;
     _hospitalSub?.cancel();
@@ -56,12 +63,35 @@ class AdminProvider extends ChangeNotifier {
     );
   }
 
+  void _connectRequests() {
+    final repo = _requestRepo;
+    if (repo == null) return;
+    _requestSub?.cancel();
+    _requestSub = repo.watch().listen(
+      (list) {
+        _requests = list;
+        _requestError = null;
+        notifyListeners();
+      },
+      onError: (Object _) {
+        _requestError = 'Could not load the requests.';
+        notifyListeners();
+      },
+    );
+  }
+
+  String? _requestError;
+
+  /// Set when the requests could not be loaded or saved.
+  String? get requestError => _requestError;
+
   /// Set when the hospital list could not be loaded or saved.
   String? get hospitalError => _hospitalError;
 
   @override
   void dispose() {
     _hospitalSub?.cancel();
+    _requestSub?.cancel();
     super.dispose();
   }
 
@@ -558,7 +588,7 @@ class AdminProvider extends ChangeNotifier {
     if (problem != null) throw ArgumentError(problem);
     final type = BloodCompatibility.normalize(bloodGroup)!;
     final r = HospitalRequest(
-      id: 'req-${_nextId++}',
+      id: _requestRepo?.newId() ?? 'req-${_nextId++}',
       hospitalId: sourceId,
       bloodGroup: type,
       donorsNeeded: donorsNeeded,
@@ -568,6 +598,7 @@ class AdminProvider extends ChangeNotifier {
       alertedDonorIds: _reach(type).map((d) => d.id).toSet(),
     );
     _requests = [..._requests, r];
+    _saveRequest(_requestRepo?.post(r));
     _log('Emergency request published: $type from ${sourceName(sourceId)}', by);
     notifyListeners();
     return r;
@@ -580,10 +611,12 @@ class AdminProvider extends ChangeNotifier {
     if (r == null) throw ArgumentError.value(id, 'id', 'No such request');
     if (r.isClosed) throw StateError('This request is already closed.');
     if (!r.isActive) throw StateError('This request is already fulfilled.');
+    final at = _now();
+    _saveRequest(_requestRepo?.close(r, at));
     _requests = [
       for (final x in _requests)
         x.id == id
-            ? x.copyWith(closedAt: _now(), responses: [
+            ? x.copyWith(closedAt: at, responses: [
                 for (final y in x.responses)
                   y.status == ResponseStatus.onTheWay
                       ? y.copyWith(status: ResponseStatus.cancelled)
@@ -672,6 +705,13 @@ class AdminProvider extends ChangeNotifier {
     _log(active ? 'Hospital enabled: ${h.name}' : 'Hospital disabled: ${h.name}',
         by);
     notifyListeners();
+  }
+
+  void _saveRequest(Future<void>? write) {
+    write?.catchError((Object _) {
+      _requestError = 'Could not save. Check your connection and try again.';
+      notifyListeners();
+    });
   }
 
   /// Saves in the background. If it fails, the next snapshot puts the old

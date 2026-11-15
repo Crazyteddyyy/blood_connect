@@ -40,6 +40,7 @@ class FakeAuthBackend {
     'bloodGroup': '',
     'dateOfBirth': '',
     'role': 'healthcare',
+    'hospitalId': 'hkl',
     'isEligible': false,
   };
 

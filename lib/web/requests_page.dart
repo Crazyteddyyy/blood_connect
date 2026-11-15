@@ -63,6 +63,12 @@ class _RequestsPageState extends State<RequestsPage> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
+        if (context.watch<HospitalProvider>().syncError != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(context.watch<HospitalProvider>().syncError!,
+                style: const TextStyle(color: AppColors.error)),
+          ),
         Row(
           children: [
             Expanded(

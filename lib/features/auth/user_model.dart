@@ -9,6 +9,9 @@ class UserModel {
   final String role; // 'donor' | 'admin' | 'healthcare'
   final bool isEligible; // computed server-side only
 
+  /// Hospital staff only: which hospital they work for (`hospitals/{id}`).
+  final String? hospitalId;
+
   bool get isDonor => role == 'donor';
   bool get isHealthcare => role == 'healthcare';
   bool get isAdmin => role == 'admin';
@@ -28,6 +31,7 @@ class UserModel {
     required this.role,
     this.isEligible = false,
     this.photoUrl,
+    this.hospitalId,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -42,6 +46,7 @@ class UserModel {
       role: json['role'] as String? ?? 'donor',
       isEligible: json['isEligible'] as bool? ?? false,
       photoUrl: json['photoUrl'] as String?,
+      hospitalId: json['hospitalId'] as String?,
     );
   }
 
@@ -56,6 +61,7 @@ class UserModel {
         'role': role,
         'isEligible': isEligible,
         'photoUrl': photoUrl,
+        'hospitalId': hospitalId,
       };
 
   /// [removePhoto] clears [photoUrl], since passing null keeps the old one.
@@ -83,6 +89,7 @@ class UserModel {
       role: role ?? this.role,
       isEligible: isEligible ?? this.isEligible,
       photoUrl: removePhoto ? null : (photoUrl ?? this.photoUrl),
+      hospitalId: hospitalId,
     );
   }
 }

@@ -1,29 +1,81 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../appointments/appointment_model.dart';
 import 'blood_compatibility.dart';
 import 'hospital_models.dart';
+import 'request_repository.dart';
 
 /// Everything the Healthcare Provider side can do, for one hospital.
 ///
-/// Mock data in memory for now.
-/// TODO(firebase): requests -> Firestore `requests` collection,
-/// responses -> `requests/{id}/responses`, donors -> `users` where
-/// role == 'donor', stock -> `bloodBank/{centreId}/stock`.
+/// Requests come from a [RequestRepository] when one is given; the rest is
+/// mock data in memory for now.
+/// TODO(firebase): donors -> `users` where role == 'donor',
+/// stock -> `bloodBank/{centreId}/stock`.
 class HospitalProvider extends ChangeNotifier {
   HospitalProvider({
-    this.hospitalId = 'hkl',
+    String hospitalId = 'hkl',
+    RequestRepository? repository,
     DateTime Function()? clock,
     List<HospitalRequest>? requests,
     List<DonorCandidate>? donors,
     Map<String, int>? stock,
-  })  : _now = clock ?? DateTime.now,
+  })  : _homeHospital = hospitalId,
+        _repo = repository,
+        _now = clock ?? DateTime.now,
         _donors = donors ?? _mockDonors(clock?.call() ?? DateTime.now()),
         _stock = stock ?? Map.of(_mockStock) {
-    _requests = requests ?? _mockRequests(_now());
+    _requests = requests ?? (_repo == null ? _mockRequests(_now()) : []);
   }
 
-  final String hospitalId;
+  String _homeHospital;
+  final RequestRepository? _repo;
+  StreamSubscription<List<HospitalRequest>>? _sub;
+  String? _syncError;
+
+  String get hospitalId => _homeHospital;
+
+  /// True when requests are kept online, not in this device's memory.
+  bool get isLive => _repo != null;
+
+  /// Set when something could not be loaded or saved.
+  String? get syncError => _syncError;
+
+  /// Starts reading this hospital's requests. Call it once staff are logged
+  /// in: before that, Firestore refuses. [forHospital] is from their profile.
+  void connect({String? forHospital}) {
+    final repo = _repo;
+    if (repo == null) return;
+    if (forHospital != null) _homeHospital = forHospital;
+    _sub?.cancel();
+    _sub = repo.watch(hospitalId: _homeHospital).listen(
+      (list) {
+        _requests = list;
+        _syncError = null;
+        notifyListeners();
+      },
+      onError: (Object _) {
+        _syncError = 'Could not load the requests.';
+        notifyListeners();
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  /// Saves in the background. If it fails, the next snapshot puts the old
+  /// data back and this says why.
+  void _save(Future<void>? write) {
+    write?.catchError((Object _) {
+      _syncError = 'Could not save. Check your connection and try again.';
+      notifyListeners();
+    });
+  }
   final DateTime Function() _now;
   final List<DonorCandidate> _donors;
   final Map<String, int> _stock;
@@ -184,7 +236,7 @@ class HospitalProvider extends ChangeNotifier {
           note, 'note', 'At most $maxNoteLength characters');
     }
     final request = HospitalRequest(
-      id: 'req-${_nextId++}',
+      id: _repo?.newId() ?? 'req-${_nextId++}',
       hospitalId: hospitalId,
       bloodGroup: type,
       donorsNeeded: donorsNeeded,
@@ -195,6 +247,7 @@ class HospitalProvider extends ChangeNotifier {
       alertedDonorIds: matchingDonors(type).map((d) => d.id).toSet(),
     );
     _requests = [..._requests, request];
+    _save(_repo?.post(request));
     notifyListeners();
     return request;
   }
@@ -210,7 +263,9 @@ class HospitalProvider extends ChangeNotifier {
     if (!d.canDonateNow(_now())) {
       throw StateError('${d.name} is still in their rest period');
     }
-    _replace(r.copyWith(alertedDonorIds: {...r.alertedDonorIds, donorId}));
+    final alerted = {...r.alertedDonorIds, donorId};
+    _replace(r.copyWith(alertedDonorIds: alerted));
+    _save(_repo?.setAlerted(requestId, alerted));
   }
 
   /// A donor tapped "I Will Donate". Called by the donor side.
@@ -220,16 +275,15 @@ class HospitalProvider extends ChangeNotifier {
       throw StateError('${donor.bloodGroup} cannot give to ${r.bloodGroup}');
     }
     if (r.responses.any((x) => x.donorId == donor.id)) return; // tapped twice
-    _replace(r.copyWith(responses: [
-      ...r.responses,
-      DonorResponse(
-        donorId: donor.id,
-        donorName: donor.name,
-        bloodGroup: donor.bloodGroup,
-        distanceKm: donor.distanceKm,
-        respondedAt: _now(),
-      ),
-    ]));
+    final answer = DonorResponse(
+      donorId: donor.id,
+      donorName: donor.name,
+      bloodGroup: donor.bloodGroup,
+      distanceKm: donor.distanceKm,
+      respondedAt: _now(),
+    );
+    _replace(r.copyWith(responses: [...r.responses, answer]));
+    _save(_repo?.addResponse(r, answer));
   }
 
   /// On the way -> arrived at the hospital.
@@ -244,8 +298,10 @@ class HospitalProvider extends ChangeNotifier {
   void closeRequest(String requestId) {
     final r = _get(requestId);
     if (r.isClosed) return;
+    final at = _now();
+    _save(_repo?.close(r, at));
     _replace(r.copyWith(
-      closedAt: _now(),
+      closedAt: at,
       responses: [
         for (final x in r.responses)
           x.status == ResponseStatus.onTheWay
@@ -264,6 +320,7 @@ class HospitalProvider extends ChangeNotifier {
         .fold<int>(0, (sum, t) => sum + (_stock[t] ?? 0));
     final offer = available < r.stillNeeded ? available : r.stillNeeded;
     _replace(r.copyWith(bankAsked: true, bankUnitsOffered: offer));
+    _save(_repo?.setBank(requestId, offered: offer));
   }
 
   // ── Helpers ─────────────────────────────────────────────────────────────
@@ -292,6 +349,7 @@ class HospitalProvider extends ChangeNotifier {
     final list = [...r.responses];
     list[i] = list[i].copyWith(status: to);
     _replace(r.copyWith(responses: list));
+    _save(_repo?.setResponseStatus(requestId, donorId, to));
   }
 
   void _replace(HospitalRequest r) {

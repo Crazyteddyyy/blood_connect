@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'data/auth/firebase_auth_backend.dart';
 import 'data/admin/firestore_hospital_repository.dart';
 import 'data/auth/firebase_staff_creator.dart';
+import 'data/requests/firestore_request_repository.dart';
+import 'features/hospital/hospital_provider.dart';
 import 'features/admin/admin_provider.dart';
 import 'firebase_options.dart';
 import 'web/staff_web_app.dart';
@@ -13,11 +15,16 @@ import 'web/staff_web_app.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  final requests = FirestoreRequestRepository();
   runApp(
     StaffWebApp(
       backend: FirebaseAuthBackend(),
       staffCreator: FirebaseStaffCreator(),
-      admin: AdminProvider(hospitalRepository: FirestoreHospitalRepository()),
+      admin: AdminProvider(
+        hospitalRepository: FirestoreHospitalRepository(),
+        requestRepository: requests,
+      ),
+      hospital: HospitalProvider(repository: requests),
     ),
   );
 }

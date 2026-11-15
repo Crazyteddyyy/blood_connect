@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../features/auth/auth_provider.dart';
 import '../features/hospital/hospital_provider.dart';
 import '../features/map/centre_model.dart';
 import 'bank_page.dart';
@@ -72,6 +73,15 @@ class HospitalShell extends StatefulWidget {
 class _HospitalShellState extends State<HospitalShell> {
   HospitalPage _page = HospitalPage.dashboard;
   String? _selectedId;
+
+  @override
+  void initState() {
+    super.initState();
+    // Start reading this hospital's requests now that staff are in.
+    context
+        .read<HospitalProvider>()
+        .connect(forHospital: context.read<AuthProvider>().user?.hospitalId);
+  }
 
   void _select(HospitalPage p) => setState(() => _page = p);
 

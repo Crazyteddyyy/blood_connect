@@ -21,6 +21,27 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isActive == true;
     }
 
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && profile().isActive == true;
+    }
+
+    // Hospital staff, for this one hospital only.
+    function isStaffOf(hospitalId) {
+      return isActiveUser()
+        && profile().role == 'healthcare'
+        && profile().get('hospitalId', '') == hospitalId;
+    }
+
+    function isActiveDonor() {
+      return isActiveUser() && profile().role == 'donor';
+    }
+
     match /users/{uid} {
       // You can read your own profile. Admins can read everyone's.
       allow read: if isOwner(uid) || isAdmin();
@@ -60,6 +81,79 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Emergency requests. Admin: all. Hospital staff: their own hospital's.
+    // Donors can read them, so they can answer. No personal details here.
+    match /requests/{requestId} {
+      allow read: if isAdmin()
+        || isStaffOf(resource.data.hospitalId)
+        || isActiveDonor();
+
+      allow create: if (isAdmin() || isStaffOf(request.resource.data.hospitalId))
+        && request.resource.data.keys().hasOnly([
+          'hospitalId', 'bloodGroup', 'donorsNeeded', 'urgency', 'note',
+          'postedAt', 'alertedDonorIds', 'bankAsked'
+        ])
+        && request.resource.data.keys().hasAll([
+          'hospitalId', 'bloodGroup', 'donorsNeeded', 'urgency', 'note',
+          'postedAt', 'alertedDonorIds', 'bankAsked'
+        ])
+        && request.resource.data.bloodGroup in
+            ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
+        && request.resource.data.donorsNeeded is int
+        && request.resource.data.donorsNeeded >= 1
+        && request.resource.data.donorsNeeded <= 20
+        && request.resource.data.urgency in ['critical', 'high', 'today']
+        && request.resource.data.note is string
+        && request.resource.data.note.size() <= 300
+        && request.resource.data.postedAt is timestamp
+        && request.resource.data.alertedDonorIds is list
+        && request.resource.data.bankAsked == false;
+
+      allow update: if (isAdmin() || isStaffOf(resource.data.hospitalId))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'closedAt', 'alertedDonorIds', 'bankAsked', 'bankUnitsOffered'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // One document per donor answer, named {requestId}_{donorId}.
+    match /responses/{responseId} {
+      allow read: if isAdmin()
+        || isStaffOf(resource.data.hospitalId)
+        || (isActiveDonor() && resource.data.donorId == request.auth.uid);
+
+      // A donor answers for themselves, once, on a request still open.
+      allow create: if isActiveDonor()
+        && request.resource.data.keys().hasOnly([
+          'requestId', 'hospitalId', 'donorId', 'donorName', 'bloodGroup',
+          'distanceKm', 'respondedAt', 'status'
+        ])
+        && request.resource.data.keys().hasAll([
+          'requestId', 'hospitalId', 'donorId', 'donorName', 'bloodGroup',
+          'distanceKm', 'respondedAt', 'status'
+        ])
+        && request.resource.data.donorId == request.auth.uid
+        && responseId == request.resource.data.requestId + '_' + request.auth.uid
+        && request.resource.data.status == 'onTheWay'
+        && exists(/databases/$(database)/documents/requests/$(request.resource.data.requestId))
+        && get(/databases/$(database)/documents/requests/$(request.resource.data.requestId)).data.hospitalId
+            == request.resource.data.hospitalId
+        && !('closedAt' in
+            get(/databases/$(database)/documents/requests/$(request.resource.data.requestId)).data);
+
+      // Staff move a donor along. A donor can only pull out.
+      allow update: if ((isAdmin() || isStaffOf(resource.data.hospitalId))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status in
+              ['onTheWay', 'arrived', 'donated', 'cancelled'])
+        || (isActiveDonor()
+          && resource.data.donorId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status == 'cancelled');
+
+      allow delete: if false;
+    }
     // Hospitals: only an admin may read or change them. Staff logins are
     // switched on and off through users/{uid}.isActive (see the users rules).
     match /hospitals/{hospitalId} {

@@ -35,6 +35,12 @@ class _AdminRequestsPageState extends State<AdminRequestsPage> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
+        if (context.watch<AdminProvider>().requestError != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(context.watch<AdminProvider>().requestError!,
+                style: const TextStyle(color: AppColors.error)),
+          ),
         Row(
           children: [
             Expanded(

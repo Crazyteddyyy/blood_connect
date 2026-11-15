@@ -144,7 +144,9 @@ class _RequestDetailPanelState extends State<RequestDetailPanel> {
                       .markArrived(r.id, x.donorId)),
                   onDonated: (x) => _confirmDonated(r, x),
                   // TODO(firebase): remove. Donors answer from their phones.
-                  onSimulate: () => _run(() {
+                  onSimulate: context.read<HospitalProvider>().isLive
+                      ? null
+                      : () => _run(() {
                     final p = context.read<HospitalProvider>();
                     final next = p.suggestedDonors(r.id).firstOrNull;
                     if (next == null) {
@@ -258,7 +260,7 @@ class _Responses extends StatelessWidget {
   final HospitalRequest request;
   final ValueChanged<DonorResponse> onArrived;
   final ValueChanged<DonorResponse> onDonated;
-  final VoidCallback onSimulate;
+  final VoidCallback? onSimulate;
 
   const _Responses({
     required this.request,
@@ -286,9 +288,9 @@ class _Responses extends StatelessWidget {
             onArrived: () => onArrived(x),
             onDonated: () => onDonated(x),
           ),
-        if (!r.isClosed) ...[
+        if (!r.isClosed && onSimulate != null) ...[
           const SizedBox(height: 8),
-          // Dev only: until donors can answer from their own phones.
+          // Dev only: hidden once requests are kept online.
           TextButton.icon(
             onPressed: onSimulate,
             icon: const Icon(Icons.developer_mode, size: 16),
