@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../appointments/appointment_model.dart';
 import '../map/centre_model.dart';
 import 'blood_compatibility.dart';
+import 'donor_directory.dart';
 import 'hospital_models.dart';
 import 'request_repository.dart';
 
@@ -18,14 +19,19 @@ class HospitalProvider extends ChangeNotifier {
   HospitalProvider({
     String hospitalId = 'hkl',
     RequestRepository? repository,
+    DonorDirectory? donorDirectory,
     DateTime Function()? clock,
     List<HospitalRequest>? requests,
     List<DonorCandidate>? donors,
     Map<String, int>? stock,
   })  : _homeHospital = hospitalId,
         _repo = repository,
+        _directory = donorDirectory,
         _now = clock ?? DateTime.now,
-        _donors = donors ?? _mockDonors(clock?.call() ?? DateTime.now()),
+        _donors = donors ??
+            (donorDirectory == null
+                ? _mockDonors(clock?.call() ?? DateTime.now())
+                : []),
         _stock = stock ?? Map.of(_mockStock) {
     _requests = requests ?? (_repo == null ? _mockRequests(_now()) : []);
   }
@@ -52,6 +58,7 @@ class HospitalProvider extends ChangeNotifier {
   /// Starts reading this hospital's requests. Call it once staff are logged
   /// in: before that, Firestore refuses. [forHospital] is from their profile.
   void connect({String? forHospital, String? hospitalName}) {
+    _connectDonors();
     final repo = _repo;
     if (repo == null) return;
     if (forHospital != null) _homeHospital = forHospital;
@@ -72,8 +79,25 @@ class HospitalProvider extends ChangeNotifier {
     );
   }
 
+  void _connectDonors() {
+    final directory = _directory;
+    if (directory == null) return;
+    _donorSub?.cancel();
+    _donorSub = directory.watch().listen(
+      (list) {
+        _donors = list;
+        notifyListeners();
+      },
+      onError: (Object _) {
+        _syncError = 'Could not load the donors.';
+        notifyListeners();
+      },
+    );
+  }
+
   @override
   void dispose() {
+    _donorSub?.cancel();
     _sub?.cancel();
     super.dispose();
   }
@@ -87,7 +111,14 @@ class HospitalProvider extends ChangeNotifier {
     });
   }
   final DateTime Function() _now;
-  final List<DonorCandidate> _donors;
+  List<DonorCandidate> _donors;
+  final DonorDirectory? _directory;
+  StreamSubscription<List<DonorCandidate>>? _donorSub;
+
+  /// False when donors' distances are not known (real donors share no
+  /// location yet). The pages then leave distance out.
+  bool get hasDistances =>
+      _directory == null || _donors.any((d) => d.distanceKm > 0);
   final Map<String, int> _stock;
   late List<HospitalRequest> _requests;
   List<BankOrder> _orders = [];

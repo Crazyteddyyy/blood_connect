@@ -7,6 +7,7 @@ import 'data/appointments/firestore_appointment_repository.dart';
 import 'data/admin/firestore_donor_repository.dart';
 import 'data/admin/firestore_hospital_repository.dart';
 import 'data/auth/firebase_staff_creator.dart';
+import 'data/hospital/firestore_donor_directory.dart';
 import 'data/requests/firestore_request_repository.dart';
 import 'features/hospital/hospital_provider.dart';
 import 'features/admin/admin_provider.dart';
@@ -30,7 +31,10 @@ Future<void> main() async {
       campaignRepository: FirestoreCampaignRepository(),
       appointmentRepository: FirestoreAppointmentRepository(),
       ),
-      hospital: HospitalProvider(repository: requests),
+      hospital: HospitalProvider(
+      repository: requests,
+      donorDirectory: FirestoreDonorDirectory(),
+    ),
     ),
   );
 }

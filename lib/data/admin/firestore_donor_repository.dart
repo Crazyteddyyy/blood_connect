@@ -1,9 +1,10 @@
-﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../features/admin/admin_models.dart';
 import '../../features/admin/donor_repository.dart';
 import '../../features/appointments/appointment_model.dart';
 import '../auth/firebase_auth_backend.dart';
+import '../hospital/donor_directory_entry.dart';
 
 /// Donors are the documents in `users` whose role is "donor". Only an admin
 /// can read all of them or change them (see `firestore.rules`).
@@ -43,9 +44,22 @@ class FirestoreDonorRepository implements DonorRepository {
     );
   }
 
+  /// Keeps the hospitals' public record of this donor in step with their
+  /// profile (it is made here too, for donors who have none yet).
+  Future<void> _syncDirectory(String donorId) async {
+    final user = (await _users.doc(donorId).get()).data();
+    if (user == null) return;
+    await _db
+        .collection(DonorDirectoryEntry.collection)
+        .doc(donorId)
+        .set(DonorDirectoryEntry.forAdmin(user), SetOptions(merge: true));
+  }
+
   @override
-  Future<void> setActive(String donorId, bool active) =>
-      _users.doc(donorId).update({'isActive': active});
+  Future<void> setActive(String donorId, bool active) async {
+    await _users.doc(donorId).update({'isActive': active});
+    await _syncDirectory(donorId);
+  }
 
   @override
   Future<void> recordDonation(
@@ -53,10 +67,12 @@ class FirestoreDonorRepository implements DonorRepository {
     required int count,
     required DateTime at,
     required DonationType type,
-  }) =>
-      _users.doc(donorId).update({
-        'donationCount': count,
-        'lastDonation': Timestamp.fromDate(at),
-        'lastDonationType': type.name,
-      });
+  }) async {
+    await _users.doc(donorId).update({
+      'donationCount': count,
+      'lastDonation': Timestamp.fromDate(at),
+      'lastDonationType': type.name,
+    });
+    await _syncDirectory(donorId);
+  }
 }

@@ -359,8 +359,11 @@ class _ResponseRow extends StatelessWidget {
                 Text('${x.donorName} · ${x.bloodGroup}',
                     style: const TextStyle(fontWeight: FontWeight.w600)),
                 Text(
-                  '${x.distanceKm} km away · about ${x.driveMinutes} min · '
-                  'answered ${timeAgo(x.respondedAt)}',
+                  // ignore: prefer_interpolation_to_compose_strings
+                  (x.distanceKm > 0
+                      ? '${x.distanceKm} km away · about ${x.driveMinutes} min · '
+                      : '') +
+                      'answered ${timeAgo(x.respondedAt)}',
                   style: const TextStyle(
                       fontSize: 12, color: AppColors.textSecondary),
                 ),
@@ -444,7 +447,7 @@ class _FindDonors extends StatelessWidget {
                       Text('${d.name} · ${d.bloodGroup}',
                           style:
                               const TextStyle(fontWeight: FontWeight.w600)),
-                      Text('${d.distanceKm} km away · can donate now',
+                      Text(d.distanceKm > 0 ? '${d.distanceKm} km away · can donate now' : 'Can donate now',
                           style: const TextStyle(
                               fontSize: 12, color: AppColors.textSecondary)),
                     ],

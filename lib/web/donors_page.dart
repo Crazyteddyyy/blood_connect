@@ -93,6 +93,7 @@ class _DonorsPageState extends State<DonorsPage> {
                       selected: _canNow,
                       onSelected: (v) => setState(() => _canNow = v),
                     ),
+                    if (h.hasDistances)
                     SegmentedButton<double>(
                       showSelectedIcon: false,
                       segments: const [
@@ -151,10 +152,12 @@ class _DonorsPageState extends State<DonorsPage> {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(minWidth: 760),
                       child: DataTable(
-                        columns: const [
-                          DataColumn(label: Text('Donor')),
+                        columns: [
+                          const DataColumn(label: Text('Donor')),
                           DataColumn(label: Text('Type')),
-                          DataColumn(label: Text('Distance'), numeric: true),
+                          if (h.hasDistances)
+                            const DataColumn(
+                                label: Text('Distance'), numeric: true),
                           DataColumn(label: Text('Last donation')),
                           DataColumn(label: Text('Status')),
                           DataColumn(label: Text('')),
@@ -166,7 +169,8 @@ class _DonorsPageState extends State<DonorsPage> {
                                   style: const TextStyle(
                                       fontWeight: FontWeight.w600))),
                               DataCell(BloodTypeTag(d.bloodGroup)),
-                              DataCell(Text('${d.distanceKm} km')),
+                              if (h.hasDistances)
+                                DataCell(Text('${d.distanceKm} km')),
                               DataCell(Text(_lastDonation(h, d))),
                               DataCell(_status(h, d)),
                               DataCell(_AlertCell(

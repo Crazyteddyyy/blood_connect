@@ -176,6 +176,10 @@ class _ReachNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final none = count == 0;
+    final near = context.read<HospitalProvider>().hasDistances;
+    final within = near
+        ? ' within ${HospitalProvider.defaultMaxKm.round()} km'
+        : '';
     return Container(
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(12),
@@ -194,12 +198,10 @@ class _ReachNote extends StatelessWidget {
           Expanded(
             child: Text(
               none
-                  ? 'No donors within ${HospitalProvider.defaultMaxKm.round()} '
-                      'km can give to $type right now. You can still post, '
-                      'and ask the blood bank for stock.'
-                  : '$count ${count == 1 ? 'donor' : 'donors'} within '
-                      '${HospitalProvider.defaultMaxKm.round()} km can give '
-                      'to $type. They get an alert right away.',
+                  ? 'No donors$within can give to $type right now. You can '
+                      'still post, and ask the blood bank for stock.'
+                  : '$count ${count == 1 ? 'donor' : 'donors'}$within can '
+                      'give to $type. They get an alert right away.',
             ),
           ),
         ],

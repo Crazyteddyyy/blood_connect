@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../features/auth/auth_backend.dart';
 import '../../features/auth/user_model.dart';
+import '../hospital/donor_directory_entry.dart';
 
 /// Real accounts: Firebase Authentication checks the password, and the
 /// Firestore document `users/{uid}` says who the person is and what role
@@ -93,7 +94,8 @@ class FirebaseAuthBackend implements AuthBackend {
     // The role is always "donor". The rules refuse anything else, so
     // nobody can make themselves staff or admin from the sign-up form.
     try {
-      await _db.collection(usersCollection).doc(fb.uid).set({
+      // The profile and the small public record go in together, or not at all.
+      final profile = <String, dynamic>{
         'name': d.name.trim(),
         'email': email,
         'phone': d.phone.trim(),
@@ -103,7 +105,15 @@ class FirebaseAuthBackend implements AuthBackend {
         'role': 'donor',
         'isActive': true,
         'createdAt': FieldValue.serverTimestamp(),
-      });
+      };
+      await (_db.batch()
+            ..set(_db.collection(usersCollection).doc(fb.uid), profile)
+            ..set(
+                _db
+                    .collection(DonorDirectoryEntry.collection)
+                    .doc(fb.uid),
+                DonorDirectoryEntry.forSignUp(profile)))
+          .commit();
     } catch (_) {
       // Do not leave a login with no profile: the email would be stuck.
       try {
@@ -151,6 +161,7 @@ class FirebaseAuthBackend implements AuthBackend {
         'name': name,
         'phone': phone,
       });
+      await _syncDirectoryName(userId, name);
     } on FirebaseException catch (e) {
       throw AuthFailure(_dataMessageFor(e));
     }
@@ -158,6 +169,28 @@ class FirebaseAuthBackend implements AuthBackend {
 
   @override
   Future<void> signOut() => _auth.signOut();
+
+  /// Keeps the hospitals' short name in step. Best effort: an old donor may
+  /// have no public record yet, and that must not fail the save.
+  Future<void> _syncDirectoryName(String uid, String name) async {
+    try {
+      await _db
+          .collection(DonorDirectoryEntry.collection)
+          .doc(uid)
+          .update({'name': DonorDirectoryEntry.shortName(name)});
+    } catch (_) {}
+  }
+
+  /// A donor who signed up before hospitals could search donors has no public
+  /// record. Make it at their next login. Best effort.
+  Future<void> _ensureDirectory(String uid, Map<String, dynamic> user) async {
+    try {
+      final ref = _db.collection(DonorDirectoryEntry.collection).doc(uid);
+      if (!(await ref.get()).exists) {
+        await ref.set(DonorDirectoryEntry.forSignUp(user));
+      }
+    } catch (_) {}
+  }
 
   // ── Helpers ─────────────────────────────────────────────────────────────
 
@@ -182,6 +215,7 @@ class FirebaseAuthBackend implements AuthBackend {
     if (role is! String || !roles.contains(role)) {
       throw const AuthFailure('This account has no access.');
     }
+    if (role == 'donor') await _ensureDirectory(fb.uid, data);
     return UserModel.fromJson({
       ...data,
       'id': fb.uid,

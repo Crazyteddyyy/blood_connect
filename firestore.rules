@@ -38,6 +38,10 @@ service cloud.firestore {
         && profile().get('hospitalId', '') == hospitalId;
     }
 
+    function isActiveStaff() {
+      return isActiveUser() && profile().role == 'healthcare';
+    }
+
     function isActiveDonor() {
       return isActiveUser() && profile().role == 'donor';
     }
@@ -242,6 +246,39 @@ service cloud.firestore {
             || (request.resource.data.diff(resource.data).affectedKeys()
                   .hasOnly(['status'])
                 && request.resource.data.status == 'cancelled')));
+
+      allow delete: if false;
+    }
+    // The public record of a donor that hospitals can search: a short name,
+    // blood type, whether the account is on, and the last donation. No IC
+    // number and no phone. A donor writes their own at sign-up; an admin keeps
+    // it in step (and makes it for older donors).
+    match /donorDirectory/{donorId} {
+      allow read: if isAdmin() || isActiveStaff()
+        || (signedIn() && request.auth.uid == donorId);
+
+      // getAfter lets the sign-up batch create the profile and this together.
+      allow create: if (signedIn() && request.auth.uid == donorId
+          && getAfter(/databases/$(database)/documents/users/$(donorId)).data.role == 'donor'
+          && request.resource.data.keys().hasOnly(['name', 'bloodGroup', 'isActive'])
+          && request.resource.data.keys().hasAll(['name', 'bloodGroup', 'isActive'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 60
+          && request.resource.data.bloodGroup is string
+          && request.resource.data.isActive == true)
+        || (isAdmin()
+          && request.resource.data.keys().hasOnly([
+            'name', 'bloodGroup', 'isActive', 'lastDonation', 'lastDonationType'
+          ]));
+
+      allow update: if (signedIn() && request.auth.uid == donorId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 60)
+        || (isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'name', 'bloodGroup', 'isActive', 'lastDonation', 'lastDonationType'
+          ]));
 
       allow delete: if false;
     }
