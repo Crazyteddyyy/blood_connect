@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
@@ -24,6 +24,9 @@ class EmergencyFeed extends ChangeNotifier {
   List<HospitalRequest> _all = [];
   bool _loaded = false;
   String? _error;
+
+  /// The donor this feed follows, or null.
+  UserModel? get donor => _donor;
 
   /// False until the first answer from the server.
   bool get loaded => _loaded;

@@ -8,6 +8,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../home/screens/home_screen.dart';
 import '../../map/centre_model.dart';
 import '../../map/widgets/map_widgets.dart';
+import '../../appointments/appointment_feed.dart';
+import '../../home/donor_progress.dart';
 import '../../hospital/hospital_models.dart';
 import '../eligibility_check_model.dart';
 import '../emergency_feed.dart';
@@ -47,7 +49,7 @@ class EmergencyScreen extends StatelessWidget {
       ));
     }
     return _page(context, EmergencyRequest.fromRequest(live),
-        live: live, feed: feed);
+        live: live, feed: feed, eligibility: _eligibilityFor(context, feed));
   }
 
   Widget _plain(Widget child) => Scaffold(
@@ -67,9 +69,39 @@ class EmergencyScreen extends StatelessWidget {
         body: Padding(padding: const EdgeInsets.all(20), child: child),
       );
 
+  /// The real checklist: rest period from the donor's completed donations,
+  /// and age from their birthday. (Blood type already matched to show the
+  /// request at all.)
+  static EligibilityCheck _eligibilityFor(
+      BuildContext context, EmergencyFeed feed) {
+    final rest = EligibilityStatus(donationsOf(context, fallback: const []));
+    final dob = DateTime.tryParse(feed.donor?.dateOfBirth ?? '');
+    var ageOk = true;
+    if (dob != null) {
+      final now = DateTime.now();
+      var age = now.year - dob.year;
+      if (now.month < dob.month ||
+          (now.month == dob.month && now.day < dob.day)) {
+        age--;
+      }
+      ageOk = age >= 18 && age <= 65;
+    }
+    final next = rest.nextDate;
+    return EligibilityCheck(
+      bloodTypeMatch: true,
+      cooldownPassed: rest.canDonate,
+      ageEligible: ageOk,
+      cooldownFailReason: rest.canDonate || next == null
+          ? null
+          : 'Last donation: ${rest.daysSinceLast} days ago. '
+              'Eligible again on ${shortDate(next)} ${next.year}.',
+    );
+  }
+
   Widget _page(BuildContext context, EmergencyRequest request,
-      {HospitalRequest? live, EmergencyFeed? feed}) {
-    const eligibility = EligibilityCheck.eligible; // .ineligible to preview
+      {HospitalRequest? live,
+      EmergencyFeed? feed,
+      EligibilityCheck eligibility = EligibilityCheck.eligible}) {
     final mine = (live != null && feed != null) ? feed.myResponse(live) : null;
 
     return Scaffold(

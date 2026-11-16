@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../app/routes.dart';
+import '../../home/donor_progress.dart';
 import '../../map/centre_model.dart';
 import '../appointment_feed.dart';
 import '../appointment_model.dart';
@@ -21,9 +22,6 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     'Hospital Selayang',
   ];
 
-  static const _times = [
-    '9:00 AM', '10:00 AM', '11:00 AM', '2:00 PM', '3:00 PM',
-  ];
 
   String _centre = _centres.first;
   DonationType _donationType = DonationType.wholeBlood;
@@ -31,10 +29,21 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
   String _time = '10:00 AM';
   bool _busy = false;
 
+  /// The times still ahead on [day]. Today only has the later slots.
+  List<String> _slots(DateTime day) => bookableTimes(day, DateTime.now());
+
   /// The picked day and time as one moment.
   DateTime get _at => atTime(_date, _time);
 
   Future<void> _confirm() async {
+    final rest = EligibilityStatus(donationsOf(context, listen: false));
+    final readyOn = rest.nextDate;
+    if (!rest.canDonate && readyOn != null && _at.isBefore(readyOn)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('You are still resting. Pick ${shortDate(readyOn)} '
+              'or a later day.')));
+      return;
+    }
     final feed = appointmentFeedOf(context);
     final centreId = CentreModel.mock.firstWhere((c) => c.name == _centre).id;
     final nav = Navigator.of(context);
@@ -75,6 +84,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final rest = EligibilityStatus(donationsOf(context));
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -85,17 +95,31 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Eligibility notice
-            _NoticeCard(
-              icon: Icons.check_circle_outline_rounded,
-              color: AppColors.success,
-              bg: AppColors.successLight,
-              border: AppColors.successBorder,
-              title: 'You are eligible to donate',
-              body: 'Last donation 3 Sep 2026 · 56-day cooldown passed',
-            ),
+            // Eligibility notice, from the donor's real last donation.
+            if (rest.canDonate)
+              _NoticeCard(
+                icon: Icons.check_circle_outline_rounded,
+                color: AppColors.success,
+                bg: AppColors.successLight,
+                border: AppColors.successBorder,
+                title: 'You are eligible to donate',
+                body: rest.last == null
+                    ? 'No donation on record yet.'
+                    : 'Last donation ${shortDate(rest.last!.dateTime)} '
+                        '${rest.last!.dateTime.year}. '
+                        'Your ${rest.totalDays}-day rest is over.',
+              )
+            else
+              _NoticeCard(
+                icon: Icons.hourglass_bottom_rounded,
+                color: AppColors.warning,
+                bg: AppColors.warningLight,
+                border: AppColors.warning,
+                title: 'You are still resting',
+                body: 'You can donate again on ${shortDate(rest.nextDate!)} '
+                    '${rest.nextDate!.year}. Pick that day or later.',
+              ),
             const SizedBox(height: 16),
-
             // Centre
             _FormLabel('SELECT CENTRE'),
             DropdownButtonFormField<String>(
@@ -151,9 +175,11 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
             // Time
             _FormLabel('PREFERRED TIME'),
             DropdownButtonFormField<String>(
+              // New key when the day changes, so the list is built again.
+              key: ValueKey(_date),
               initialValue: _time,
               decoration: _inputDecoration(),
-              items: _times
+              items: _slots(_date)
                   .map((t) => DropdownMenuItem(value: t, child: Text(t)))
                   .toList(),
               onChanged: (v) => setState(() => _time = v!),
@@ -182,13 +208,30 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
   }
 
   Future<void> _pickDate() async {
+    // Today counts while it still has a later slot, so a same-day booking is
+    // possible (the admin can record the donation that day).
+    final now = DateTime.now();
+    final soonest = _slots(now).isNotEmpty
+        ? now
+        : now.add(const Duration(days: 1));
+    final readyOn =
+        EligibilityStatus(donationsOf(context, listen: false)).nextDate;
+    final first = (readyOn != null && readyOn.isAfter(soonest))
+        ? readyOn
+        : soonest;
+    final last = DateTime.now().add(const Duration(days: 90));
     final picked = await showDatePicker(
       context: context,
-      initialDate: _date,
-      firstDate: DateTime.now().add(const Duration(days: 1)),
-      lastDate: DateTime.now().add(const Duration(days: 90)),
+      initialDate: _date.isBefore(first) ? first : _date,
+      firstDate: first,
+      lastDate: last.isBefore(first) ? first : last,
     );
-    if (picked != null) setState(() => _date = picked);
+    if (picked == null) return;
+    setState(() {
+      _date = picked;
+      final slots = _slots(picked);
+      if (slots.isNotEmpty && !slots.contains(_time)) _time = slots.first;
+    });
   }
 
   InputDecoration _inputDecoration() => InputDecoration(

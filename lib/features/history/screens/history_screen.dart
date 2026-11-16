@@ -3,6 +3,7 @@ import '../../../app/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../appointments/appointment_feed.dart';
 import '../../appointments/appointment_model.dart';
 import '../donation_record_model.dart';
 
@@ -11,7 +12,7 @@ class HistoryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final records = DonationRecord.mock;
+    final records = donationsOf(context);
 
     return Scaffold(
       backgroundColor: AppColors.background,

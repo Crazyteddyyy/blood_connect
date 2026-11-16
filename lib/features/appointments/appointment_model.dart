@@ -86,3 +86,24 @@ DateTime atTime(DateTime day, String label) {
   if (parts.last.toUpperCase() == 'PM') hour += 12;
   return DateTime(day.year, day.month, day.day, hour, int.parse(parts[1]));
 }
+
+/// The times a donor can book at a centre.
+const bookingTimes = [
+  '9:00 AM',
+  '10:00 AM',
+  '11:00 AM',
+  '12:00 PM',
+  '2:00 PM',
+  '3:00 PM',
+  '4:00 PM',
+  '5:00 PM',
+  '6:00 PM',
+  '7:00 PM',
+];
+
+/// The times in [bookingTimes] still ahead of [now] on [day]. On a later day
+/// that is all of them; today only has the later slots.
+List<String> bookableTimes(DateTime day, DateTime now) => [
+      for (final t in bookingTimes)
+        if (atTime(day, t).isAfter(now)) t,
+    ];

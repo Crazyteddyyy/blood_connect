@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
 import '../admin/admin_models.dart';
 import '../auth/user_model.dart';
+import '../history/donation_record_model.dart';
 import '../map/centre_model.dart';
 import 'appointment_model.dart';
 import 'appointment_repository.dart';
@@ -85,6 +87,29 @@ class AppointmentFeed extends ChangeNotifier {
           if (a.status == AppointmentOutcome.completed) _model(a),
       ]..sort((a, b) => b.dateTime.compareTo(a.dateTime));
 
+  /// Volume of one donation, by type, for the History page.
+  static const _volumeMl = {
+    DonationType.wholeBlood: 450,
+    DonationType.platelets: 250,
+    DonationType.plasma: 600,
+  };
+
+  /// Donations that happened (completed appointments), newest first. Feeds
+  /// History, the rest-period countdown and the profile numbers.
+  List<DonationRecord> get donations => [
+        for (final a in _all)
+          if (a.status == AppointmentOutcome.completed)
+            DonationRecord(
+              id: a.id,
+              centreName: CentreModel.byId(a.centreId)?.name ?? a.centreId,
+              centreAddress: CentreModel.byId(a.centreId)?.address ?? '',
+              dateTime: a.dateTime,
+              donationType: a.type,
+              volumeMl: _volumeMl[a.type]!,
+              bloodGroup: _donor?.bloodGroup ?? '',
+            ),
+      ]..sort((a, b) => b.dateTime.compareTo(a.dateTime));
+
   /// Books a slot. Returns the new appointment, or null (with [error] set).
   Future<AppointmentModel?> book(BookingRequest r) async {
     final donor = _donor;
@@ -105,12 +130,16 @@ class AppointmentFeed extends ChangeNotifier {
       await _repo.book(a);
       _error = null;
       return _model(a);
-    } catch (_) {
-      _error = 'Could not book. Please try again.';
+    } catch (e) {
+      _error = 'Could not book${_code(e)}. Please try again.';
       notifyListeners();
       return null;
     }
   }
+
+  /// ' (permission-denied)' for a Firebase error, so a failure can be told apart.
+  static String _code(Object e) =>
+      e is FirebaseException ? ' (${e.code})' : '';
 
   Future<bool> reschedule(String id, DateTime to) =>
       _change(() => _repo.reschedule(id, to));
@@ -123,9 +152,9 @@ class AppointmentFeed extends ChangeNotifier {
       await write();
       _error = null;
       return true;
-    } catch (_) {
-      _error = 'Could not save the change. It may be too close to the '
-          'appointment. Please try again.';
+    } catch (e) {
+      _error = 'Could not save the change${_code(e)}. It may be too close to '
+          'the appointment. Please try again.';
       notifyListeners();
       return false;
     }
@@ -147,3 +176,12 @@ AppointmentFeed? appointmentFeedOf(BuildContext context,
     return null;
   }
 }
+
+/// The donor's donations: real ones when the feed exists, otherwise
+/// [fallback] (the fixed list while working offline). Pass listen: false
+/// from a button handler.
+List<DonationRecord> donationsOf(BuildContext context,
+        {List<DonationRecord>? fallback, bool listen = true}) =>
+    appointmentFeedOf(context, listen: listen)?.donations ??
+    fallback ??
+    DonationRecord.mock;

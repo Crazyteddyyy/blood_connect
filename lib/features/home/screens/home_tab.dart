@@ -6,7 +6,6 @@ import '../../../core/constants/app_constants.dart';
 import '../../auth/auth_provider.dart';
 import '../../appointments/appointment_feed.dart';
 import '../../appointments/appointment_model.dart';
-import '../../history/donation_record_model.dart';
 import '../../map/centre_model.dart';
 import '../donor_progress.dart';
 import '../widgets/donor_status_cards.dart';
@@ -21,7 +20,7 @@ class HomeTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
     final name = user?.name.split(' ').first ?? 'Donor';
-    final donations = DonationRecord.mock;
+    final donations = donationsOf(context);
     final litres =
         donations.fold<int>(0, (sum, d) => sum + d.volumeMl) / 1000;
     final eligibility = EligibilityStatus(donations);

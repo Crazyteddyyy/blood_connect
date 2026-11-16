@@ -12,7 +12,6 @@ class RescheduleScreen extends StatefulWidget {
 }
 
 class _RescheduleScreenState extends State<RescheduleScreen> {
-  static const _times = ['9:00 AM', '10:00 AM', '11:00 AM', '2:00 PM', '3:00 PM'];
   static const _reasons = [
     'Select a reason…',
     'Schedule conflict',
@@ -108,7 +107,7 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
             DropdownButtonFormField<String>(
               initialValue: _time,
               decoration: _inputDeco(),
-              items: _times.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
+              items: bookingTimes.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
               onChanged: (v) => setState(() => _time = v!),
             ),
             const SizedBox(height: 14),

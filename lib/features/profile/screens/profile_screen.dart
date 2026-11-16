@@ -7,7 +7,7 @@ import '../../../core/widgets/confirmation_dialog.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../auth/auth_provider.dart';
 import '../../auth/user_model.dart';
-import '../../history/donation_record_model.dart';
+import '../../appointments/appointment_feed.dart';
 import '../../home/donor_progress.dart';
 import '../../home/widgets/donor_status_cards.dart';
 
@@ -51,7 +51,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (user == null) {
       return const Scaffold(body: SizedBox.shrink());
     }
-    final records = DonationRecord.mock;
+    final records = donationsOf(context);
     final totalMl = records.fold<int>(0, (sum, r) => sum + r.volumeMl);
 
     return Scaffold(
