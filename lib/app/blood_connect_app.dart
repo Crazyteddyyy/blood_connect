@@ -6,6 +6,8 @@ import '../core/constants/app_constants.dart';
 import '../features/auth/auth_provider.dart';
 import '../features/auth/auth_backend.dart';
 import '../features/admin/campaign_repository.dart';
+import '../features/appointments/appointment_feed.dart';
+import '../features/appointments/appointment_repository.dart';
 import '../features/campaigns/campaign_feed.dart';
 import '../features/emergency/emergency_feed.dart';
 import '../features/hospital/request_repository.dart';
@@ -21,11 +23,15 @@ class BloodConnectApp extends StatelessWidget {
   /// Where campaigns live. Null means the fixed list.
   final CampaignRepository? campaignRepository;
 
+  /// Where appointments live. Null means the fixed list.
+  final AppointmentRepository? appointmentRepository;
+
   const BloodConnectApp({
     super.key,
     this.backend,
     this.requestRepository,
     this.campaignRepository,
+    this.appointmentRepository,
   });
 
   @override
@@ -33,6 +39,11 @@ class BloodConnectApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider(backend: backend)),
+        if (appointmentRepository != null)
+          ChangeNotifierProxyProvider<AuthProvider, AppointmentFeed>(
+            create: (_) => AppointmentFeed(appointmentRepository!),
+            update: (_, auth, feed) => feed!..attach(auth.user),
+          ),
         if (campaignRepository != null)
           ChangeNotifierProxyProvider<AuthProvider, CampaignFeed>(
             create: (_) => CampaignFeed(campaignRepository!),

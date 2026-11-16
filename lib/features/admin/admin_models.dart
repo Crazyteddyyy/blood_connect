@@ -218,11 +218,12 @@ class AdminAppointment {
     this.status = AppointmentOutcome.confirmed,
   });
 
-  AdminAppointment copyWith({AppointmentOutcome? status}) => AdminAppointment(
+  AdminAppointment copyWith({AppointmentOutcome? status, DateTime? dateTime}) =>
+      AdminAppointment(
         id: id,
         donorId: donorId,
         centreId: centreId,
-        dateTime: dateTime,
+        dateTime: dateTime ?? this.dateTime,
         type: type,
         status: status ?? this.status,
       );

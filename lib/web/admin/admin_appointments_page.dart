@@ -109,6 +109,12 @@ class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
+        if (context.watch<AdminProvider>().appointmentError != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(context.watch<AdminProvider>().appointmentError!,
+                style: const TextStyle(color: AppColors.error)),
+          ),
         Text('Appointments', style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 12),
         Wrap(

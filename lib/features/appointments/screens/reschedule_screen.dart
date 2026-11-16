@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../appointment_feed.dart';
 import '../appointment_model.dart';
 
 class RescheduleScreen extends StatefulWidget {
@@ -22,6 +23,27 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
 
   DateTime _newDate = DateTime.now().add(const Duration(days: 14));
   String _time = '10:00 AM';
+  bool _busy = false;
+
+  /// Saves the new day and time, then closes with true (see the Detail
+  /// screen). With no feed (tests, offline) nothing is saved.
+  Future<void> _confirm(AppointmentModel appt) async {
+    final feed = appointmentFeedOf(context);
+    final nav = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    if (feed != null) {
+      setState(() => _busy = true);
+      final ok = await feed.reschedule(appt.id, atTime(_newDate, _time));
+      if (!mounted) return;
+      setState(() => _busy = false);
+      if (!ok) {
+        messenger.showSnackBar(SnackBar(
+            content: Text(feed.error ?? 'Could not reschedule.')));
+        return;
+      }
+    }
+    nav.pop(true);
+  }
   String _reason = 'Select a reason…';
 
   @override
@@ -103,7 +125,7 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
             ElevatedButton(
               // Pop with true so AppointmentDetailScreen knows rescheduling happened
               // and can hide the Reschedule button.
-              onPressed: () => Navigator.pop(context, true),
+              onPressed: _busy ? null : () => _confirm(appt),
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 textStyle: AppTextStyles.labelLarge,

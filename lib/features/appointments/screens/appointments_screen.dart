@@ -4,6 +4,7 @@ import '../../../app/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../home/donor_progress.dart';
 import '../../map/centre_model.dart';
+import '../appointment_feed.dart';
 import '../appointment_model.dart';
 
 const _font = 'Inter';
@@ -18,11 +19,22 @@ class AppointmentsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final up = (upcoming ?? AppointmentModel.mockUpcoming)
+    final feed = appointmentFeedOf(context, listen: true);
+    if (feed != null && !feed.loaded && upcoming == null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          title: const Text('Appointments'),
+        ),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    final up = (upcoming ?? feed?.upcoming ?? AppointmentModel.mockUpcoming)
         .where((a) => a.status == AppointmentStatus.confirmed)
         .toList()
       ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
-    final done = (past ?? AppointmentModel.mockPast).toList()
+    final done = (past ?? feed?.past ?? AppointmentModel.mockPast).toList()
       ..sort((a, b) => b.dateTime.compareTo(a.dateTime));
     final next = up.isEmpty ? null : up.first;
 

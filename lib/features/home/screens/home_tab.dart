@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../auth/auth_provider.dart';
+import '../../appointments/appointment_feed.dart';
 import '../../appointments/appointment_model.dart';
 import '../../history/donation_record_model.dart';
 import '../../map/centre_model.dart';
@@ -24,7 +25,9 @@ class HomeTab extends StatelessWidget {
     final litres =
         donations.fold<int>(0, (sum, d) => sum + d.volumeMl) / 1000;
     final eligibility = EligibilityStatus(donations);
-    final upcoming = nextAppointment(AppointmentModel.mockUpcoming);
+    final upcoming = nextAppointment(
+        appointmentFeedOf(context, listen: true)?.upcoming ??
+            AppointmentModel.mockUpcoming);
 
     return SingleChildScrollView(
       physics: const ClampingScrollPhysics(),

@@ -17,6 +17,9 @@ extension DonationTypeLabel on DonationType {
 
 class AppointmentModel {
   final String id;
+
+  /// The centre's id on our map (empty for the fixed list).
+  final String centreId;
   final String centreName;
   final String centreAddress;
   final DateTime dateTime;
@@ -26,6 +29,7 @@ class AppointmentModel {
 
   const AppointmentModel({
     required this.id,
+    this.centreId = '',
     required this.centreName,
     required this.centreAddress,
     required this.dateTime,
@@ -72,4 +76,13 @@ class AppointmentModel {
           bloodGroup: 'O−',
         ),
       ];
+}
+
+/// "10:00 AM" on a day, as one moment. The Book and Reschedule forms pick
+/// the day and the time separately.
+DateTime atTime(DateTime day, String label) {
+  final parts = label.split(RegExp(r'[: ]'));
+  var hour = int.parse(parts[0]) % 12;
+  if (parts.last.toUpperCase() == 'PM') hour += 12;
+  return DateTime(day.year, day.month, day.day, hour, int.parse(parts[1]));
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../appointment_feed.dart';
 import '../appointment_model.dart';
 
 class CancelAppointmentScreen extends StatefulWidget {
@@ -20,6 +21,28 @@ class _CancelAppointmentScreenState extends State<CancelAppointmentScreen> {
   ];
 
   String _reason = 'Select a reason…';
+
+  bool _busy = false;
+
+  /// Saves the cancellation, then goes back past the Detail screen.
+  Future<void> _confirm(AppointmentModel appt) async {
+    final feed = appointmentFeedOf(context);
+    final nav = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    if (feed != null) {
+      setState(() => _busy = true);
+      final ok = await feed.cancel(appt.id);
+      if (!mounted) return;
+      setState(() => _busy = false);
+      if (!ok) {
+        messenger.showSnackBar(SnackBar(
+            content: Text(feed.error ?? 'Could not cancel.')));
+        return;
+      }
+    }
+    nav.pop(); // cancel screen
+    nav.pop(); // appointment detail
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -129,12 +152,9 @@ class _CancelAppointmentScreenState extends State<CancelAppointmentScreen> {
 
             // Cancel button — pop twice: cancel screen → detail screen → back in tab
             OutlinedButton(
-              onPressed: _reason == 'Select a reason…'
+              onPressed: (_reason.startsWith('Select a reason') || _busy)
                   ? null
-                  : () {
-                      Navigator.pop(context); // cancel screen
-                      Navigator.pop(context); // appointment detail
-                    },
+                  : () => _confirm(appt),
               style: OutlinedButton.styleFrom(
                 side: const BorderSide(color: Color(0xFFC62828)),
                 foregroundColor: const Color(0xFFC62828),

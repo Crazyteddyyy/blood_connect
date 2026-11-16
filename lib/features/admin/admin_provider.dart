@@ -9,6 +9,7 @@ import '../hospital/blood_compatibility.dart';
 import '../hospital/hospital_models.dart';
 import '../map/centre_model.dart';
 import 'admin_models.dart';
+import '../appointments/appointment_repository.dart';
 import 'campaign_repository.dart';
 import 'donor_repository.dart';
 import 'hospital_repository.dart';
@@ -30,18 +31,22 @@ class AdminProvider extends ChangeNotifier {
     RequestRepository? requestRepository,
     DonorRepository? donorRepository,
     CampaignRepository? campaignRepository,
+    AppointmentRepository? appointmentRepository,
   })  : _now = clock ?? DateTime.now,
         _hospitalRepo = hospitalRepository,
         _requestRepo = requestRepository,
         _donorRepo = donorRepository,
-        _campaignRepo = campaignRepository {
+        _campaignRepo = campaignRepository,
+        _appointmentRepo = appointmentRepository {
     _donors = donors ?? (_donorRepo == null ? _mockDonors(_now()) : []);
     _campaigns =
         campaigns ?? (_campaignRepo == null ? _mockCampaigns(_now()) : []);
     // The pretend appointments name pretend donors, so with real donors they
     // start empty until appointments are kept online too.
-    _appointments =
-        appointments ?? (_donorRepo == null ? _mockAppointments(_now()) : []);
+    _appointments = appointments ??
+        (_donorRepo == null && _appointmentRepo == null
+            ? _mockAppointments(_now())
+            : []);
     _requests =
         requests ?? (_requestRepo == null ? _mockRequests(_now()) : []);
     _hospitals = hospitals ?? (_hospitalRepo == null ? _mockHospitals() : []);
@@ -51,6 +56,12 @@ class AdminProvider extends ChangeNotifier {
   final RequestRepository? _requestRepo;
   final DonorRepository? _donorRepo;
   final CampaignRepository? _campaignRepo;
+  final AppointmentRepository? _appointmentRepo;
+  StreamSubscription<List<AdminAppointment>>? _appointmentSub;
+  String? _appointmentError;
+
+  /// Set when the appointments could not be loaded or saved.
+  String? get appointmentError => _appointmentError;
   StreamSubscription<List<AdminCampaign>>? _campaignSub;
   StreamSubscription<Map<String, int>>? _joinSub;
   List<AdminCampaign> _campaignDocs = [];
@@ -74,6 +85,7 @@ class AdminProvider extends ChangeNotifier {
     _connectRequests();
     _connectDonors();
     _connectCampaigns();
+    _connectAppointments();
     final repo = _hospitalRepo;
     if (repo == null) return;
     _hospitalSub?.cancel();
@@ -85,6 +97,23 @@ class AdminProvider extends ChangeNotifier {
       },
       onError: (Object _) {
         _hospitalError = 'Could not load the hospitals.';
+        notifyListeners();
+      },
+    );
+  }
+
+  void _connectAppointments() {
+    final repo = _appointmentRepo;
+    if (repo == null) return;
+    _appointmentSub?.cancel();
+    _appointmentSub = repo.watchAll().listen(
+      (list) {
+        _appointments = list;
+        _appointmentError = null;
+        notifyListeners();
+      },
+      onError: (Object _) {
+        _appointmentError = 'Could not load the appointments.';
         notifyListeners();
       },
     );
@@ -182,6 +211,7 @@ class AdminProvider extends ChangeNotifier {
     _donorSub?.cancel();
     _campaignSub?.cancel();
     _joinSub?.cancel();
+    _appointmentSub?.cancel();
     super.dispose();
   }
 
@@ -598,6 +628,10 @@ class AdminProvider extends ChangeNotifier {
   }
 
   void _setAppointment(AdminAppointment a) {
+    _appointmentRepo?.setStatus(a.id, a.status).catchError((Object _) {
+      _appointmentError = 'Could not save. Check your connection and try again.';
+      notifyListeners();
+    });
     _appointments = [for (final x in _appointments) x.id == a.id ? a : x];
   }
 

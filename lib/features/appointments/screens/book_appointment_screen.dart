@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../app/routes.dart';
+import '../../map/centre_model.dart';
+import '../appointment_feed.dart';
 import '../appointment_model.dart';
+import '../appointment_repository.dart';
 
 class BookAppointmentScreen extends StatefulWidget {
   const BookAppointmentScreen({super.key});
@@ -26,6 +29,47 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
   DonationType _donationType = DonationType.wholeBlood;
   DateTime _date = DateTime.now().add(const Duration(days: 7));
   String _time = '10:00 AM';
+  bool _busy = false;
+
+  /// The picked day and time as one moment.
+  DateTime get _at => atTime(_date, _time);
+
+  Future<void> _confirm() async {
+    final feed = appointmentFeedOf(context);
+    final centreId = CentreModel.mock.firstWhere((c) => c.name == _centre).id;
+    final nav = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    AppointmentModel? booked;
+    if (feed == null) {
+      // Offline: show the booking without saving it anywhere.
+      booked = AppointmentModel(
+        id: 'appt-new',
+        centreId: centreId,
+        centreName: _centre,
+        centreAddress: '',
+        dateTime: _at,
+        donationType: _donationType,
+        status: AppointmentStatus.confirmed,
+        bloodGroup: AppointmentModel.mockUpcoming.first.bloodGroup,
+      );
+    } else {
+      setState(() => _busy = true);
+      booked = await feed.book(BookingRequest(
+          centreId: centreId, type: _donationType, at: _at));
+      if (!mounted) return;
+      setState(() => _busy = false);
+      if (booked == null) {
+        messenger.showSnackBar(SnackBar(
+            content: Text(feed.error ?? 'Could not book. Please try again.')));
+        return;
+      }
+    }
+    nav.pushNamedAndRemoveUntil(
+      AppRoutes.appointmentDetail,
+      (r) => r.settings.name == AppRoutes.appointments,
+      arguments: {'appt': booked, 'from': 'appointments'},
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -115,23 +159,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
             const SizedBox(height: 24),
 
             ElevatedButton(
-              onPressed: () => Navigator.pushNamedAndRemoveUntil(
-                context,
-                AppRoutes.appointmentDetail,
-                (r) => r.settings.name == AppRoutes.appointments,
-                arguments: {
-                  'appt': AppointmentModel(
-                    id: 'appt-new',
-                    centreName: _centre,
-                    centreAddress: '',
-                    dateTime: _date,
-                    donationType: _donationType,
-                    status: AppointmentStatus.confirmed,
-                    bloodGroup: 'O−',
-                  ),
-                  'from': 'appointments',
-                },
-              ),
+              onPressed: _busy ? null : _confirm,
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 textStyle: AppTextStyles.labelLarge,
