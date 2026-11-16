@@ -21,6 +21,7 @@ class DonorsPage extends StatefulWidget {
 class _DonorsPageState extends State<DonorsPage> {
   String? _type; // no default: pick the patient's type on purpose
   bool _canNow = true;
+  bool _sameOnly = false;
   double _km = HospitalProvider.defaultMaxKm;
   final _search = TextEditingController();
 
@@ -53,13 +54,16 @@ class _DonorsPageState extends State<DonorsPage> {
             maxKm: _km,
             canDonateNowOnly: _canNow,
             query: _search.text,
-          );
+          )
+            .where((d) => !_sameOnly || d.bloodGroup == _type)
+            .toList();
 
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
         Text('Find Donors', style: Theme.of(context).textTheme.headlineSmall),
-        const Text('Only donors who can safely give to the patient are shown.'),
+        const Text('Donors whose blood is safe for the patient are shown. '
+            'That includes other types, such as O- for any patient.'),
         const SizedBox(height: 16),
         Card(
           child: Padding(
@@ -88,6 +92,11 @@ class _DonorsPageState extends State<DonorsPage> {
                   runSpacing: 12,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
+                    FilterChip(
+                      label: const Text('Same blood type only'),
+                      selected: _sameOnly,
+                      onSelected: (v) => setState(() => _sameOnly = v),
+                    ),
                     FilterChip(
                       label: const Text('Can donate now'),
                       selected: _canNow,

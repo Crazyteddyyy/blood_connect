@@ -538,6 +538,17 @@ void part5() {
       expect(find.text('Kevin C.'), findsNothing); // AB+
     });
 
+    testWidgets('Same blood type only keeps just that type', (tester) async {
+      await openPage(tester, Icons.group_outlined);
+      await pickType(tester, 'O+');
+      expect(donorNames(tester), contains('Mei Ling T.')); // O-, safe for O+
+      await tester.tap(find.widgetWithText(FilterChip, 'Same blood type only'));
+      await tester.pumpAndSettle();
+      // Only the O+ donors remain.
+      expect(donorNames(tester), ['Jayson W.', 'Hafiz M.']);
+      expect(find.text('Mei Ling T.'), findsNothing);
+    });
+
     testWidgets('O- patient only gets O- donors', (tester) async {
       await openPage(tester, Icons.group_outlined);
       await pickType(tester, 'O-');
