@@ -223,4 +223,60 @@ void main() {
     expect(saved.docs.single['status'], 'confirmed');
     feed.dispose();
   });
+
+  testWidgets('back from the detail page after booking returns to the tab', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final feed = AppointmentFeed(repo, clock: () => DateTime.now())
+      ..attach(_donor);
+    await tester.runAsync(_settle);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppointmentFeed>.value(
+        value: feed,
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const BookAppointmentScreen(),
+                  ),
+                ),
+                child: const Text('appointments tab'),
+              ),
+            ),
+          ),
+          onGenerateRoute: (s) => s.name == AppRoutes.appointmentDetail
+              ? MaterialPageRoute<void>(
+                  builder: (ctx) => Scaffold(
+                    body: TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('detail back'),
+                    ),
+                  ),
+                  settings: s,
+                )
+              : null,
+        ),
+      ),
+    );
+    await tester.tap(find.text('appointments tab'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirm Booking'));
+    await tester.runAsync(_settle);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('detail back'), findsOneWidget);
+
+    await tester.tap(find.text('detail back'));
+    await tester.pumpAndSettle();
+    expect(find.text('appointments tab'), findsOneWidget); // not a black screen
+    feed.dispose();
+  });
 }

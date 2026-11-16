@@ -64,9 +64,11 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
         return;
       }
     }
-    nav.pushNamedAndRemoveUntil(
+    // Swap this form for the detail page. Back then returns to the Appointments
+    // tab. (The tab is not a named route, so removing routes until one
+    // matched used to empty the whole stack and leave a black screen.)
+    nav.pushReplacementNamed(
       AppRoutes.appointmentDetail,
-      (r) => r.settings.name == AppRoutes.appointments,
       arguments: {'appt': booked, 'from': 'appointments'},
     );
   }
