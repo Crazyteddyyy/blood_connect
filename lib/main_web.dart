@@ -5,6 +5,7 @@ import 'data/auth/firebase_auth_backend.dart';
 import 'data/admin/firestore_campaign_repository.dart';
 import 'data/appointments/firestore_appointment_repository.dart';
 import 'data/admin/firestore_donor_repository.dart';
+import 'data/admin/firestore_stock_repository.dart';
 import 'data/admin/firestore_hospital_repository.dart';
 import 'data/auth/firebase_staff_creator.dart';
 import 'data/hospital/firestore_donor_directory.dart';
@@ -20,6 +21,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   final requests = FirestoreRequestRepository();
+  final stock = FirestoreStockRepository();
   runApp(
     StaffWebApp(
       backend: FirebaseAuthBackend(),
@@ -30,10 +32,12 @@ Future<void> main() async {
       donorRepository: FirestoreDonorRepository(),
       campaignRepository: FirestoreCampaignRepository(),
       appointmentRepository: FirestoreAppointmentRepository(),
+      stockRepository: stock,
       ),
       hospital: HospitalProvider(
       repository: requests,
       donorDirectory: FirestoreDonorDirectory(),
+      stockRepository: stock,
     ),
     ),
   );

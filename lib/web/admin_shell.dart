@@ -10,6 +10,7 @@ import 'admin/admin_donors_page.dart';
 import 'admin/admin_hospitals_page.dart';
 import 'admin/admin_reports_page.dart';
 import 'admin/admin_requests_page.dart';
+import 'admin/admin_stock_page.dart';
 import 'settings_page.dart';
 import 'widgets/staff_rail.dart';
 
@@ -24,6 +25,7 @@ enum AdminPage {
   campaigns,
   appointments,
   requests,
+  stock,
   reports,
   hospitals,
   settings,
@@ -36,6 +38,7 @@ extension AdminPageInfo on AdminPage {
         AdminPage.campaigns => 'Campaigns',
         AdminPage.appointments => 'Appointments',
         AdminPage.requests => 'Requests',
+        AdminPage.stock => 'Blood Stock',
         AdminPage.reports => 'Reports',
         AdminPage.hospitals => 'Hospitals',
         AdminPage.settings => 'Settings',
@@ -47,6 +50,7 @@ extension AdminPageInfo on AdminPage {
         AdminPage.campaigns => Icons.campaign_outlined,
         AdminPage.appointments => Icons.event_outlined,
         AdminPage.requests => Icons.emergency_outlined,
+        AdminPage.stock => Icons.inventory_2_outlined,
         AdminPage.reports => Icons.bar_chart,
         AdminPage.hospitals => Icons.local_hospital_outlined,
         AdminPage.settings => Icons.settings_outlined,
@@ -114,6 +118,7 @@ class _AdminShellState extends State<AdminShell> {
       AdminPage.campaigns => const AdminCampaignsPage(),
       AdminPage.appointments => const AdminAppointmentsPage(),
       AdminPage.requests => const AdminRequestsPage(),
+      AdminPage.stock => const AdminStockPage(),
       AdminPage.reports => const AdminReportsPage(),
       AdminPage.hospitals => const AdminHospitalsPage(),
       AdminPage.settings => SettingsPage(

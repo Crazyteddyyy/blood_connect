@@ -13,6 +13,7 @@ import '../appointments/appointment_repository.dart';
 import 'campaign_repository.dart';
 import 'donor_repository.dart';
 import 'hospital_repository.dart';
+import 'stock_repository.dart';
 import '../hospital/request_repository.dart';
 
 /// Everything the Blood Bank Admin can do. Mock data in memory for now.
@@ -32,12 +33,14 @@ class AdminProvider extends ChangeNotifier {
     DonorRepository? donorRepository,
     CampaignRepository? campaignRepository,
     AppointmentRepository? appointmentRepository,
+    StockRepository? stockRepository,
   })  : _now = clock ?? DateTime.now,
         _hospitalRepo = hospitalRepository,
         _requestRepo = requestRepository,
         _donorRepo = donorRepository,
         _campaignRepo = campaignRepository,
-        _appointmentRepo = appointmentRepository {
+        _appointmentRepo = appointmentRepository,
+        _stockRepo = stockRepository {
     _donors = donors ?? (_donorRepo == null ? _mockDonors(_now()) : []);
     _campaigns =
         campaigns ?? (_campaignRepo == null ? _mockCampaigns(_now()) : []);
@@ -57,6 +60,49 @@ class AdminProvider extends ChangeNotifier {
   final DonorRepository? _donorRepo;
   final CampaignRepository? _campaignRepo;
   final AppointmentRepository? _appointmentRepo;
+  final StockRepository? _stockRepo;
+  StreamSubscription<Map<String, int>>? _stockSub;
+  String? _stockError;
+  late Map<String, int> _stock =
+      _stockRepo == null ? {...mockStock} : <String, int>{};
+
+  /// The pretend stock used when none is kept online.
+  static const mockStock = {
+    'A+': 24, 'A-': 4, 'B+': 18, 'B-': 2,
+    'AB+': 9, 'AB-': 1, 'O+': 6, 'O-': 3,
+  };
+
+  /// Most units one type can hold here. Stops a typing slip.
+  static const maxStockUnits = 9999;
+
+  /// Set when the stock could not be loaded or saved.
+  String? get stockError => _stockError;
+
+  /// Every blood type, A to O, with its units (0 if none recorded).
+  List<BankStock> get stock => [
+        for (final t in BloodCompatibility.types) BankStock(t, _stock[t] ?? 0),
+      ];
+
+  /// Sets one type's units. Throws [ArgumentError] for a bad type or number.
+  void setStock(String bloodGroup, int units, {required String by}) {
+    final type = BloodCompatibility.normalize(bloodGroup);
+    if (type == null) {
+      throw ArgumentError.value(bloodGroup, 'bloodGroup', 'Not a blood type');
+    }
+    if (units < 0 || units > maxStockUnits) {
+      throw ArgumentError.value(
+          units, 'units', 'Must be 0 to $maxStockUnits');
+    }
+    final before = _stock[type] ?? 0;
+    if (before == units) return;
+    _stock = {..._stock, type: units};
+    _stockRepo?.set(type, units).catchError((Object _) {
+      _stockError = 'Could not save. Check your connection and try again.';
+      notifyListeners();
+    });
+    _log('Stock $type: $before to $units units', by);
+    notifyListeners();
+  }
   StreamSubscription<List<AdminAppointment>>? _appointmentSub;
   String? _appointmentError;
 
@@ -86,6 +132,7 @@ class AdminProvider extends ChangeNotifier {
     _connectDonors();
     _connectCampaigns();
     _connectAppointments();
+    _connectStock();
     final repo = _hospitalRepo;
     if (repo == null) return;
     _hospitalSub?.cancel();
@@ -97,6 +144,23 @@ class AdminProvider extends ChangeNotifier {
       },
       onError: (Object _) {
         _hospitalError = 'Could not load the hospitals.';
+        notifyListeners();
+      },
+    );
+  }
+
+  void _connectStock() {
+    final repo = _stockRepo;
+    if (repo == null) return;
+    _stockSub?.cancel();
+    _stockSub = repo.watch().listen(
+      (units) {
+        _stock = units;
+        _stockError = null;
+        notifyListeners();
+      },
+      onError: (Object _) {
+        _stockError = 'Could not load the stock.';
         notifyListeners();
       },
     );
@@ -212,6 +276,7 @@ class AdminProvider extends ChangeNotifier {
     _campaignSub?.cancel();
     _joinSub?.cancel();
     _appointmentSub?.cancel();
+    _stockSub?.cancel();
     super.dispose();
   }
 

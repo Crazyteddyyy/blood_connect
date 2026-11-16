@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../appointments/appointment_model.dart';
 import '../map/centre_model.dart';
 import 'blood_compatibility.dart';
+import '../admin/stock_repository.dart';
 import 'donor_directory.dart';
 import 'hospital_models.dart';
 import 'request_repository.dart';
@@ -20,6 +21,7 @@ class HospitalProvider extends ChangeNotifier {
     String hospitalId = 'hkl',
     RequestRepository? repository,
     DonorDirectory? donorDirectory,
+    StockRepository? stockRepository,
     DateTime Function()? clock,
     List<HospitalRequest>? requests,
     List<DonorCandidate>? donors,
@@ -27,12 +29,13 @@ class HospitalProvider extends ChangeNotifier {
   })  : _homeHospital = hospitalId,
         _repo = repository,
         _directory = donorDirectory,
+        _stockRepo = stockRepository,
         _now = clock ?? DateTime.now,
         _donors = donors ??
             (donorDirectory == null
                 ? _mockDonors(clock?.call() ?? DateTime.now())
                 : []),
-        _stock = stock ?? Map.of(_mockStock) {
+        _stock = stock ?? (stockRepository == null ? Map.of(_mockStock) : {}) {
     _requests = requests ?? (_repo == null ? _mockRequests(_now()) : []);
   }
 
@@ -59,6 +62,7 @@ class HospitalProvider extends ChangeNotifier {
   /// in: before that, Firestore refuses. [forHospital] is from their profile.
   void connect({String? forHospital, String? hospitalName}) {
     _connectDonors();
+    _connectStock();
     final repo = _repo;
     if (repo == null) return;
     if (forHospital != null) _homeHospital = forHospital;
@@ -74,6 +78,22 @@ class HospitalProvider extends ChangeNotifier {
       },
       onError: (Object _) {
         _syncError = 'Could not load the requests.';
+        notifyListeners();
+      },
+    );
+  }
+
+  void _connectStock() {
+    final stockRepo = _stockRepo;
+    if (stockRepo == null) return;
+    _stockSub?.cancel();
+    _stockSub = stockRepo.watch().listen(
+      (units) {
+        _stock = units;
+        notifyListeners();
+      },
+      onError: (Object _) {
+        _syncError = 'Could not load the blood bank stock.';
         notifyListeners();
       },
     );
@@ -98,6 +118,7 @@ class HospitalProvider extends ChangeNotifier {
   @override
   void dispose() {
     _donorSub?.cancel();
+    _stockSub?.cancel();
     _sub?.cancel();
     super.dispose();
   }
@@ -119,7 +140,9 @@ class HospitalProvider extends ChangeNotifier {
   /// location yet). The pages then leave distance out.
   bool get hasDistances =>
       _directory == null || _donors.any((d) => d.distanceKm > 0);
-  final Map<String, int> _stock;
+  Map<String, int> _stock;
+  final StockRepository? _stockRepo;
+  StreamSubscription<Map<String, int>>? _stockSub;
   late List<HospitalRequest> _requests;
   List<BankOrder> _orders = [];
   int _nextId = 100;

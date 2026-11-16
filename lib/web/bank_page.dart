@@ -5,6 +5,7 @@ import '../core/theme/app_colors.dart';
 import '../features/hospital/hospital_models.dart';
 import '../features/hospital/hospital_provider.dart';
 import 'widgets/request_widgets.dart';
+import 'widgets/stock_level_pill.dart';
 
 /// Blood bank stock the hospital can see, and a way to ask for units.
 class BankPage extends StatelessWidget {
@@ -83,7 +84,7 @@ class BankPage extends StatelessWidget {
                     DataRow(cells: [
                       DataCell(BloodTypeTag(s.bloodGroup)),
                       DataCell(Text('${s.units}')),
-                      DataCell(_LevelPill(s.level)),
+                      DataCell(StockLevelPill(s.level)),
                       DataCell(OutlinedButton(
                         onPressed: () => _ask(context, s.bloodGroup),
                         child: const Text('Ask for units'),
@@ -131,32 +132,6 @@ class BankPage extends StatelessWidget {
                 ),
         ),
       ],
-    );
-  }
-}
-
-class _LevelPill extends StatelessWidget {
-  final StockLevel level;
-  const _LevelPill(this.level);
-
-  @override
-  Widget build(BuildContext context) {
-    final (text, fg, bg) = switch (level) {
-      StockLevel.good => ('Good', AppColors.success, AppColors.successLight),
-      StockLevel.low => ('Low', AppColors.warning, AppColors.warningLight),
-      StockLevel.critical => (
-          'Critical',
-          AppColors.error,
-          AppColors.errorLight
-        ),
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration:
-          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
-      child: Text(text,
-          style:
-              TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fg)),
     );
   }
 }

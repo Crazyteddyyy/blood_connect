@@ -282,6 +282,31 @@ service cloud.firestore {
 
       allow delete: if false;
     }
+    // Blood bank stock: one document, bloodBank/stock, with units per type.
+    // An admin keeps it up to date. Hospital staff can read it.
+    function validUnits(u) {
+      return u.keys().hasOnly(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'])
+        && u.get('A+', 0) is int && u.get('A+', 0) >= 0 && u.get('A+', 0) <= 9999
+        && u.get('A-', 0) is int && u.get('A-', 0) >= 0 && u.get('A-', 0) <= 9999
+        && u.get('B+', 0) is int && u.get('B+', 0) >= 0 && u.get('B+', 0) <= 9999
+        && u.get('B-', 0) is int && u.get('B-', 0) >= 0 && u.get('B-', 0) <= 9999
+        && u.get('AB+', 0) is int && u.get('AB+', 0) >= 0 && u.get('AB+', 0) <= 9999
+        && u.get('AB-', 0) is int && u.get('AB-', 0) >= 0 && u.get('AB-', 0) <= 9999
+        && u.get('O+', 0) is int && u.get('O+', 0) >= 0 && u.get('O+', 0) <= 9999
+        && u.get('O-', 0) is int && u.get('O-', 0) >= 0 && u.get('O-', 0) <= 9999;
+    }
+
+    match /bloodBank/{docId} {
+      allow read: if isAdmin() || isActiveStaff();
+
+      allow create, update: if isAdmin()
+        && docId == 'stock'
+        && request.resource.data.keys().hasOnly(['units'])
+        && request.resource.data.units is map
+        && validUnits(request.resource.data.units);
+
+      allow delete: if false;
+    }
     // Hospitals: only an admin may read or change them. Staff logins are
     // switched on and off through users/{uid}.isActive (see the users rules).
     match /hospitals/{hospitalId} {
