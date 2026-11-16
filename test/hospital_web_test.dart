@@ -1042,7 +1042,14 @@ void adminPart3() {
     tester.view.physicalSize = Size(width, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const StaffWebApp());
+    // Fix the time of day (4 PM, today's date). The pretend appointments sit
+    // at 9:30, 11:00 and 14:00 today, and the page only lets the admin record
+    // a result once the day has started, so the tests must not depend on the
+    // hour they happen to run at.
+    final now = DateTime.now();
+    await tester.pumpWidget(StaffWebApp(
+        admin: AdminProvider(
+            clock: () => DateTime(now.year, now.month, now.day, 16))));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dev Login (Blood Bank Admin)'));
     await tester.runAsync(
@@ -1269,7 +1276,12 @@ void adminPart3() {
     testWidgets('No-show asks first and leaves the donor alone',
         (tester) async {
       await openAdmin(tester, Icons.event_outlined);
-      await tester.tap(find.widgetWithText(OutlinedButton, 'No-show').first);
+      // The table scrolls sideways when a long date makes it wider than the
+      // window, so bring the button into view first.
+      final noShow = find.widgetWithText(OutlinedButton, 'No-show').first;
+      await tester.ensureVisible(noShow);
+      await tester.pumpAndSettle();
+      await tester.tap(noShow);
       await tester.pumpAndSettle();
       expect(find.text('Mark Jayson Wong as a no-show?'), findsOneWidget);
       await confirm(tester, 'Mark no-show');
@@ -1297,6 +1309,13 @@ void adminPart4() {
     tester.view.physicalSize = Size(width, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    // Fix the time of day (4 PM, today's date). The pretend appointments sit
+    // at 9:30, 11:00 and 14:00 today, and the page only lets the admin record
+    // a result once the day has started, so the tests must not depend on the
+    // hour they happen to run at.
+    final now = DateTime.now();
+    admin ??= AdminProvider(
+        clock: () => DateTime(now.year, now.month, now.day, 16));
     await tester.pumpWidget(StaffWebApp(admin: admin));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dev Login (Blood Bank Admin)'));
