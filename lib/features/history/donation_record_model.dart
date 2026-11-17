@@ -1,6 +1,7 @@
 import '../appointments/appointment_model.dart';
 
-/// One completed donation. Mock data until the Java API is wired.
+/// One completed donation. Real ones come from completed appointments;
+/// the fixed list below is for offline work and the tests.
 class DonationRecord {
   final String id;
   final String centreName;

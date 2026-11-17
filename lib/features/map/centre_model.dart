@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-/// A blood donation centre. Mock data until the Java API is wired.
+/// A blood donation centre. The list of centres is fixed in the app.
 class CentreModel {
   final String id;
   final String name;

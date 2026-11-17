@@ -5,7 +5,8 @@ import 'package:http/http.dart' as http;
 import '../../core/constants/app_constants.dart';
 import 'fake_auth_backend.dart';
 
-/// HTTP client for the Blood Connect Java REST API.
+/// The pretend login server used for offline work and the tests. The real
+/// apps log in through Firebase (see FirebaseAuthBackend).
 /// All methods are stubbed — replace the `throw UnimplementedError` bodies
 /// with real `_get` / `_post` calls when the backend is ready.
 class ApiClient {
@@ -15,8 +16,9 @@ class ApiClient {
   final _storage = const FlutterSecureStorage();
   final _client = http.Client();
 
-  /// True until the Java API is ready: login and sign up use pretend
-  /// accounts kept on the phone. Demo: test@gmail.com / test1234.
+  /// True: login and sign up use pretend accounts kept on this device.
+  /// Used only when no Firebase backend is given. Demo: test@gmail.com /
+  /// test1234.
   static const bool useFakeBackend = true;
   late final _fake = FakeAuthBackend(_storage);
 
@@ -27,9 +29,7 @@ class ApiClient {
     required String password,
   }) async {
     if (useFakeBackend) return _fake.login(email: email, password: password);
-    // TODO: replace with real call
-    // return _post('/auth/login', {'email': email, 'password': password});
-    throw UnimplementedError('login not wired to backend yet');
+    throw UnimplementedError('There is no other backend. Use Firebase.');
   }
 
   Future<Map<String, dynamic>> register({

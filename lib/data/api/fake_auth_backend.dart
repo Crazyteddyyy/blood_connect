@@ -2,11 +2,11 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'api_client.dart';
 
-/// Pretend auth server, so Login and Sign up work before the Java API
-/// exists. Accounts are kept on this phone only.
+/// Pretend auth server for offline work and the tests: Login and Sign up work
+/// with no network. Accounts are kept on this device only.
 ///
-/// TODO(backend): set [ApiClient.useFakeBackend] to false and delete this
-/// file once /auth/login and /auth/register are live.
+/// The real apps use Firebase (see FirebaseAuthBackend). This is used only
+/// when no backend is given, which is how the tests run.
 class FakeAuthBackend {
   FakeAuthBackend(this._storage);
 

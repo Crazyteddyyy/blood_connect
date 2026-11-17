@@ -17,10 +17,12 @@ import 'hospital_repository.dart';
 import 'stock_repository.dart';
 import '../hospital/request_repository.dart';
 
-/// Everything the Blood Bank Admin can do. Mock data in memory for now.
-/// TODO(firebase): donors -> Firestore `users` where role == 'donor';
-/// audit -> `auditLog`. Hospitals use a [HospitalRepository] when one is
-/// given. Disabling a hospital switches its staff off in their profiles
+/// Everything the Blood Bank Admin can do.
+///
+/// Data comes from Firestore through repositories (donors, campaigns,
+/// appointments, requests, hospitals, stock and stock asks). With none given
+/// it uses pretend data in memory, which is how the tests and offline work
+/// run. The Recent activity list is kept in memory for the session only.
 class AdminProvider extends ChangeNotifier {
   AdminProvider({
     DateTime Function()? clock,

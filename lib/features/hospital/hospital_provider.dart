@@ -13,10 +13,9 @@ import 'request_repository.dart';
 
 /// Everything the Healthcare Provider side can do, for one hospital.
 ///
-/// Requests come from a [RequestRepository] when one is given; the rest is
-/// mock data in memory for now.
-/// TODO(firebase): donors -> `users` where role == 'donor',
-/// stock -> `bloodBank/{centreId}/stock`.
+/// Everything comes from Firestore through repositories (requests, donors,
+/// blood bank stock and asks). With none given, it uses pretend data in
+/// memory, which is how the tests and offline work run.
 class HospitalProvider extends ChangeNotifier {
   HospitalProvider({
     String hospitalId = 'hkl',
@@ -345,7 +344,8 @@ class HospitalProvider extends ChangeNotifier {
       urgency: urgency,
       note: cleanNote,
       postedAt: _now(),
-      // TODO(firebase): a Cloud Function sends the push alerts.
+      // Donors see the request live while the app is open. Alerts to a closed
+      // phone need a Cloud Function, which needs the paid Firebase plan.
       alertedDonorIds: matchingDonors(type).map((d) => d.id).toSet(),
     );
     _requests = [..._requests, request];
@@ -415,7 +415,8 @@ class HospitalProvider extends ChangeNotifier {
 
   /// Asks the blood bank what it can send. The fake bank answers at once
   /// with stock of every safe type, capped at what's still needed.
-  /// TODO(firebase): write a stock request; the admin side answers it.
+  /// This is a quick look at the stock, not an order. Orders are made on the
+  /// Blood Bank page and answered by the admin.
   void askBloodBank(String requestId) {
     final r = _getActive(requestId);
     final available = BloodCompatibility.safeDonorsFor(r.bloodGroup)

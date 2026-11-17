@@ -143,7 +143,7 @@ class _RequestDetailPanelState extends State<RequestDetailPanel> {
                       .read<HospitalProvider>()
                       .markArrived(r.id, x.donorId)),
                   onDonated: (x) => _confirmDonated(r, x),
-                  // TODO(firebase): remove. Donors answer from their phones.
+                  // Offline only: online, donors answer from their phones.
                   onSimulate: context.read<HospitalProvider>().isLive
                       ? null
                       : () => _run(() {

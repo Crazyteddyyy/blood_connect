@@ -42,6 +42,10 @@ class AuthProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   bool get isLoggedIn => _status == AuthStatus.authenticated;
 
+  /// True when logins are pretend accounts on this device, not Firebase.
+  /// Only then are the test-login shortcuts shown.
+  bool get isOffline => _backend is LocalAuthBackend;
+
   /// Called at app start: restores the last sign-in, if any.
   Future<void> checkAuth() async {
     try {
@@ -140,7 +144,8 @@ class AuthProvider extends ChangeNotifier {
       _setLoading(false);
     }
   }
-  /// Dev-only: loads a hardcoded donor so the UI can be tested without a backend.
+  /// Offline only: loads a pretend donor so screens can be tried without a
+  /// backend. The login pages show its button only when [isOffline].
   Future<void> loginWithMockUser() async {
     _user = const UserModel(
       id: 'dev-001',

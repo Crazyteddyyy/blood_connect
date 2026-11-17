@@ -2,6 +2,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/validators.dart';
@@ -115,13 +116,15 @@ class _LoginScreenState extends State<LoginScreen>
   void _comingSoon(String provider) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text('$provider sign-in is coming soon.'),
-        behavior: SnackBarBehavior.floating,
-      ));
+      ..showSnackBar(
+        SnackBar(
+          content: Text('$provider sign-in is coming soon.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
   }
 
-  // ── Dev bypass (remove before production) ──
+  // Offline test login (hidden when Firebase is connected).
   Future<void> _devLogin() async {
     await context.read<AuthProvider>().loginWithMockUser();
     if (mounted) await _enterHome();
@@ -361,21 +364,23 @@ class _LoginScreenState extends State<LoginScreen>
                 ),
               ),
 
-              // ── Dev bypass (remove before production) ──
-              const SizedBox(height: 4),
-              Center(
-                child: TextButton.icon(
-                  onPressed: auth.isLoading ? null : _devLogin,
-                  icon: const Icon(Icons.developer_mode, size: 16),
-                  label: const Text(
-                    'Dev Login',
-                    style: TextStyle(fontFamily: 'Inter', fontSize: 13),
-                  ),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.textSecondary,
+              // Offline test login (hidden when Firebase is connected).
+              if (auth.isOffline) ...[
+                const SizedBox(height: 4),
+                Center(
+                  child: TextButton.icon(
+                    onPressed: auth.isLoading ? null : _devLogin,
+                    icon: const Icon(Icons.developer_mode, size: 16),
+                    label: const Text(
+                      'Dev Login',
+                      style: TextStyle(fontFamily: 'Inter', fontSize: 13),
+                    ),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.textSecondary,
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

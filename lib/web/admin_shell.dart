@@ -14,8 +14,7 @@ import 'admin/admin_stock_page.dart';
 import 'settings_page.dart';
 import 'widgets/staff_rail.dart';
 
-/// The blood bank this admin works at. Fake for now.
-/// TODO(firebase): comes from the admin's user record.
+/// The blood bank this admin works at. There is one blood bank for now.
 const bloodBankCentreId = 'pdn';
 
 /// The pages in the admin side menu, in order.
