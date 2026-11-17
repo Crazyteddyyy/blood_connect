@@ -156,7 +156,7 @@ class _LoginHero extends StatelessWidget {
         ),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Row(
@@ -182,6 +182,7 @@ class _LoginHero extends StatelessWidget {
           const SizedBox(height: 40),
           const Text(
             'Every unit counts.\nEvery minute too.',
+            textAlign: TextAlign.center,
             style: TextStyle(
                 color: Colors.white,
                 fontSize: 36,
@@ -191,6 +192,7 @@ class _LoginHero extends StatelessWidget {
           const SizedBox(height: 12),
           const Text(
             'One place for hospitals and the blood bank to reach donors fast.',
+            textAlign: TextAlign.center,
             style: TextStyle(color: Color(0xFFFFE0E0), fontSize: 16),
           ),
         ],
