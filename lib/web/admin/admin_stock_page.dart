@@ -7,6 +7,7 @@ import '../../features/auth/auth_provider.dart';
 import '../../features/hospital/hospital_models.dart';
 import '../widgets/request_widgets.dart';
 import '../widgets/stock_level_pill.dart';
+import '../widgets/page_banner.dart';
 
 /// The blood bank's stock, one number per blood type. The admin keeps it up
 /// to date; hospitals see it on their Blood Bank page.
@@ -18,9 +19,11 @@ class AdminStockPage extends StatelessWidget {
 
   void _change(BuildContext context, BankStock s, int units) {
     if (units < 0 || units > AdminProvider.maxStockUnits) return;
-    context
-        .read<AdminProvider>()
-        .setStock(s.bloodGroup, units, by: _admin(context));
+    context.read<AdminProvider>().setStock(
+      s.bloodGroup,
+      units,
+      by: _admin(context),
+    );
   }
 
   void _say(BuildContext context, String message) =>
@@ -30,9 +33,7 @@ class AdminStockPage extends StatelessWidget {
 
   void _send(BuildContext context, BankOrder o, int units) {
     try {
-      context
-          .read<AdminProvider>()
-          .sendOrder(o.id, units, by: _admin(context));
+      context.read<AdminProvider>().sendOrder(o.id, units, by: _admin(context));
       _say(context, 'Sent $units ${o.bloodGroup} to ${_who(o)}.');
     } on StateError catch (e) {
       _say(context, e.message);
@@ -74,10 +75,18 @@ class AdminStockPage extends StatelessWidget {
         if (admin.stockError != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text(admin.stockError!,
-                style: const TextStyle(color: AppColors.error)),
+            child: Text(
+              admin.stockError!,
+              style: const TextStyle(color: AppColors.error),
+            ),
           ),
-        Text('Blood Stock', style: Theme.of(context).textTheme.headlineSmall),
+        PageBanner(
+          icon: Icons.inventory_2,
+          child: Text(
+            'Blood Stock',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+        ),
         const SizedBox(height: 4),
         Text(
           short == 0
@@ -100,32 +109,37 @@ class AdminStockPage extends StatelessWidget {
                 ],
                 rows: [
                   for (final s in stock)
-                    DataRow(cells: [
-                      DataCell(BloodTypeTag(s.bloodGroup)),
-                      DataCell(Text('${s.units}')),
-                      DataCell(StockLevelPill(s.level)),
-                      DataCell(Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            tooltip: 'One less ${s.bloodGroup}',
-                            onPressed: s.units > 0
-                                ? () => _change(context, s, s.units - 1)
-                                : null,
-                            icon: const Icon(Icons.remove_circle_outline),
+                    DataRow(
+                      cells: [
+                        DataCell(BloodTypeTag(s.bloodGroup)),
+                        DataCell(Text('${s.units}')),
+                        DataCell(StockLevelPill(s.level)),
+                        DataCell(
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'One less ${s.bloodGroup}',
+                                onPressed: s.units > 0
+                                    ? () => _change(context, s, s.units - 1)
+                                    : null,
+                                icon: const Icon(Icons.remove_circle_outline),
+                              ),
+                              IconButton(
+                                tooltip: 'One more ${s.bloodGroup}',
+                                onPressed: () =>
+                                    _change(context, s, s.units + 1),
+                                icon: const Icon(Icons.add_circle_outline),
+                              ),
+                              TextButton(
+                                onPressed: () => _edit(context, s),
+                                child: const Text('Set units'),
+                              ),
+                            ],
                           ),
-                          IconButton(
-                            tooltip: 'One more ${s.bloodGroup}',
-                            onPressed: () => _change(context, s, s.units + 1),
-                            icon: const Icon(Icons.add_circle_outline),
-                          ),
-                          TextButton(
-                            onPressed: () => _edit(context, s),
-                            child: const Text('Set units'),
-                          ),
-                        ],
-                      )),
-                    ]),
+                        ),
+                      ],
+                    ),
                 ],
               ),
             ),
@@ -140,12 +154,13 @@ class AdminStockPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 24),
-        Text('Stock requests',
-            style: Theme.of(context).textTheme.titleLarge),
+        Text('Stock requests', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 4),
         if (admin.orderError != null)
-          Text(admin.orderError!,
-              style: const TextStyle(color: AppColors.error)),
+          Text(
+            admin.orderError!,
+            style: const TextStyle(color: AppColors.error),
+          ),
         Text(
           waiting.isEmpty
               ? 'No hospital is waiting for blood.'
@@ -168,8 +183,10 @@ class AdminStockPage extends StatelessWidget {
                   onSendAll: () => _send(context, o, o.unitsAsked),
                   onSendSome: () => _sendSome(context, o),
                   onDecline: () {
-                    context.read<AdminProvider>().declineOrder(o.id,
-                        by: _admin(context));
+                    context.read<AdminProvider>().declineOrder(
+                      o.id,
+                      by: _admin(context),
+                    );
                     _say(context, 'Declined the ask from ${_who(o)}.');
                   },
                 ),
@@ -177,7 +194,8 @@ class AdminStockPage extends StatelessWidget {
                 ListTile(
                   leading: BloodTypeTag(o.bloodGroup),
                   title: Text(
-                      '${_who(o)}: ${o.unitsAsked} ${o.unitsAsked == 1 ? 'unit' : 'units'}'),
+                    '${_who(o)}: ${o.unitsAsked} ${o.unitsAsked == 1 ? 'unit' : 'units'}',
+                  ),
                   subtitle: Text(timeAgo(o.askedAt)),
                   trailing: Text(
                     o.status == BankOrderStatus.declined
@@ -221,8 +239,10 @@ class _SetUnitsDialogState extends State<_SetUnitsDialog> {
   void _save() {
     final n = int.tryParse(_text.text.trim());
     if (n == null || n < 0 || n > AdminProvider.maxStockUnits) {
-      setState(() => _error =
-          'Type a whole number from 0 to ${AdminProvider.maxStockUnits}.');
+      setState(
+        () => _error =
+            'Type a whole number from 0 to ${AdminProvider.maxStockUnits}.',
+      );
       return;
     }
     Navigator.pop(context, n);
@@ -295,11 +315,14 @@ class _WaitingTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                    '$who asks for ${o.unitsAsked} '
-                    '${o.unitsAsked == 1 ? 'unit' : 'units'}',
-                    style: const TextStyle(fontWeight: FontWeight.w600)),
-                Text('${timeAgo(o.askedAt)}. In stock: $inStock.',
-                    style: const TextStyle(color: AppColors.textSecondary)),
+                  '$who asks for ${o.unitsAsked} '
+                  '${o.unitsAsked == 1 ? 'unit' : 'units'}',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  '${timeAgo(o.askedAt)}. In stock: $inStock.',
+                  style: const TextStyle(color: AppColors.textSecondary),
+                ),
               ],
             ),
           ),
@@ -326,6 +349,7 @@ class _WaitingTile extends StatelessWidget {
     );
   }
 }
+
 class _SendSomeDialog extends StatefulWidget {
   final BankOrder order;
   final int most;
@@ -352,14 +376,17 @@ class _SendSomeDialogState extends State<_SendSomeDialog> {
           ),
           SizedBox(
             width: 56,
-            child: Text('$_units',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge),
+            child: Text(
+              '$_units',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
           ),
           IconButton.outlined(
             tooltip: 'More units',
-            onPressed:
-                _units < widget.most ? () => setState(() => _units++) : null,
+            onPressed: _units < widget.most
+                ? () => setState(() => _units++)
+                : null,
             icon: const Icon(Icons.add),
           ),
         ],

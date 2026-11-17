@@ -10,6 +10,7 @@ import '../../features/auth/auth_provider.dart';
 import '../../features/home/donor_progress.dart';
 import '../../features/map/centre_model.dart';
 import 'outcome_pill.dart';
+import '../widgets/page_banner.dart';
 
 /// Bookings across all centres. Mark who came, who did not, or cancel.
 class AdminAppointmentsPage extends StatefulWidget {
@@ -61,7 +62,8 @@ class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
     final warning = admin.appointmentWarning(a.id);
     _act(
       title: "Record $name's donation?",
-      message: 'This adds one donation to their record and starts their '
+      message:
+          'This adds one donation to their record and starts their '
           'rest period.'
           '${warning == null ? '' : '\n\nHeads-up: $warning'}',
       action: 'Record donation',
@@ -71,22 +73,22 @@ class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
   }
 
   void _noShow(AdminAppointment a, String name) => _act(
-        title: 'Mark $name as a no-show?',
-        message: 'They did not come to this appointment.',
-        action: 'Mark no-show',
-        change: (p) => p.markNoShow(a.id, by: _admin),
-        done: '$name marked as a no-show.',
-      );
+    title: 'Mark $name as a no-show?',
+    message: 'They did not come to this appointment.',
+    action: 'Mark no-show',
+    change: (p) => p.markNoShow(a.id, by: _admin),
+    done: '$name marked as a no-show.',
+  );
 
   void _cancel(AdminAppointment a, String name) => _act(
-        title: 'Cancel this appointment?',
-        message: "$name's booking will be cancelled.",
-        action: 'Cancel appointment',
-        cancelLabel: 'Keep it',
-        destructive: true,
-        change: (p) => p.cancelAppointment(a.id, by: _admin),
-        done: 'Appointment cancelled.',
-      );
+    title: 'Cancel this appointment?',
+    message: "$name's booking will be cancelled.",
+    action: 'Cancel appointment',
+    cancelLabel: 'Keep it',
+    destructive: true,
+    change: (p) => p.cancelAppointment(a.id, by: _admin),
+    done: 'Appointment cancelled.',
+  );
 
   /// "Today, 9:30 AM", "Tomorrow, 10:00 AM", "Yesterday, ...", "Sat, 7 Nov, ..."
   static String _when(AdminProvider admin, DateTime t) {
@@ -112,10 +114,18 @@ class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
         if (context.watch<AdminProvider>().appointmentError != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text(context.watch<AdminProvider>().appointmentError!,
-                style: const TextStyle(color: AppColors.error)),
+            child: Text(
+              context.watch<AdminProvider>().appointmentError!,
+              style: const TextStyle(color: AppColors.error),
+            ),
           ),
-        Text('Appointments', style: Theme.of(context).textTheme.headlineSmall),
+        PageBanner(
+          icon: Icons.event,
+          child: Text(
+            'Appointments',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+        ),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
@@ -138,11 +148,14 @@ class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
               value: _centreId,
               items: [
                 const DropdownMenuItem<String?>(
-                    value: null, child: Text('All centres')),
+                  value: null,
+                  child: Text('All centres'),
+                ),
                 for (final id in admin.appointmentCentreIds)
                   DropdownMenuItem<String?>(
-                      value: id,
-                      child: Text(CentreModel.byId(id)?.name ?? id)),
+                    value: id,
+                    child: Text(CentreModel.byId(id)?.name ?? id),
+                  ),
               ],
               onChanged: (v) => setState(() => _centreId = v),
             ),
@@ -168,9 +181,7 @@ class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
                         DataColumn(label: Text('Status')),
                         DataColumn(label: Text('')),
                       ],
-                      rows: [
-                        for (final a in shown) _row(admin, a),
-                      ],
+                      rows: [for (final a in shown) _row(admin, a)],
                     ),
                   ),
                 ),
@@ -193,56 +204,64 @@ class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
     final warning = confirmed ? admin.appointmentWarning(a.id) : null;
     final started = admin.hasStarted(a);
 
-    return DataRow(cells: [
-      DataCell(Text(_when(admin, a.dateTime))),
-      DataCell(Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
-          if (warning != null)
-            Tooltip(
-              message: warning,
-              child: const Padding(
-                padding: EdgeInsets.only(left: 6),
-                child: Icon(Icons.warning_amber_rounded,
-                    size: 18, color: AppColors.warning),
-              ),
-            ),
-        ],
-      )),
-      DataCell(Text(a.type.label)),
-      DataCell(Text(CentreModel.byId(a.centreId)?.name ?? a.centreId)),
-      DataCell(AppointmentOutcomePill(a.status)),
-      DataCell(
-        confirmed
-            ? Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Tooltip(
-                    message: started ? '' : 'Only on the day',
-                    child: FilledButton(
-                      onPressed:
-                          started ? () => _complete(admin, a, name) : null,
-                      child: const Text('Completed'),
+    return DataRow(
+      cells: [
+        DataCell(Text(_when(admin, a.dateTime))),
+        DataCell(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
+              if (warning != null)
+                Tooltip(
+                  message: warning,
+                  child: const Padding(
+                    padding: EdgeInsets.only(left: 6),
+                    child: Icon(
+                      Icons.warning_amber_rounded,
+                      size: 18,
+                      color: AppColors.warning,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Tooltip(
-                    message: started ? '' : 'Only on the day',
-                    child: OutlinedButton(
-                      onPressed: started ? () => _noShow(a, name) : null,
-                      child: const Text('No-show'),
+                ),
+            ],
+          ),
+        ),
+        DataCell(Text(a.type.label)),
+        DataCell(Text(CentreModel.byId(a.centreId)?.name ?? a.centreId)),
+        DataCell(AppointmentOutcomePill(a.status)),
+        DataCell(
+          confirmed
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Tooltip(
+                      message: started ? '' : 'Only on the day',
+                      child: FilledButton(
+                        onPressed: started
+                            ? () => _complete(admin, a, name)
+                            : null,
+                        child: const Text('Completed'),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  TextButton(
-                    onPressed: () => _cancel(a, name),
-                    child: const Text('Cancel'),
-                  ),
-                ],
-              )
-            : const SizedBox.shrink(),
-      ),
-    ]);
+                    const SizedBox(width: 8),
+                    Tooltip(
+                      message: started ? '' : 'Only on the day',
+                      child: OutlinedButton(
+                        onPressed: started ? () => _noShow(a, name) : null,
+                        child: const Text('No-show'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    TextButton(
+                      onPressed: () => _cancel(a, name),
+                      child: const Text('Cancel'),
+                    ),
+                  ],
+                )
+              : const SizedBox.shrink(),
+        ),
+      ],
+    );
   }
 }

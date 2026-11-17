@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/confirmation_dialog.dart';
 import '../features/auth/auth_provider.dart';
+import 'widgets/page_banner.dart';
 
 /// Who is logged in, where they work, and Log Out.
 /// Shared by the hospital and admin websites.
@@ -43,7 +44,13 @@ class SettingsPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Text('Settings', style: Theme.of(context).textTheme.headlineSmall),
+        PageBanner(
+          icon: Icons.settings,
+          child: Text(
+            'Settings',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+        ),
         const SizedBox(height: 16),
         Card(
           child: Column(
@@ -62,8 +69,10 @@ class SettingsPage extends StatelessWidget {
               const Divider(height: 1),
               ListTile(
                 leading: const Icon(Icons.logout, color: AppColors.error),
-                title: const Text('Log Out',
-                    style: TextStyle(color: AppColors.error)),
+                title: const Text(
+                  'Log Out',
+                  style: TextStyle(color: AppColors.error),
+                ),
                 onTap: () => _logout(context),
               ),
             ],

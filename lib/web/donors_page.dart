@@ -7,6 +7,7 @@ import '../features/hospital/blood_compatibility.dart';
 import '../features/hospital/hospital_models.dart';
 import '../features/hospital/hospital_provider.dart';
 import 'widgets/request_widgets.dart';
+import 'widgets/page_banner.dart';
 
 /// Search registered donors who can safely give to a patient.
 /// Hospitals see name, blood type, distance and rest period only.
@@ -49,21 +50,30 @@ class _DonorsPageState extends State<DonorsPage> {
     final h = context.watch<HospitalProvider>();
     final donors = _type == null
         ? const <DonorCandidate>[]
-        : h.matchingDonors(
-            _type!,
-            maxKm: _km,
-            canDonateNowOnly: _canNow,
-            query: _search.text,
-          )
-            .where((d) => !_sameOnly || d.bloodGroup == _type)
-            .toList();
+        : h
+              .matchingDonors(
+                _type!,
+                maxKm: _km,
+                canDonateNowOnly: _canNow,
+                query: _search.text,
+              )
+              .where((d) => !_sameOnly || d.bloodGroup == _type)
+              .toList();
 
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Text('Find Donors', style: Theme.of(context).textTheme.headlineSmall),
-        const Text('Donors whose blood is safe for the patient are shown. '
-            'That includes other types, such as O- for any patient.'),
+        PageBanner(
+          icon: Icons.group,
+          child: Text(
+            'Find Donors',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+        ),
+        const Text(
+          'Donors whose blood is safe for the patient are shown. '
+          'That includes other types, such as O- for any patient.',
+        ),
         const SizedBox(height: 16),
         Card(
           child: Padding(
@@ -71,8 +81,10 @@ class _DonorsPageState extends State<DonorsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text("Patient's blood type",
-                    style: Theme.of(context).textTheme.labelLarge),
+                Text(
+                  "Patient's blood type",
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -103,17 +115,17 @@ class _DonorsPageState extends State<DonorsPage> {
                       onSelected: (v) => setState(() => _canNow = v),
                     ),
                     if (h.hasDistances)
-                    SegmentedButton<double>(
-                      showSelectedIcon: false,
-                      segments: const [
-                        ButtonSegment(value: 5, label: Text('5 km')),
-                        ButtonSegment(value: 10, label: Text('10 km')),
-                        ButtonSegment(value: 20, label: Text('20 km')),
-                      ],
-                      selected: {_km},
-                      onSelectionChanged: (s) =>
-                          setState(() => _km = s.first),
-                    ),
+                      SegmentedButton<double>(
+                        showSelectedIcon: false,
+                        segments: const [
+                          ButtonSegment(value: 5, label: Text('5 km')),
+                          ButtonSegment(value: 10, label: Text('10 km')),
+                          ButtonSegment(value: 20, label: Text('20 km')),
+                        ],
+                        selected: {_km},
+                        onSelectionChanged: (s) =>
+                            setState(() => _km = s.first),
+                      ),
                     SizedBox(
                       width: 240,
                       child: TextField(
@@ -138,8 +150,10 @@ class _DonorsPageState extends State<DonorsPage> {
           const Card(
             child: Padding(
               padding: EdgeInsets.all(24),
-              child: Text("Pick the patient's blood type to see donors "
-                  'who can safely give.'),
+              child: Text(
+                "Pick the patient's blood type to see donors "
+                'who can safely give.',
+              ),
             ),
           )
         else ...[
@@ -153,8 +167,10 @@ class _DonorsPageState extends State<DonorsPage> {
             child: donors.isEmpty
                 ? const Padding(
                     padding: EdgeInsets.all(24),
-                    child: Text('No one matches. Try a wider distance, or '
-                        'turn off "Can donate now".'),
+                    child: Text(
+                      'No one matches. Try a wider distance, or '
+                      'turn off "Can donate now".',
+                    ),
                   )
                 : SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
@@ -166,28 +182,39 @@ class _DonorsPageState extends State<DonorsPage> {
                           DataColumn(label: Text('Type')),
                           if (h.hasDistances)
                             const DataColumn(
-                                label: Text('Distance'), numeric: true),
+                              label: Text('Distance'),
+                              numeric: true,
+                            ),
                           DataColumn(label: Text('Last donation')),
                           DataColumn(label: Text('Status')),
                           DataColumn(label: Text('')),
                         ],
                         rows: [
                           for (final d in donors)
-                            DataRow(cells: [
-                              DataCell(Text(d.name,
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w600))),
-                              DataCell(BloodTypeTag(d.bloodGroup)),
-                              if (h.hasDistances)
-                                DataCell(Text('${d.distanceKm} km')),
-                              DataCell(Text(_lastDonation(h, d))),
-                              DataCell(_status(h, d)),
-                              DataCell(_AlertCell(
-                                donor: d,
-                                patientType: _type!,
-                                onAlert: _alert,
-                              )),
-                            ]),
+                            DataRow(
+                              cells: [
+                                DataCell(
+                                  Text(
+                                    d.name,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                DataCell(BloodTypeTag(d.bloodGroup)),
+                                if (h.hasDistances)
+                                  DataCell(Text('${d.distanceKm} km')),
+                                DataCell(Text(_lastDonation(h, d))),
+                                DataCell(_status(h, d)),
+                                DataCell(
+                                  _AlertCell(
+                                    donor: d,
+                                    patientType: _type!,
+                                    onAlert: _alert,
+                                  ),
+                                ),
+                              ],
+                            ),
                         ],
                       ),
                     ),
@@ -215,10 +242,17 @@ class _DonorsPageState extends State<DonorsPage> {
   Widget _status(HospitalProvider h, DonorCandidate d) {
     final left = h.restDaysLeft(d);
     if (left == 0) {
-      return const _Tag('Can donate', AppColors.success, AppColors.successLight);
+      return const _Tag(
+        'Can donate',
+        AppColors.success,
+        AppColors.successLight,
+      );
     }
-    return _Tag('Rest $left more ${left == 1 ? 'day' : 'days'}',
-        AppColors.warning, AppColors.warningLight);
+    return _Tag(
+      'Rest $left more ${left == 1 ? 'day' : 'days'}',
+      AppColors.warning,
+      AppColors.warningLight,
+    );
   }
 }
 
@@ -243,17 +277,22 @@ class _AlertCell extends StatelessWidget {
     if (requests.isEmpty) {
       return Tooltip(
         message: 'Post a $patientType request first, then alert donors.',
-        child: const Text('No open request',
-            style: TextStyle(color: AppColors.textSecondary)),
+        child: const Text(
+          'No open request',
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
       );
     }
     // Requests this donor has not been asked about or answered yet.
-    final answered =
-        requests.where((r) => r.responses.any((x) => x.donorId == donor.id));
+    final answered = requests.where(
+      (r) => r.responses.any((x) => x.donorId == donor.id),
+    );
     final todo = requests
-        .where((r) =>
-            !r.alertedDonorIds.contains(donor.id) &&
-            !r.responses.any((x) => x.donorId == donor.id))
+        .where(
+          (r) =>
+              !r.alertedDonorIds.contains(donor.id) &&
+              !r.responses.any((x) => x.donorId == donor.id),
+        )
         .toList();
 
     if (todo.isEmpty) {
@@ -274,8 +313,10 @@ class _AlertCell extends StatelessWidget {
         for (final r in todo)
           PopupMenuItem(
             value: r,
-            child: Text('${r.bloodGroup} · ${r.donorsNeeded} donors · '
-                '${timeAgo(r.postedAt)}'),
+            child: Text(
+              '${r.bloodGroup} · ${r.donorsNeeded} donors · '
+              '${timeAgo(r.postedAt)}',
+            ),
           ),
       ],
       child: const Chip(label: Text('Alert for…')),
@@ -293,11 +334,14 @@ class _Tag extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration:
-          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
-      child: Text(text,
-          style:
-              TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fg)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fg),
+      ),
     );
   }
 }

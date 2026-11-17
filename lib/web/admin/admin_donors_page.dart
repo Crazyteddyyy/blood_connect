@@ -9,6 +9,7 @@ import '../../features/hospital/blood_compatibility.dart';
 import '../widgets/request_widgets.dart';
 import 'donor_detail_panel.dart';
 import 'donor_status_pill.dart';
+import '../widgets/page_banner.dart';
 
 /// Every registered donor. Search, filter, and open one to check
 /// eligibility or switch the account off.
@@ -45,18 +46,27 @@ class _AdminDonorsPageState extends State<AdminDonorsPage> {
         if (admin.donorError != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text(admin.donorError!,
-                style: const TextStyle(color: AppColors.error)),
-          ),
-        Row(
-          children: [
-            Expanded(
-              child: Text('Donors',
-                  style: Theme.of(context).textTheme.headlineSmall),
+            child: Text(
+              admin.donorError!,
+              style: const TextStyle(color: AppColors.error),
             ),
-            Text('${shown.length} of ${admin.totalDonors}',
-                style: const TextStyle(color: AppColors.textSecondary)),
-          ],
+          ),
+        PageBanner(
+          icon: Icons.favorite,
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Donors',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+              ),
+              Text(
+                '${shown.length} of ${admin.totalDonors}',
+                style: const TextStyle(color: Colors.white70),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         Card(
@@ -106,7 +116,9 @@ class _AdminDonorsPageState extends State<AdminDonorsPage> {
                       hint: const Text('Blood type'),
                       items: [
                         const DropdownMenuItem<String?>(
-                            value: null, child: Text('All blood types')),
+                          value: null,
+                          child: Text('All blood types'),
+                        ),
                         for (final t in BloodCompatibility.types)
                           DropdownMenuItem<String?>(value: t, child: Text(t)),
                       ],
@@ -144,9 +156,14 @@ class _AdminDonorsPageState extends State<AdminDonorsPage> {
                             onSelectChanged: (_) =>
                                 showDonorPanel(context, d.id),
                             cells: [
-                              DataCell(Text(d.name,
+                              DataCell(
+                                Text(
+                                  d.name,
                                   style: const TextStyle(
-                                      fontWeight: FontWeight.w600))),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
                               DataCell(BloodTypeTag(d.bloodGroup)),
                               DataCell(Text('${d.donationCount}')),
                               DataCell(Text(_last(admin, d))),

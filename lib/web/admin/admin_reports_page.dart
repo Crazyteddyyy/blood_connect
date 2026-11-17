@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../features/admin/admin_models.dart';
 import '../../features/admin/admin_provider.dart';
 import '../../features/home/donor_progress.dart';
+import '../widgets/page_banner.dart';
 
 /// The numbers, counted from the data right now.
 class AdminReportsPage extends StatelessWidget {
@@ -16,9 +17,11 @@ class AdminReportsPage extends StatelessWidget {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(
-        content: Text('Report copied. Paste it into Excel or Google Sheets.'),
-      ));
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Report copied. Paste it into Excel or Google Sheets.'),
+        ),
+      );
   }
 
   @override
@@ -30,21 +33,28 @@ class AdminReportsPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text('Reports',
-                  style: Theme.of(context).textTheme.headlineSmall),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => _copy(context, report),
-              icon: const Icon(Icons.copy),
-              label: const Text('Copy as CSV'),
-            ),
-          ],
+        PageBanner(
+          icon: Icons.bar_chart,
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Reports',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => _copy(context, report),
+                icon: const Icon(Icons.copy),
+                label: const Text('Copy as CSV'),
+              ),
+            ],
+          ),
         ),
-        Text('As of ${weekdayDate(d)} ${d.year}',
-            style: const TextStyle(color: AppColors.textSecondary)),
+        Text(
+          'As of ${weekdayDate(d)} ${d.year}',
+          style: const TextStyle(color: AppColors.textSecondary),
+        ),
         const SizedBox(height: 16),
         Wrap(
           spacing: 16,
@@ -107,13 +117,16 @@ class _SectionCard extends StatelessWidget {
                               minHeight: 6,
                               backgroundColor: AppColors.divider,
                               valueColor: const AlwaysStoppedAnimation(
-                                  AppColors.primary),
+                                AppColors.primary,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    Text(r.value,
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Text(
+                      r.value,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
                   ],
                 ),
               ),

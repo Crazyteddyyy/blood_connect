@@ -7,6 +7,7 @@ import '../features/hospital/hospital_provider.dart';
 import 'hospital_shell.dart';
 import 'request_detail_panel.dart';
 import 'widgets/request_widgets.dart';
+import 'widgets/page_banner.dart';
 
 enum RequestFilter { active, past, all }
 
@@ -37,18 +38,18 @@ class _RequestsPageState extends State<RequestsPage> {
     };
     final list = [...base];
     int cmp(HospitalRequest a, HospitalRequest b) => switch (_sortBy) {
-          _SortBy.type => a.bloodGroup.compareTo(b.bloodGroup),
-          _SortBy.needed => a.donorsNeeded.compareTo(b.donorsNeeded),
-          _SortBy.posted => a.postedAt.compareTo(b.postedAt),
-        };
+      _SortBy.type => a.bloodGroup.compareTo(b.bloodGroup),
+      _SortBy.needed => a.donorsNeeded.compareTo(b.donorsNeeded),
+      _SortBy.posted => a.postedAt.compareTo(b.postedAt),
+    };
     list.sort((a, b) => _ascending ? cmp(a, b) : cmp(b, a));
     return list;
   }
 
   void _sort(_SortBy by, bool ascending) => setState(() {
-        _sortBy = by;
-        _ascending = ascending;
-      });
+    _sortBy = by;
+    _ascending = ascending;
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -66,32 +67,41 @@ class _RequestsPageState extends State<RequestsPage> {
         if (context.watch<HospitalProvider>().syncError != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text(context.watch<HospitalProvider>().syncError!,
-                style: const TextStyle(color: AppColors.error)),
+            child: Text(
+              context.watch<HospitalProvider>().syncError!,
+              style: const TextStyle(color: AppColors.error),
+            ),
           ),
-        Row(
-          children: [
-            Expanded(
-              child: Text('Emergency Requests',
-                  style: Theme.of(context).textTheme.headlineSmall),
-            ),
-            FilledButton.icon(
-              onPressed: () => HospitalShell.newRequest(context),
-              icon: const Icon(Icons.add),
-              label: const Text('New Request'),
-            ),
-          ],
+        PageBanner(
+          icon: Icons.emergency,
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Emergency Requests',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+              ),
+              FilledButton.icon(
+                onPressed: () => HospitalShell.newRequest(context),
+                icon: const Icon(Icons.add),
+                label: const Text('New Request'),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         SegmentedButton<RequestFilter>(
           showSelectedIcon: false,
           segments: [
             ButtonSegment(
-                value: RequestFilter.active,
-                label: Text('Active (${h.activeRequests.length})')),
+              value: RequestFilter.active,
+              label: Text('Active (${h.activeRequests.length})'),
+            ),
             ButtonSegment(
-                value: RequestFilter.past,
-                label: Text('Past (${h.pastRequests.length})')),
+              value: RequestFilter.past,
+              label: Text('Past (${h.pastRequests.length})'),
+            ),
             const ButtonSegment(value: RequestFilter.all, label: Text('All')),
           ],
           selected: {_filter},
@@ -101,62 +111,65 @@ class _RequestsPageState extends State<RequestsPage> {
         ..._layout(
           context,
           table: Card(
-          child: rows.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(switch (_filter) {
-                    RequestFilter.active => 'No active requests.',
-                    RequestFilter.past => 'No past requests yet.',
-                    RequestFilter.all => 'No requests yet.',
-                  }),
-                )
-              : SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minWidth: 720),
-                    child: DataTable(
-                      showCheckboxColumn: false,
-                      sortColumnIndex: sortIndex,
-                      sortAscending: _ascending,
-                      columns: [
-                        DataColumn(
+            child: rows.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(switch (_filter) {
+                      RequestFilter.active => 'No active requests.',
+                      RequestFilter.past => 'No past requests yet.',
+                      RequestFilter.all => 'No requests yet.',
+                    }),
+                  )
+                : SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 720),
+                      child: DataTable(
+                        showCheckboxColumn: false,
+                        sortColumnIndex: sortIndex,
+                        sortAscending: _ascending,
+                        columns: [
+                          DataColumn(
                             label: const Text('Type'),
-                            onSort: (_, asc) => _sort(_SortBy.type, asc)),
-                        DataColumn(
+                            onSort: (_, asc) => _sort(_SortBy.type, asc),
+                          ),
+                          DataColumn(
                             label: const Text('Needed'),
                             numeric: true,
-                            onSort: (_, asc) => _sort(_SortBy.needed, asc)),
-                        const DataColumn(label: Text('Urgency')),
-                        DataColumn(
-                            label: const Text('Posted'),
-                            onSort: (_, asc) => _sort(_SortBy.posted, asc)),
-                        const DataColumn(label: Text('Progress')),
-                        const DataColumn(label: Text('Status')),
-                      ],
-                      rows: [
-                        for (final r in rows)
-                          DataRow(
-                            selected: r.id == widget.selectedId,
-                            color: WidgetStateProperty.resolveWith(
-                              (s) => s.contains(WidgetState.selected)
-                                  ? AppColors.errorLight
-                                  : null,
-                            ),
-                            onSelectChanged: (_) => widget.onSelect(r.id),
-                            cells: [
-                              DataCell(BloodTypeTag(r.bloodGroup)),
-                              DataCell(Text('${r.donorsNeeded}')),
-                              DataCell(Text(r.urgency.label)),
-                              DataCell(Text(timeAgo(r.postedAt))),
-                              DataCell(RequestProgress(r)),
-                              DataCell(StatusPill(r.status)),
-                            ],
+                            onSort: (_, asc) => _sort(_SortBy.needed, asc),
                           ),
-                      ],
+                          const DataColumn(label: Text('Urgency')),
+                          DataColumn(
+                            label: const Text('Posted'),
+                            onSort: (_, asc) => _sort(_SortBy.posted, asc),
+                          ),
+                          const DataColumn(label: Text('Progress')),
+                          const DataColumn(label: Text('Status')),
+                        ],
+                        rows: [
+                          for (final r in rows)
+                            DataRow(
+                              selected: r.id == widget.selectedId,
+                              color: WidgetStateProperty.resolveWith(
+                                (s) => s.contains(WidgetState.selected)
+                                    ? AppColors.errorLight
+                                    : null,
+                              ),
+                              onSelectChanged: (_) => widget.onSelect(r.id),
+                              cells: [
+                                DataCell(BloodTypeTag(r.bloodGroup)),
+                                DataCell(Text('${r.donorsNeeded}')),
+                                DataCell(Text(r.urgency.label)),
+                                DataCell(Text(timeAgo(r.postedAt))),
+                                DataCell(RequestProgress(r)),
+                                DataCell(StatusPill(r.status)),
+                              ],
+                            ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-        ),
+          ),
         ),
       ],
     );

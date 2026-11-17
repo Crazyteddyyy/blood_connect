@@ -9,6 +9,7 @@ import '../features/map/centre_model.dart';
 import 'hospital_shell.dart';
 import 'widgets/request_widgets.dart';
 import 'widgets/stat_card.dart';
+import 'widgets/page_banner.dart';
 
 /// The first page: key numbers, and the requests that need attention.
 class DashboardPage extends StatelessWidget {
@@ -27,24 +28,29 @@ class DashboardPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Hello, ${user?.name ?? ''}',
-                      style: Theme.of(context).textTheme.headlineSmall),
-                  Text(name),
-                ],
+        PageBanner(
+          icon: Icons.waving_hand,
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Hello, ${user?.name ?? ''}',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    Text(name),
+                  ],
+                ),
               ),
-            ),
-            FilledButton.icon(
-              onPressed: () => HospitalShell.newRequest(context),
-              icon: const Icon(Icons.add),
-              label: const Text('New Request'),
-            ),
-          ],
+              FilledButton.icon(
+                onPressed: () => HospitalShell.newRequest(context),
+                icon: const Icon(Icons.add),
+                label: const Text('New Request'),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 20),
         Wrap(
@@ -52,19 +58,22 @@ class DashboardPage extends StatelessWidget {
           runSpacing: 12,
           children: [
             StatCard(
-                label: 'Open requests',
-                icon: Icons.notifications_active_outlined,
-                value: '${hospital.openCount}'),
+              label: 'Open requests',
+              icon: Icons.notifications_active_outlined,
+              value: '${hospital.openCount}',
+            ),
             StatCard(
-                label: 'Donors on the way',
-                icon: Icons.directions_walk,
-                color: AppColors.info,
-                value: '${hospital.donorsOnTheWay}'),
+              label: 'Donors on the way',
+              icon: Icons.directions_walk,
+              color: AppColors.info,
+              value: '${hospital.donorsOnTheWay}',
+            ),
             StatCard(
-                label: 'Filled this month',
-                icon: Icons.task_alt,
-                color: AppColors.success,
-                value: '${hospital.filledThisMonth}'),
+              label: 'Filled this month',
+              icon: Icons.task_alt,
+              color: AppColors.success,
+              value: '${hospital.filledThisMonth}',
+            ),
             StatCard(
               label: 'Blood types low at the bank',
               icon: Icons.water_drop_outlined,
@@ -77,8 +86,10 @@ class DashboardPage extends StatelessWidget {
         const SizedBox(height: 24),
         Row(
           children: [
-            Text('Active requests',
-                style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              'Active requests',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const Spacer(),
             TextButton(
               onPressed: () =>
@@ -91,8 +102,10 @@ class DashboardPage extends StatelessWidget {
           child: active.isEmpty
               ? const Padding(
                   padding: EdgeInsets.all(24),
-                  child: Text('No active requests. Post one when a patient '
-                      'needs blood.'),
+                  child: Text(
+                    'No active requests. Post one when a patient '
+                    'needs blood.',
+                  ),
                 )
               : SingleChildScrollView(
                   scrollDirection: Axis.horizontal,

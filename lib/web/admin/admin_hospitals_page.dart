@@ -8,6 +8,7 @@ import '../../features/admin/admin_provider.dart';
 import '../../features/admin/staff_account_creator.dart';
 import '../../features/auth/auth_backend.dart';
 import '../../features/auth/auth_provider.dart';
+import '../widgets/page_banner.dart';
 
 /// The hospitals allowed to post emergencies. Hospital staff can't sign up
 /// themselves: the admin makes the account here.
@@ -40,7 +41,8 @@ class AdminHospitalsPage extends StatelessWidget {
       final ok = await ConfirmationDialog.show(
         context,
         title: 'Disable ${h.name}?',
-        message: 'Their staff will not be able to log in.'
+        message:
+            'Their staff will not be able to log in.'
             '${open == 0 ? '' : ' Their $open open ${open == 1 ? 'request stays' : 'requests stay'} open until you close ${open == 1 ? 'it' : 'them'}.'}',
         confirmLabel: 'Disable account',
         isDestructive: true,
@@ -61,28 +63,37 @@ class AdminHospitalsPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text('Hospital Accounts',
-                  style: Theme.of(context).textTheme.headlineSmall),
-            ),
-            FilledButton.icon(
-              onPressed: () => _add(context),
-              icon: const Icon(Icons.add),
-              label: const Text('Add Hospital'),
-            ),
-          ],
+        PageBanner(
+          icon: Icons.local_hospital,
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Hospital Accounts',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+              ),
+              FilledButton.icon(
+                onPressed: () => _add(context),
+                icon: const Icon(Icons.add),
+                label: const Text('Add Hospital'),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 4),
         if (admin.hospitalError != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text(admin.hospitalError!,
-                style: const TextStyle(color: AppColors.error)),
+            child: Text(
+              admin.hospitalError!,
+              style: const TextStyle(color: AppColors.error),
+            ),
           ),
-        Text('${admin.activeHospitalCount} of ${hospitals.length} active',
-            style: const TextStyle(color: AppColors.textSecondary)),
+        Text(
+          '${admin.activeHospitalCount} of ${hospitals.length} active',
+          style: const TextStyle(color: AppColors.textSecondary),
+        ),
         const SizedBox(height: 12),
         Card(
           child: SingleChildScrollView(
@@ -100,28 +111,34 @@ class AdminHospitalsPage extends StatelessWidget {
                 ],
                 rows: [
                   for (final h in hospitals)
-                    DataRow(cells: [
-                      DataCell(Text(h.name,
-                          style:
-                              const TextStyle(fontWeight: FontWeight.w600))),
-                      DataCell(Text(h.email)),
-                      DataCell(Text('${h.staffCount}')),
-                      DataCell(Text('${admin.openRequestsOf(h.id)}')),
-                      DataCell(_StatusPill(h.isActive)),
-                      DataCell(
-                        h.isActive
-                            ? OutlinedButton(
-                                style: OutlinedButton.styleFrom(
-                                    foregroundColor: AppColors.error),
-                                onPressed: () => _toggle(context, h),
-                                child: const Text('Disable'),
-                              )
-                            : FilledButton(
-                                onPressed: () => _toggle(context, h),
-                                child: const Text('Enable'),
-                              ),
-                      ),
-                    ]),
+                    DataRow(
+                      cells: [
+                        DataCell(
+                          Text(
+                            h.name,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        DataCell(Text(h.email)),
+                        DataCell(Text('${h.staffCount}')),
+                        DataCell(Text('${admin.openRequestsOf(h.id)}')),
+                        DataCell(_StatusPill(h.isActive)),
+                        DataCell(
+                          h.isActive
+                              ? OutlinedButton(
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.error,
+                                  ),
+                                  onPressed: () => _toggle(context, h),
+                                  child: const Text('Disable'),
+                                )
+                              : FilledButton(
+                                  onPressed: () => _toggle(context, h),
+                                  child: const Text('Enable'),
+                                ),
+                        ),
+                      ],
+                    ),
                 ],
               ),
             ),
@@ -150,11 +167,14 @@ class _StatusPill extends StatelessWidget {
     final bg = active ? AppColors.successLight : AppColors.background;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration:
-          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
-      child: Text(active ? 'Active' : 'Disabled',
-          style:
-              TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fg)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Text(
+        active ? 'Active' : 'Disabled',
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fg),
+      ),
     );
   }
 }
@@ -181,8 +201,10 @@ class _AddHospitalDialogState extends State<_AddHospitalDialog> {
 
   Future<void> _create() async {
     final admin = context.read<AdminProvider>();
-    final problem =
-        admin.validateHospital(name: _name.text, email: _email.text);
+    final problem = admin.validateHospital(
+      name: _name.text,
+      email: _email.text,
+    );
     if (problem != null) {
       setState(() => _error = problem);
       return;
@@ -258,8 +280,10 @@ class _AddHospitalDialogState extends State<_AddHospitalDialog> {
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
-                child: Text(_error!,
-                    style: const TextStyle(color: AppColors.error)),
+                child: Text(
+                  _error!,
+                  style: const TextStyle(color: AppColors.error),
+                ),
               ),
           ],
         ),

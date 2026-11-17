@@ -6,6 +6,7 @@ import '../features/hospital/hospital_models.dart';
 import '../features/hospital/hospital_provider.dart';
 import 'widgets/request_widgets.dart';
 import 'widgets/stock_level_pill.dart';
+import 'widgets/page_banner.dart';
 
 /// Blood bank stock the hospital can see, and a way to ask for units.
 class BankPage extends StatelessWidget {
@@ -33,7 +34,7 @@ class BankPage extends StatelessWidget {
     return o.isFull
         ? 'Blood bank can send all ${o.unitsAsked} units of ${o.bloodGroup}.'
         : 'Blood bank can send ${o.unitsOffered} of ${o.unitsAsked} units '
-            'of ${o.bloodGroup}.';
+              'of ${o.bloodGroup}.';
   }
 
   @override
@@ -46,7 +47,13 @@ class BankPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Text('Blood Bank', style: Theme.of(context).textTheme.headlineSmall),
+        PageBanner(
+          icon: Icons.bloodtype,
+          child: Text(
+            'Blood Bank',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+        ),
         const Text('Pusat Darah Negara · stock shared with your hospital'),
         const SizedBox(height: 16),
         if (short > 0)
@@ -59,13 +66,13 @@ class BankPage extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(Icons.warning_amber_rounded,
-                    color: AppColors.warning),
+                const Icon(
+                  Icons.warning_amber_rounded,
+                  color: AppColors.warning,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    '$short of 8 blood types are low or critical.',
-                  ),
+                  child: Text('$short of 8 blood types are low or critical.'),
                 ),
               ],
             ),
@@ -84,15 +91,19 @@ class BankPage extends StatelessWidget {
                 ],
                 rows: [
                   for (final s in stock)
-                    DataRow(cells: [
-                      DataCell(BloodTypeTag(s.bloodGroup)),
-                      DataCell(Text('${s.units}')),
-                      DataCell(StockLevelPill(s.level)),
-                      DataCell(OutlinedButton(
-                        onPressed: () => _ask(context, s.bloodGroup),
-                        child: const Text('Ask for units'),
-                      )),
-                    ]),
+                    DataRow(
+                      cells: [
+                        DataCell(BloodTypeTag(s.bloodGroup)),
+                        DataCell(Text('${s.units}')),
+                        DataCell(StockLevelPill(s.level)),
+                        DataCell(
+                          OutlinedButton(
+                            onPressed: () => _ask(context, s.bloodGroup),
+                            child: const Text('Ask for units'),
+                          ),
+                        ),
+                      ],
+                    ),
                 ],
               ),
             ),
@@ -112,30 +123,32 @@ class BankPage extends StatelessWidget {
                     for (final o in orders)
                       ListTile(
                         leading: BloodTypeTag(o.bloodGroup),
-                        title: Text('Asked for ${o.unitsAsked} '
-                            '${o.unitsAsked == 1 ? 'unit' : 'units'}'),
+                        title: Text(
+                          'Asked for ${o.unitsAsked} '
+                          '${o.unitsAsked == 1 ? 'unit' : 'units'}',
+                        ),
                         subtitle: Text(timeAgo(o.askedAt)),
                         trailing: Text(
                           o.isWaiting
                               ? 'Waiting for the blood bank'
                               : o.status == BankOrderStatus.declined
-                                  ? 'Declined'
-                          : o.unitsOffered == 0
+                              ? 'Declined'
+                              : o.unitsOffered == 0
                               ? 'None available'
                               : o.isFull
-                                  ? 'Bank can send all'
-                                  : 'Bank can send ${o.unitsOffered}',
+                              ? 'Bank can send all'
+                              : 'Bank can send ${o.unitsOffered}',
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             color: o.isWaiting
                                 ? AppColors.info
                                 : o.status == BankOrderStatus.declined
-                                    ? AppColors.error
-                                    : o.isFull
-                                        ? AppColors.success
-                                        : o.unitsOffered == 0
-                                            ? AppColors.error
-                                            : AppColors.warning,
+                                ? AppColors.error
+                                : o.isFull
+                                ? AppColors.success
+                                : o.unitsOffered == 0
+                                ? AppColors.error
+                                : AppColors.warning,
                           ),
                         ),
                       ),
@@ -172,9 +185,11 @@ class _AskDialogState extends State<_AskDialog> {
           ),
           SizedBox(
             width: 56,
-            child: Text('$_units',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge),
+            child: Text(
+              '$_units',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
           ),
           IconButton.outlined(
             tooltip: 'More units',

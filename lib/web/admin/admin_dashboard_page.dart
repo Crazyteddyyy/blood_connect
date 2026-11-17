@@ -13,6 +13,7 @@ import '../widgets/request_widgets.dart';
 import '../widgets/stat_card.dart';
 import 'outcome_pill.dart';
 import 'publish_request_dialog.dart';
+import '../widgets/page_banner.dart';
 
 /// The admin's first page: the key numbers, what needs doing, today's
 /// bookings, and what changed lately.
@@ -20,25 +21,25 @@ class AdminDashboardPage extends StatelessWidget {
   const AdminDashboardPage({super.key});
 
   static AdminPage _pageFor(AttentionKind kind) => switch (kind) {
-        AttentionKind.requestNeedsDonors => AdminPage.requests,
-        AttentionKind.appointmentsToMark => AdminPage.appointments,
-        AttentionKind.appointmentWarnings => AdminPage.appointments,
-      };
+    AttentionKind.requestNeedsDonors => AdminPage.requests,
+    AttentionKind.appointmentsToMark => AdminPage.appointments,
+    AttentionKind.appointmentWarnings => AdminPage.appointments,
+  };
 
   static (IconData, Color) _iconFor(AttentionKind kind) => switch (kind) {
-        AttentionKind.requestNeedsDonors => (
-            Icons.emergency_outlined,
-            AppColors.error
-          ),
-        AttentionKind.appointmentsToMark => (
-            Icons.event_busy_outlined,
-            AppColors.warning
-          ),
-        AttentionKind.appointmentWarnings => (
-            Icons.warning_amber_rounded,
-            AppColors.warning
-          ),
-      };
+    AttentionKind.requestNeedsDonors => (
+      Icons.emergency_outlined,
+      AppColors.error,
+    ),
+    AttentionKind.appointmentsToMark => (
+      Icons.event_busy_outlined,
+      AppColors.warning,
+    ),
+    AttentionKind.appointmentWarnings => (
+      Icons.warning_amber_rounded,
+      AppColors.warning,
+    ),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -54,24 +55,29 @@ class AdminDashboardPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Hello, ${user?.name ?? ''}',
-                      style: Theme.of(context).textTheme.headlineSmall),
-                  Text(bank),
-                ],
+        PageBanner(
+          icon: Icons.waving_hand,
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Hello, ${user?.name ?? ''}',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    Text(bank),
+                  ],
+                ),
               ),
-            ),
-            FilledButton.icon(
-              onPressed: () => publishAndAnnounce(context),
-              icon: const Icon(Icons.add),
-              label: const Text('Publish Request'),
-            ),
-          ],
+              FilledButton.icon(
+                onPressed: () => publishAndAnnounce(context),
+                icon: const Icon(Icons.add),
+                label: const Text('Publish Request'),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 20),
         Wrap(
@@ -111,8 +117,7 @@ class AdminDashboardPage extends StatelessWidget {
           title: 'Needs attention',
           child: attention.isEmpty
               ? const ListTile(
-                  leading:
-                      Icon(Icons.check_circle, color: AppColors.success),
+                  leading: Icon(Icons.check_circle, color: AppColors.success),
                   title: Text('All clear'),
                   subtitle: Text('Nothing needs you right now.'),
                 )
@@ -121,10 +126,12 @@ class AdminDashboardPage extends StatelessWidget {
                     for (final item in attention)
                       ListTile(
                         leading: CircleAvatar(
-                          backgroundColor:
-                              _iconFor(item.kind).$2.withValues(alpha: 0.12),
-                          child: Icon(_iconFor(item.kind).$1,
-                              color: _iconFor(item.kind).$2),
+                          backgroundColor: _iconFor(item.kind).$2
+                              .withValues(alpha: 0.12),
+                          child: Icon(
+                            _iconFor(item.kind).$1,
+                            color: _iconFor(item.kind).$2,
+                          ),
                         ),
                         title: Text(item.message),
                         trailing: TextButton(
@@ -148,11 +155,14 @@ class AdminDashboardPage extends StatelessWidget {
                   children: [
                     for (final a in today)
                       ListTile(
-                        title: Text(admin.donorById(a.donorId)?.name ??
-                            a.donorId),
-                        subtitle: Text('${timeLabel(a.dateTime)} · '
-                            '${a.type.label} · '
-                            '${CentreModel.byId(a.centreId)?.name ?? a.centreId}'),
+                        title: Text(
+                          admin.donorById(a.donorId)?.name ?? a.donorId,
+                        ),
+                        subtitle: Text(
+                          '${timeLabel(a.dateTime)} · '
+                          '${a.type.label} · '
+                          '${CentreModel.byId(a.centreId)?.name ?? a.centreId}',
+                        ),
                         trailing: AppointmentOutcomePill(a.status),
                       ),
                   ],
@@ -205,11 +215,11 @@ class _Section extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(title,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w800)),
+                  child: Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
                 ),
                 ?trailing,
               ],
