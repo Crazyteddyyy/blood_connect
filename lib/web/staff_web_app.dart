@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../features/admin/admin_provider.dart';
 import '../features/admin/staff_account_creator.dart';
@@ -66,6 +67,39 @@ class StaffWebApp extends StatelessWidget {
     ButtonStyle compact(ButtonStyle? s) =>
         (s ?? const ButtonStyle()).copyWith(minimumSize: size);
     return base.copyWith(
+      // A light grey page, so the white cards stand out.
+      scaffoldBackgroundColor: const Color(0xFFF4F5F7),
+      textTheme: base.textTheme.copyWith(
+        headlineSmall: base.textTheme.headlineSmall?.copyWith(
+          fontWeight: FontWeight.w800,
+          color: AppColors.textPrimary,
+        ),
+        titleLarge: base.textTheme.titleLarge?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      navigationRailTheme: const NavigationRailThemeData(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        indicatorColor: AppColors.errorLight,
+        indicatorShape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(10))),
+        selectedIconTheme: IconThemeData(color: AppColors.primary),
+        unselectedIconTheme: IconThemeData(color: AppColors.textSecondary),
+        selectedLabelTextStyle: TextStyle(
+            color: AppColors.primary, fontWeight: FontWeight.w700),
+        unselectedLabelTextStyle: TextStyle(
+            color: AppColors.textSecondary, fontWeight: FontWeight.w600),
+      ),
+      dataTableTheme: const DataTableThemeData(
+        headingRowColor: WidgetStatePropertyAll(Color(0xFFF9FAFB)),
+        headingTextStyle: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textSecondary),
+        dividerThickness: 0.6,
+      ),
+      dividerTheme: const DividerThemeData(color: AppColors.border),
       elevatedButtonTheme:
           ElevatedButtonThemeData(style: compact(base.elevatedButtonTheme.style)),
       filledButtonTheme:

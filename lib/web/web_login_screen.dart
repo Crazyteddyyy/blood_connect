@@ -49,9 +49,8 @@ class _WebLoginScreenState extends State<WebLoginScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: Center(
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final panel = Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
@@ -128,6 +127,73 @@ class _WebLoginScreenState extends State<WebLoginScreen> {
             ),
           ),
         ),
+      );
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: wide
+          ? Row(children: [
+              const Expanded(flex: 5, child: _LoginHero()),
+              Expanded(flex: 4, child: panel),
+            ])
+          : panel,
+    );
+  }
+}
+
+/// The red side of the login page: what Blood Connect is for.
+class _LoginHero extends StatelessWidget {
+  const _LoginHero();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(48),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [AppColors.primary, AppColors.primaryDark],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.bloodtype, color: AppColors.primary),
+              ),
+              const SizedBox(width: 12),
+              const Text('Blood Connect',
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800)),
+            ],
+          ),
+          const SizedBox(height: 40),
+          const Text(
+            'Every unit counts.\nEvery minute too.',
+            style: TextStyle(
+                color: Colors.white,
+                fontSize: 36,
+                height: 1.15,
+                fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'One place for hospitals and the blood bank to reach donors fast.',
+            style: TextStyle(color: Color(0xFFFFE0E0), fontSize: 16),
+          ),
+        ],
       ),
     );
   }

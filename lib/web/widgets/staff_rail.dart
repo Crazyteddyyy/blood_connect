@@ -39,18 +39,28 @@ class StaffRail extends StatelessWidget {
       selectedIndex: selectedIndex,
       onDestinationSelected: onSelected,
       leading: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.fromLTRB(4, 16, 4, 20),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.bloodtype, color: AppColors.primary),
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.bloodtype,
+                  color: Colors.white, size: 22),
+            ),
             if (wide) ...[
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text('Blood Connect',
-                      style: TextStyle(fontWeight: FontWeight.w700)),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800, fontSize: 15)),
                   if (roleLabel != null)
                     Text(roleLabel!,
                         style: const TextStyle(

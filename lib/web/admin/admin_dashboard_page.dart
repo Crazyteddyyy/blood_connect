@@ -80,21 +80,27 @@ class AdminDashboardPage extends StatelessWidget {
           children: [
             StatCard(
               label: 'Registered donors',
+              icon: Icons.favorite_border,
               value: '${admin.totalDonors}',
               onTap: () => go(AdminPage.donors),
             ),
             StatCard(
               label: 'Eligible to donate now',
+              icon: Icons.verified_outlined,
+              color: AppColors.success,
               value: '${admin.countWhere(DonorStatus.eligible)}',
               onTap: () => go(AdminPage.donors),
             ),
             StatCard(
               label: 'Open emergency requests',
+              icon: Icons.notifications_active_outlined,
               value: '${admin.activeRequestCount}',
               onTap: () => go(AdminPage.requests),
             ),
             StatCard(
               label: 'Upcoming appointments',
+              icon: Icons.event_available_outlined,
+              color: AppColors.info,
               value: '${admin.upcomingAppointments.length}',
               onTap: () => go(AdminPage.appointments),
             ),
@@ -114,8 +120,12 @@ class AdminDashboardPage extends StatelessWidget {
                   children: [
                     for (final item in attention)
                       ListTile(
-                        leading: Icon(_iconFor(item.kind).$1,
-                            color: _iconFor(item.kind).$2),
+                        leading: CircleAvatar(
+                          backgroundColor:
+                              _iconFor(item.kind).$2.withValues(alpha: 0.12),
+                          child: Icon(_iconFor(item.kind).$1,
+                              color: _iconFor(item.kind).$2),
+                        ),
                         title: Text(item.message),
                         trailing: TextButton(
                           onPressed: () => go(_pageFor(item.kind)),
@@ -191,17 +201,21 @@ class _Section extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
+            padding: const EdgeInsets.fromLTRB(18, 14, 10, 8),
             child: Row(
               children: [
                 Expanded(
                   child: Text(title,
-                      style: Theme.of(context).textTheme.titleMedium),
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w800)),
                 ),
                 ?trailing,
               ],
             ),
           ),
+          const Divider(height: 1),
           child,
         ],
       ),

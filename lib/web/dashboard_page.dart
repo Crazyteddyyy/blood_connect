@@ -8,6 +8,7 @@ import '../features/hospital/hospital_provider.dart';
 import '../features/map/centre_model.dart';
 import 'hospital_shell.dart';
 import 'widgets/request_widgets.dart';
+import 'widgets/stat_card.dart';
 
 /// The first page: key numbers, and the requests that need attention.
 class DashboardPage extends StatelessWidget {
@@ -50,15 +51,24 @@ class DashboardPage extends StatelessWidget {
           spacing: 12,
           runSpacing: 12,
           children: [
-            _Kpi(label: 'Open requests', value: '${hospital.openCount}'),
-            _Kpi(
+            StatCard(
+                label: 'Open requests',
+                icon: Icons.notifications_active_outlined,
+                value: '${hospital.openCount}'),
+            StatCard(
                 label: 'Donors on the way',
+                icon: Icons.directions_walk,
+                color: AppColors.info,
                 value: '${hospital.donorsOnTheWay}'),
-            _Kpi(
+            StatCard(
                 label: 'Filled this month',
+                icon: Icons.task_alt,
+                color: AppColors.success,
                 value: '${hospital.filledThisMonth}'),
-            _Kpi(
+            StatCard(
               label: 'Blood types low at the bank',
+              icon: Icons.water_drop_outlined,
+              color: AppColors.warning,
               value: '$lowTypes',
               onTap: () => HospitalShell.goTo(context, HospitalPage.bank),
             ),
@@ -116,45 +126,6 @@ class DashboardPage extends StatelessWidget {
                 ),
         ),
       ],
-    );
-  }
-}
-
-class _Kpi extends StatelessWidget {
-  final String label;
-  final String value;
-  final VoidCallback? onTap;
-  const _Kpi({required this.label, required this.value, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 200,
-      child: Card(
-        margin: EdgeInsets.zero,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(value,
-                    style: Theme.of(context)
-                        .textTheme
-                        .headlineMedium
-                        ?.copyWith(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                Text(label,
-                    style: const TextStyle(color: AppColors.textSecondary)),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
