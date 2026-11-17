@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../appointments/appointment_model.dart';
 import '../map/centre_model.dart';
 import 'blood_compatibility.dart';
+import '../admin/bank_order_repository.dart';
 import '../admin/stock_repository.dart';
 import 'donor_directory.dart';
 import 'hospital_models.dart';
@@ -22,6 +23,7 @@ class HospitalProvider extends ChangeNotifier {
     RequestRepository? repository,
     DonorDirectory? donorDirectory,
     StockRepository? stockRepository,
+    BankOrderRepository? bankOrderRepository,
     DateTime Function()? clock,
     List<HospitalRequest>? requests,
     List<DonorCandidate>? donors,
@@ -30,6 +32,7 @@ class HospitalProvider extends ChangeNotifier {
         _repo = repository,
         _directory = donorDirectory,
         _stockRepo = stockRepository,
+        _orderRepo = bankOrderRepository,
         _now = clock ?? DateTime.now,
         _donors = donors ??
             (donorDirectory == null
@@ -63,6 +66,7 @@ class HospitalProvider extends ChangeNotifier {
   void connect({String? forHospital, String? hospitalName}) {
     _connectDonors();
     _connectStock();
+    _connectOrders();
     final repo = _repo;
     if (repo == null) return;
     if (forHospital != null) _homeHospital = forHospital;
@@ -78,6 +82,22 @@ class HospitalProvider extends ChangeNotifier {
       },
       onError: (Object _) {
         _syncError = 'Could not load the requests.';
+        notifyListeners();
+      },
+    );
+  }
+
+  void _connectOrders() {
+    final orderRepo = _orderRepo;
+    if (orderRepo == null) return;
+    _orderSub?.cancel();
+    _orderSub = orderRepo.watch(hospitalId: _homeHospital).listen(
+      (list) {
+        _orders = list;
+        notifyListeners();
+      },
+      onError: (Object _) {
+        _syncError = 'Could not load your asks.';
         notifyListeners();
       },
     );
@@ -119,6 +139,7 @@ class HospitalProvider extends ChangeNotifier {
   void dispose() {
     _donorSub?.cancel();
     _stockSub?.cancel();
+    _orderSub?.cancel();
     _sub?.cancel();
     super.dispose();
   }
@@ -145,6 +166,8 @@ class HospitalProvider extends ChangeNotifier {
   StreamSubscription<Map<String, int>>? _stockSub;
   late List<HospitalRequest> _requests;
   List<BankOrder> _orders = [];
+  final BankOrderRepository? _orderRepo;
+  StreamSubscription<List<BankOrder>>? _orderSub;
   int _nextId = 100;
 
   /// How far away a donor can be and still be matched.
@@ -249,11 +272,10 @@ class HospitalProvider extends ChangeNotifier {
   /// Newest first.
   List<BankOrder> get bankOrders => List.unmodifiable(_orders.reversed);
 
-  /// Asks the blood bank for [units] of one exact blood type. The fake
-  /// bank answers at once with what it has, up to what was asked.
-  /// The offer does not reduce stock: the bank only reserves it once it
-  /// confirms, which the admin side will do later.
-  /// TODO(firebase): write to `bloodBank/{id}/orders`; admin answers.
+  /// Asks the blood bank for [units] of one exact blood type.
+  /// Online, the ask is saved as waiting and the admin answers it. Offline,
+  /// the pretend bank answers at once with what it has, up to what was asked.
+  /// Either way the stock only goes down when the admin sends units.
   BankOrder askBank(String bloodGroup, int units) {
     final type = BloodCompatibility.normalize(bloodGroup);
     if (type == null) {
@@ -263,15 +285,30 @@ class HospitalProvider extends ChangeNotifier {
       throw ArgumentError.value(
           units, 'units', 'Must be 1 to $maxUnitsPerAsk');
     }
+    final orderRepo = _orderRepo;
     final have = _stock[type] ?? 0;
-    final order = BankOrder(
-      id: 'ord-${_nextId++}',
-      bloodGroup: type,
-      unitsAsked: units,
-      unitsOffered: units < have ? units : have,
-      askedAt: _now(),
-    );
+    final order = orderRepo != null
+        // A real ask: it waits for the admin to answer.
+        ? BankOrder(
+            id: orderRepo.newId(),
+            bloodGroup: type,
+            unitsAsked: units,
+            unitsOffered: 0,
+            askedAt: _now(),
+            hospitalId: hospitalId,
+            hospitalName: hospitalName,
+            status: BankOrderStatus.waiting,
+          )
+        // Offline: the pretend bank answers at once from the stock.
+        : BankOrder(
+            id: 'ord-${_nextId++}',
+            bloodGroup: type,
+            unitsAsked: units,
+            unitsOffered: units < have ? units : have,
+            askedAt: _now(),
+          );
     _orders = [..._orders, order];
+    if (orderRepo != null) _save(orderRepo.add(order));
     notifyListeners();
     return order;
   }

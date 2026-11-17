@@ -89,7 +89,9 @@ class _AdminShellState extends State<AdminShell> {
 
   @override
   Widget build(BuildContext context) {
-    final asking = context.watch<AdminProvider>().activeRequestCount;
+    final admin = context.watch<AdminProvider>();
+    final asking = admin.activeRequestCount;
+    final waiting = admin.waitingOrders.length;
     return Scaffold(
       body: Row(
         children: [
@@ -100,7 +102,11 @@ class _AdminShellState extends State<AdminShell> {
             items: [
               for (final p in AdminPage.values)
                 RailItem(p.label, p.icon,
-                    badge: p == AdminPage.requests ? asking : 0),
+                    badge: p == AdminPage.requests
+                        ? asking
+                        : p == AdminPage.stock
+                            ? waiting
+                            : 0),
             ],
           ),
           const VerticalDivider(width: 1),

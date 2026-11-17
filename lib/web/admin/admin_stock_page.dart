@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -23,6 +23,35 @@ class AdminStockPage extends StatelessWidget {
         .setStock(s.bloodGroup, units, by: _admin(context));
   }
 
+  void _say(BuildContext context, String message) =>
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+
+  void _send(BuildContext context, BankOrder o, int units) {
+    try {
+      context
+          .read<AdminProvider>()
+          .sendOrder(o.id, units, by: _admin(context));
+      _say(context, 'Sent $units ${o.bloodGroup} to ${_who(o)}.');
+    } on StateError catch (e) {
+      _say(context, e.message);
+    }
+  }
+
+  Future<void> _sendSome(BuildContext context, BankOrder o) async {
+    final have = context.read<AdminProvider>().stockOf(o.bloodGroup);
+    final most = have < o.unitsAsked ? have : o.unitsAsked;
+    final units = await showDialog<int>(
+      context: context,
+      builder: (_) => _SendSomeDialog(order: o, most: most),
+    );
+    if (units != null && context.mounted) _send(context, o, units);
+  }
+
+  static String _who(BankOrder o) =>
+      o.hospitalName.isNotEmpty ? o.hospitalName : o.hospitalId;
+
   Future<void> _edit(BuildContext context, BankStock s) async {
     final units = await showDialog<int>(
       context: context,
@@ -36,6 +65,8 @@ class AdminStockPage extends StatelessWidget {
     final admin = context.watch<AdminProvider>();
     final stock = admin.stock;
     final short = stock.where((s) => s.level != StockLevel.good).length;
+    final waiting = admin.waitingOrders;
+    final answered = admin.bankOrders.where((o) => !o.isWaiting).toList();
 
     return ListView(
       padding: const EdgeInsets.all(24),
@@ -108,6 +139,61 @@ class AdminStockPage extends StatelessWidget {
             style: TextStyle(color: AppColors.textSecondary),
           ),
         ),
+        const SizedBox(height: 24),
+        Text('Stock requests',
+            style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 4),
+        if (admin.orderError != null)
+          Text(admin.orderError!,
+              style: const TextStyle(color: AppColors.error)),
+        Text(
+          waiting.isEmpty
+              ? 'No hospital is waiting for blood.'
+              : '${waiting.length} waiting for your answer.',
+          style: const TextStyle(color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 8),
+        Card(
+          child: Column(
+            children: [
+              if (waiting.isEmpty && answered.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text('Nothing asked yet.'),
+                ),
+              for (final o in waiting)
+                _WaitingTile(
+                  order: o,
+                  inStock: admin.stockOf(o.bloodGroup),
+                  onSendAll: () => _send(context, o, o.unitsAsked),
+                  onSendSome: () => _sendSome(context, o),
+                  onDecline: () {
+                    context.read<AdminProvider>().declineOrder(o.id,
+                        by: _admin(context));
+                    _say(context, 'Declined the ask from ${_who(o)}.');
+                  },
+                ),
+              for (final o in answered.take(10))
+                ListTile(
+                  leading: BloodTypeTag(o.bloodGroup),
+                  title: Text(
+                      '${_who(o)}: ${o.unitsAsked} ${o.unitsAsked == 1 ? 'unit' : 'units'}'),
+                  subtitle: Text(timeAgo(o.askedAt)),
+                  trailing: Text(
+                    o.status == BankOrderStatus.declined
+                        ? 'Declined'
+                        : 'Sent ${o.unitsOffered}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: o.status == BankOrderStatus.declined
+                          ? AppColors.error
+                          : AppColors.success,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -166,6 +252,127 @@ class _SetUnitsDialogState extends State<_SetUnitsDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(onPressed: _save, child: const Text('Save')),
+      ],
+    );
+  }
+}
+
+class _WaitingTile extends StatelessWidget {
+  final BankOrder order;
+  final int inStock;
+  final VoidCallback onSendAll;
+  final VoidCallback onSendSome;
+  final VoidCallback onDecline;
+
+  const _WaitingTile({
+    required this.order,
+    required this.inStock,
+    required this.onSendAll,
+    required this.onSendSome,
+    required this.onDecline,
+  });
+
+  // The app theme makes buttons full width. These sit in a row, so they size
+  // to their text.
+  static const _small = Size(0, 40);
+
+  @override
+  Widget build(BuildContext context) {
+    final o = order;
+    final enough = inStock >= o.unitsAsked;
+    final who = o.hospitalName.isNotEmpty ? o.hospitalName : o.hospitalId;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          BloodTypeTag(o.bloodGroup),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 200, maxWidth: 420),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                    '$who asks for ${o.unitsAsked} '
+                    '${o.unitsAsked == 1 ? 'unit' : 'units'}',
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text('${timeAgo(o.askedAt)}. In stock: $inStock.',
+                    style: const TextStyle(color: AppColors.textSecondary)),
+              ],
+            ),
+          ),
+          Tooltip(
+            message: enough ? '' : 'Not enough in stock',
+            child: FilledButton(
+              style: FilledButton.styleFrom(minimumSize: _small),
+              onPressed: enough ? onSendAll : null,
+              child: const Text('Send all'),
+            ),
+          ),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(minimumSize: _small),
+            onPressed: inStock > 0 ? onSendSome : null,
+            child: const Text('Send some'),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(minimumSize: _small),
+            onPressed: onDecline,
+            child: const Text('Decline'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+class _SendSomeDialog extends StatefulWidget {
+  final BankOrder order;
+  final int most;
+  const _SendSomeDialog({required this.order, required this.most});
+
+  @override
+  State<_SendSomeDialog> createState() => _SendSomeDialogState();
+}
+
+class _SendSomeDialogState extends State<_SendSomeDialog> {
+  late int _units = widget.most;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Send ${widget.order.bloodGroup} units'),
+      content: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton.outlined(
+            tooltip: 'Fewer units',
+            onPressed: _units > 1 ? () => setState(() => _units--) : null,
+            icon: const Icon(Icons.remove),
+          ),
+          SizedBox(
+            width: 56,
+            child: Text('$_units',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleLarge),
+          ),
+          IconButton.outlined(
+            tooltip: 'More units',
+            onPressed:
+                _units < widget.most ? () => setState(() => _units++) : null,
+            icon: const Icon(Icons.add),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _units),
+          child: const Text('Send'),
+        ),
       ],
     );
   }

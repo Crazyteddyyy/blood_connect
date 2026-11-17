@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'data/auth/firebase_auth_backend.dart';
 import 'data/admin/firestore_campaign_repository.dart';
 import 'data/appointments/firestore_appointment_repository.dart';
+import 'data/admin/firestore_bank_order_repository.dart';
 import 'data/admin/firestore_donor_repository.dart';
 import 'data/admin/firestore_stock_repository.dart';
 import 'data/admin/firestore_hospital_repository.dart';
@@ -22,6 +23,7 @@ Future<void> main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   final requests = FirestoreRequestRepository();
   final stock = FirestoreStockRepository();
+  final orders = FirestoreBankOrderRepository();
   runApp(
     StaffWebApp(
       backend: FirebaseAuthBackend(),
@@ -29,16 +31,18 @@ Future<void> main() async {
       admin: AdminProvider(
         hospitalRepository: FirestoreHospitalRepository(),
         requestRepository: requests,
-      donorRepository: FirestoreDonorRepository(),
-      campaignRepository: FirestoreCampaignRepository(),
-      appointmentRepository: FirestoreAppointmentRepository(),
-      stockRepository: stock,
+        donorRepository: FirestoreDonorRepository(),
+        campaignRepository: FirestoreCampaignRepository(),
+        appointmentRepository: FirestoreAppointmentRepository(),
+        stockRepository: stock,
+        bankOrderRepository: orders,
       ),
       hospital: HospitalProvider(
-      repository: requests,
-      donorDirectory: FirestoreDonorDirectory(),
-      stockRepository: stock,
-    ),
+        repository: requests,
+        donorDirectory: FirestoreDonorDirectory(),
+        stockRepository: stock,
+        bankOrderRepository: orders,
+      ),
     ),
   );
 }

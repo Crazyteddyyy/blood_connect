@@ -195,16 +195,29 @@ class BankOrder {
   final int unitsOffered;
   final DateTime askedAt;
 
+  /// Who asked. Filled in for real orders, so the admin can see them.
+  final String hospitalId;
+  final String hospitalName;
+
+  /// Waiting for the admin, sent (all or some), or declined.
+  final BankOrderStatus status;
+
   const BankOrder({
     required this.id,
     required this.bloodGroup,
     required this.unitsAsked,
     required this.unitsOffered,
     required this.askedAt,
+    this.hospitalId = '',
+    this.hospitalName = '',
+    this.status = BankOrderStatus.sent,
   });
 
+  bool get isWaiting => status == BankOrderStatus.waiting;
   bool get isFull => unitsOffered >= unitsAsked;
 }
+
+enum BankOrderStatus { waiting, sent, declined }
 
 /// Blood bank stock for one blood type.
 class BankStock {

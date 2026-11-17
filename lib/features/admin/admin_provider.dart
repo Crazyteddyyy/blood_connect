@@ -10,6 +10,7 @@ import '../hospital/hospital_models.dart';
 import '../map/centre_model.dart';
 import 'admin_models.dart';
 import '../appointments/appointment_repository.dart';
+import 'bank_order_repository.dart';
 import 'campaign_repository.dart';
 import 'donor_repository.dart';
 import 'hospital_repository.dart';
@@ -34,13 +35,15 @@ class AdminProvider extends ChangeNotifier {
     CampaignRepository? campaignRepository,
     AppointmentRepository? appointmentRepository,
     StockRepository? stockRepository,
+    BankOrderRepository? bankOrderRepository,
   })  : _now = clock ?? DateTime.now,
         _hospitalRepo = hospitalRepository,
         _requestRepo = requestRepository,
         _donorRepo = donorRepository,
         _campaignRepo = campaignRepository,
         _appointmentRepo = appointmentRepository,
-        _stockRepo = stockRepository {
+        _stockRepo = stockRepository,
+        _orderRepo = bankOrderRepository {
     _donors = donors ?? (_donorRepo == null ? _mockDonors(_now()) : []);
     _campaigns =
         campaigns ?? (_campaignRepo == null ? _mockCampaigns(_now()) : []);
@@ -61,6 +64,107 @@ class AdminProvider extends ChangeNotifier {
   final CampaignRepository? _campaignRepo;
   final AppointmentRepository? _appointmentRepo;
   final StockRepository? _stockRepo;
+  final BankOrderRepository? _orderRepo;
+  StreamSubscription<List<BankOrder>>? _orderSub;
+  List<BankOrder> _orders = [];
+  String? _orderError;
+
+  /// Set when the hospitals' asks could not be loaded or saved.
+  String? get orderError => _orderError;
+
+  /// Newest first.
+  List<BankOrder> get bankOrders => List.unmodifiable(_orders.reversed);
+
+  /// Asks waiting for an answer, oldest first.
+  List<BankOrder> get waitingOrders =>
+      List.unmodifiable(_orders.where((o) => o.isWaiting));
+
+  int stockOf(String bloodGroup) => _stock[bloodGroup] ?? 0;
+
+  /// Sends [units] of what a hospital asked for, and takes them off the stock.
+  /// Throws [StateError] if the ask was already answered or the stock is too
+  /// low, and [ArgumentError] for a bad number.
+  void sendOrder(String id, int units, {required String by}) {
+    final o = _waiting(id);
+    if (units < 1 || units > o.unitsAsked) {
+      throw ArgumentError.value(
+          units, 'units', 'Must be 1 to ${o.unitsAsked}');
+    }
+    final have = stockOf(o.bloodGroup);
+    if (units > have) {
+      throw StateError('Only $have ${o.bloodGroup} in stock.');
+    }
+    _stock = {..._stock, o.bloodGroup: have - units};
+    _setOrder(BankOrder(
+      id: o.id,
+      bloodGroup: o.bloodGroup,
+      unitsAsked: o.unitsAsked,
+      unitsOffered: units,
+      askedAt: o.askedAt,
+      hospitalId: o.hospitalId,
+      hospitalName: o.hospitalName,
+      status: BankOrderStatus.sent,
+    ));
+    _saveOrder(_orderRepo?.send(o, sent: units, newStock: have - units));
+    _log('Sent $units ${o.bloodGroup} to ${_orderHospital(o)}', by);
+    notifyListeners();
+  }
+
+  /// Says no to a hospital's ask.
+  void declineOrder(String id, {required String by}) {
+    final o = _waiting(id);
+    _setOrder(BankOrder(
+      id: o.id,
+      bloodGroup: o.bloodGroup,
+      unitsAsked: o.unitsAsked,
+      unitsOffered: 0,
+      askedAt: o.askedAt,
+      hospitalId: o.hospitalId,
+      hospitalName: o.hospitalName,
+      status: BankOrderStatus.declined,
+    ));
+    _saveOrder(_orderRepo?.decline(o));
+    _log('Declined ${o.bloodGroup} ask from ${_orderHospital(o)}', by);
+    notifyListeners();
+  }
+
+  String _orderHospital(BankOrder o) =>
+      o.hospitalName.isNotEmpty ? o.hospitalName : sourceName(o.hospitalId);
+
+  BankOrder _waiting(String id) {
+    final o = _orders.where((x) => x.id == id).firstOrNull;
+    if (o == null) throw ArgumentError.value(id, 'id', 'No such ask');
+    if (!o.isWaiting) throw StateError('That ask was already answered.');
+    return o;
+  }
+
+  void _setOrder(BankOrder o) {
+    _orders = [for (final x in _orders) x.id == o.id ? o : x];
+  }
+
+  void _saveOrder(Future<void>? write) {
+    write?.catchError((Object _) {
+      _orderError = 'Could not save. Check your connection and try again.';
+      notifyListeners();
+    });
+  }
+
+  void _connectOrders() {
+    final repo = _orderRepo;
+    if (repo == null) return;
+    _orderSub?.cancel();
+    _orderSub = repo.watch().listen(
+      (list) {
+        _orders = list;
+        _orderError = null;
+        notifyListeners();
+      },
+      onError: (Object _) {
+        _orderError = 'Could not load the asks.';
+        notifyListeners();
+      },
+    );
+  }
   StreamSubscription<Map<String, int>>? _stockSub;
   String? _stockError;
   late Map<String, int> _stock =
@@ -133,6 +237,7 @@ class AdminProvider extends ChangeNotifier {
     _connectCampaigns();
     _connectAppointments();
     _connectStock();
+    _connectOrders();
     final repo = _hospitalRepo;
     if (repo == null) return;
     _hospitalSub?.cancel();
@@ -277,6 +382,7 @@ class AdminProvider extends ChangeNotifier {
     _joinSub?.cancel();
     _appointmentSub?.cancel();
     _stockSub?.cancel();
+    _orderSub?.cancel();
     super.dispose();
   }
 

@@ -307,6 +307,42 @@ service cloud.firestore {
 
       allow delete: if false;
     }
+    // Hospitals' asks for blood units. A hospital makes an ask for itself; an
+    // admin answers it (send or decline). The stock itself is bloodBank/stock.
+    match /bankOrders/{orderId} {
+      allow read: if isAdmin() || isStaffOf(resource.data.hospitalId);
+
+      allow create: if isStaffOf(request.resource.data.hospitalId)
+        && request.resource.data.keys().hasOnly([
+          'hospitalId', 'hospitalName', 'bloodGroup', 'unitsAsked', 'status',
+          'askedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'hospitalId', 'hospitalName', 'bloodGroup', 'unitsAsked', 'status',
+          'askedAt'
+        ])
+        && request.resource.data.status == 'waiting'
+        && request.resource.data.bloodGroup in
+            ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
+        && request.resource.data.unitsAsked is int
+        && request.resource.data.unitsAsked >= 1
+        && request.resource.data.unitsAsked <= 20
+        && request.resource.data.hospitalName is string
+        && request.resource.data.hospitalName.size() <= 80
+        && request.resource.data.askedAt is timestamp;
+
+      // Only a waiting ask can be answered, and never with more than asked.
+      allow update: if isAdmin()
+        && resource.data.status == 'waiting'
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'unitsOffered', 'answeredAt'])
+        && request.resource.data.status in ['sent', 'declined']
+        && request.resource.data.unitsOffered is int
+        && request.resource.data.unitsOffered >= 0
+        && request.resource.data.unitsOffered <= resource.data.unitsAsked;
+
+      allow delete: if false;
+    }
     // Hospitals: only an admin may read or change them. Staff logins are
     // switched on and off through users/{uid}.isActive (see the users rules).
     match /hospitals/{hospitalId} {

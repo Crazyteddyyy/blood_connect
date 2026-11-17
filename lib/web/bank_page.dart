@@ -24,6 +24,9 @@ class BankPage extends StatelessWidget {
   }
 
   static String _reply(BankOrder o) {
+    if (o.isWaiting) {
+      return 'Ask sent. The blood bank will answer here.';
+    }
     if (o.unitsOffered == 0) {
       return 'Blood bank has no ${o.bloodGroup} to send right now.';
     }
@@ -113,18 +116,26 @@ class BankPage extends StatelessWidget {
                             '${o.unitsAsked == 1 ? 'unit' : 'units'}'),
                         subtitle: Text(timeAgo(o.askedAt)),
                         trailing: Text(
-                          o.unitsOffered == 0
+                          o.isWaiting
+                              ? 'Waiting for the blood bank'
+                              : o.status == BankOrderStatus.declined
+                                  ? 'Declined'
+                          : o.unitsOffered == 0
                               ? 'None available'
                               : o.isFull
                                   ? 'Bank can send all'
                                   : 'Bank can send ${o.unitsOffered}',
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
-                            color: o.isFull
-                                ? AppColors.success
-                                : o.unitsOffered == 0
+                            color: o.isWaiting
+                                ? AppColors.info
+                                : o.status == BankOrderStatus.declined
                                     ? AppColors.error
-                                    : AppColors.warning,
+                                    : o.isFull
+                                        ? AppColors.success
+                                        : o.unitsOffered == 0
+                                            ? AppColors.error
+                                            : AppColors.warning,
                           ),
                         ),
                       ),
