@@ -6,6 +6,7 @@ import '../../core/widgets/confirmation_dialog.dart';
 import '../../features/admin/admin_provider.dart';
 import '../../features/auth/auth_provider.dart';
 import '../../features/hospital/hospital_models.dart';
+import '../widgets/panel_header.dart';
 import '../widgets/request_widgets.dart';
 import '../widgets/side_panel.dart';
 
@@ -51,20 +52,22 @@ class AdminRequestPanel extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Row(
-          children: [
-            BloodTypeTag(r.bloodGroup),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(admin.sourceName(r.hospitalId),
-                  style: Theme.of(context).textTheme.titleLarge),
-            ),
-            IconButton(
-              tooltip: 'Close',
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.close),
-            ),
-          ],
+        PanelHeader(
+          child: Row(
+            children: [
+              BloodTypeTag(r.bloodGroup),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(admin.sourceName(r.hospitalId),
+                    style: Theme.of(context).textTheme.titleLarge),
+              ),
+              IconButton(
+                tooltip: 'Close',
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 8),
         Align(alignment: Alignment.centerLeft, child: StatusPill(r.status)),

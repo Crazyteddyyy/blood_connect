@@ -5,6 +5,7 @@ import '../core/theme/app_colors.dart';
 import '../features/hospital/blood_compatibility.dart';
 import '../features/hospital/hospital_models.dart';
 import '../features/hospital/hospital_provider.dart';
+import 'widgets/panel_header.dart';
 import 'widgets/request_widgets.dart';
 
 enum _Tab { responses, donors, bank }
@@ -119,7 +120,7 @@ class _RequestDetailPanelState extends State<RequestDetailPanel> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _Header(request: r),
+            PanelHeader(child: _Header(request: r)),
             const SizedBox(height: 16),
             SegmentedButton<_Tab>(
               showSelectedIcon: false,

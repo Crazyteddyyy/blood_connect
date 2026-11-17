@@ -91,13 +91,56 @@ class StaffWebApp extends StatelessWidget {
         unselectedLabelTextStyle: TextStyle(
             color: AppColors.textSecondary, fontWeight: FontWeight.w600),
       ),
-      dataTableTheme: const DataTableThemeData(
-        headingRowColor: WidgetStatePropertyAll(Color(0xFFF9FAFB)),
-        headingTextStyle: TextStyle(
+      dataTableTheme: DataTableThemeData(
+        // A soft red header, and a light highlight on the row under the mouse.
+        headingRowColor: const WidgetStatePropertyAll(Color(0xFFFFF1F1)),
+        headingTextStyle: const TextStyle(
             fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textSecondary),
+            fontWeight: FontWeight.w800,
+            color: AppColors.primaryDark),
+        dataRowColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.hovered)
+              ? const Color(0xFFFFF8F8)
+              : null,
+        ),
         dividerThickness: 0.6,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: AppColors.errorBorder),
+        ),
+        titleTextStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+          color: AppColors.primaryDark,
+        ),
+      ),
+      chipTheme: base.chipTheme.copyWith(
+        selectedColor: AppColors.errorLight,
+        checkmarkColor: AppColors.primary,
+        side: const BorderSide(color: AppColors.border),
+        secondarySelectedColor: AppColors.errorLight,
+        labelStyle: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? AppColors.errorLight
+                : Colors.white,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? AppColors.primary
+                : AppColors.textSecondary,
+          ),
+          side: const WidgetStatePropertyAll(
+              BorderSide(color: AppColors.errorBorder)),
+        ),
       ),
       dividerTheme: const DividerThemeData(color: AppColors.border),
       elevatedButtonTheme:

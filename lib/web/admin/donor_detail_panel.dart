@@ -7,6 +7,7 @@ import '../../features/admin/admin_models.dart';
 import '../../features/admin/admin_provider.dart';
 import '../../features/auth/auth_provider.dart';
 import '../../features/appointments/appointment_model.dart';
+import '../widgets/panel_header.dart';
 import '../widgets/request_widgets.dart';
 import '../widgets/side_panel.dart';
 import 'donor_status_pill.dart';
@@ -62,18 +63,20 @@ class _DonorDetailPanelState extends State<DonorDetailPanel> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(d.name,
-                  style: Theme.of(context).textTheme.titleLarge),
-            ),
-            IconButton(
-              tooltip: 'Close',
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.close),
-            ),
-          ],
+        PanelHeader(
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(d.name,
+                    style: Theme.of(context).textTheme.titleLarge),
+              ),
+              IconButton(
+                tooltip: 'Close',
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
         ),
         Row(
           children: [
