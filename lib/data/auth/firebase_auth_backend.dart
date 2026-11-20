@@ -168,6 +168,32 @@ class FirebaseAuthBackend implements AuthBackend {
   }
 
   @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final user = _auth.currentUser;
+    final email = user?.email;
+    if (user == null || email == null) {
+      throw const AuthFailure('You are not logged in. Please log in again.');
+    }
+    try {
+      // Prove it is them first, then change it.
+      await user.reauthenticateWithCredential(
+          EmailAuthProvider.credential(email: email, password: currentPassword));
+      await user.updatePassword(newPassword);
+    } on FirebaseAuthException catch (e) {
+      throw AuthFailure(e.code == 'requires-recent-login'
+          ? 'Please log in again, then change your password.'
+          : e.code == 'invalid-credential' ||
+                  e.code == 'wrong-password' ||
+                  e.code == 'invalid-login-credentials'
+              ? 'Your current password is wrong.'
+              : messageFor(e));
+    }
+  }
+
+  @override
   Future<void> signOut() => _auth.signOut();
 
   /// Keeps the hospitals' short name in step. Best effort: an old donor may

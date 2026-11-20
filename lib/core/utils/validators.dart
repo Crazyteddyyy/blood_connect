@@ -12,12 +12,45 @@ class Validators {
     return null;
   }
 
+  /// For the log-in boxes: only that something was typed. Firebase checks
+  /// the password. A strict rule here would stop a person with an older,
+  /// shorter password from even trying.
   static String? password(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Password is required';
+    }
+    return null;
+  }
+
+  /// For a new donor password: 8 or more, with a letter and a number.
+  static String? newPassword(String? value) {
     if (value == null || value.isEmpty) {
       return 'Password is required';
     }
     if (value.length < 8) {
       return 'Password must be at least 8 characters';
+    }
+    if (!RegExp(r'[A-Za-z]').hasMatch(value) ||
+        !RegExp(r'\d').hasMatch(value)) {
+      return 'Use at least one letter and one number';
+    }
+    return null;
+  }
+
+  /// For staff and admin passwords: 10 or more, with a small letter, a
+  /// capital, a number and a symbol. These accounts can see and change more.
+  static String? staffPassword(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Password is required';
+    }
+    if (value.length < 10) {
+      return 'Password must be at least 10 characters';
+    }
+    if (!RegExp(r'[a-z]').hasMatch(value) ||
+        !RegExp(r'[A-Z]').hasMatch(value) ||
+        !RegExp(r'\d').hasMatch(value) ||
+        !RegExp(r'[^A-Za-z0-9]').hasMatch(value)) {
+      return 'Use a small letter, a capital, a number and a symbol';
     }
     return null;
   }

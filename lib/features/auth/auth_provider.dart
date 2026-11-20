@@ -200,6 +200,31 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Changes the logged-in person's password. False (with [errorMessage]) if
+  /// the current password is wrong or Firebase refuses the new one.
+  Future<bool> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    _setLoading(true);
+    _clearError();
+    try {
+      await _backend.changePassword(
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      );
+      return true;
+    } on AuthFailure catch (e) {
+      _setError(e.message);
+      return false;
+    } catch (_) {
+      _setError('Could not change the password. Please try again.');
+      return false;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
   Future<void> logout() async {
     try {
       await _backend.signOut();

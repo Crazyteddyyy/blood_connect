@@ -214,7 +214,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     row(_group('Password', AuthField(
                       controller: _passwordCtrl,
                       hint: 'Create a password',
-                      validator: Validators.password,
+                      validator: Validators.newPassword,
                       password: true,
                     ))),
                     row(_group('Confirm Password', AuthField(

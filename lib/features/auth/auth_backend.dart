@@ -57,6 +57,13 @@ abstract class AuthBackend {
     required String phone,
   });
 
+  /// Changes the logged-in person's password. Needs the current one, to be
+  /// sure it is them. Throws [AuthFailure] with a readable message.
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
+
   /// Forgets the sign-in, so the next start asks for a password again.
   Future<void> signOut();
 }
