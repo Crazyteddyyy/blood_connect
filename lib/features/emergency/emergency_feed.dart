@@ -44,14 +44,28 @@ class EmergencyFeed extends ChangeNotifier {
     _all = [];
     _loaded = false;
     _error = null;
+    _seen.clear();
+    _known = {};
     if (donor == null) return;
     // No notify here: this runs while the app is building.
     _sub = _repo.watchForDonor(donor.id).listen(
       (list) {
+        final firstTime = !_loaded;
         _all = list;
         _loaded = true;
         _error = null;
+        final nowOpen = _open;
+        final fresh = [
+          for (final r in nowOpen)
+            if (!_known.contains(r.id)) r,
+        ];
+        _known = {...nowOpen.map((r) => r.id)};
+        if (_viewing) _seen.addAll(_known);
         notifyListeners();
+        // The first answer is what was already there: no alert for it.
+        if (!firstTime && fresh.isNotEmpty && !_viewing) {
+          onNewRequest?.call(fresh.first);
+        }
       },
       onError: (Object _) {
         _loaded = true;
@@ -61,16 +75,47 @@ class EmergencyFeed extends ChangeNotifier {
     );
   }
 
-  /// The newest request still open that this donor's blood can help.
-  HospitalRequest? get current {
+  /// Open requests this donor's blood can help, newest first.
+  List<HospitalRequest> get _open {
     final donor = _donor;
-    if (donor == null) return null;
-    final open = _all
+    if (donor == null) return const [];
+    return _all
         .where((r) => !r.isClosed)
-        .where((r) => BloodCompatibility.canGive(donor.bloodGroup, r.bloodGroup))
+        .where((r) =>
+            BloodCompatibility.canGive(donor.bloodGroup, r.bloodGroup))
         .toList()
       ..sort((a, b) => b.postedAt.compareTo(a.postedAt));
-    return open.firstOrNull;
+  }
+
+  /// The newest request still open that this donor's blood can help.
+  HospitalRequest? get current => _open.firstOrNull;
+
+  // -- The alert bell ----------------------------------------------------
+
+  final Set<String> _seen = {};
+  Set<String> _known = {};
+  bool _viewing = false;
+
+  /// Called when a request this donor can help arrives while the app is open
+  /// (not for the ones already there when it started).
+  void Function(HospitalRequest request)? onNewRequest;
+
+  /// Open requests the donor has not looked at and has not answered.
+  int get unseenCount => _open
+      .where((r) => !_seen.contains(r.id) && myResponse(r) == null)
+      .length;
+
+  /// True while the Emergency tab is on screen. New requests are then seen
+  /// at once, so no bell shows for what the donor is looking at.
+  void setViewing(bool viewing) {
+    _viewing = viewing;
+    if (viewing) _markSeen();
+  }
+
+  void _markSeen() {
+    final before = unseenCount;
+    _seen.addAll(_open.map((r) => r.id));
+    if (unseenCount != before) notifyListeners();
   }
 
   /// This donor's own answer to [request], or null.

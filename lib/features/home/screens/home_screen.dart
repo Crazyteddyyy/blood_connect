@@ -5,6 +5,8 @@ import '../../../core/widgets/blood_group_badge.dart';
 import '../../auth/auth_provider.dart';
 import '../../auth/user_model.dart';
 import '../../auth/widgets/auth_header.dart';
+import '../../emergency/emergency_feed.dart';
+import '../../hospital/hospital_models.dart';
 import '../../emergency/screens/emergency_screen.dart';
 import '../../appointments/screens/appointments_screen.dart';
 import '../../profile/screens/profile_screen.dart';
@@ -83,13 +85,58 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   void dispose() {
+    _feed?.onNewRequest = null;
     _lifecycle.dispose();
     _reopenFade.dispose();
     _splashCover.dispose();
     super.dispose();
   }
 
-  void _select(int i) => setState(() => _currentIndex = i);
+  EmergencyFeed? _feed;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final feed = _feedOf(context, listen: false);
+    if (!identical(feed, _feed)) {
+      _feed?.onNewRequest = null;
+      _feed = feed;
+      _feed?.onNewRequest = _showAlert;
+    }
+  }
+
+  static EmergencyFeed? _feedOf(BuildContext context, {bool listen = true}) {
+    try {
+      return Provider.of<EmergencyFeed>(context, listen: listen);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  /// A new request arrived while the app is open: a banner that jumps to
+  /// the Emergency tab.
+  void _showAlert(HospitalRequest r) {
+    if (!mounted) return;
+    final where = r.hospitalName.isNotEmpty ? ' at ${r.hospitalName}' : '';
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        duration: const Duration(seconds: 10),
+        backgroundColor: AppColors.primaryDark,
+        content: Text('Emergency: ${r.bloodGroup} blood needed$where.'),
+        action: SnackBarAction(
+          label: 'View',
+          textColor: Colors.white,
+          onPressed: () => _select(HomeScreen.emergencyTab),
+        ),
+      ));
+  }
+
+  void _select(int i) {
+    setState(() => _currentIndex = i);
+    // Looking at the Emergency tab counts as seeing what is on it.
+    _feed?.setViewing(i == HomeScreen.emergencyTab);
+  }
 
   static const _tabs = [
     HomeTab(),
@@ -131,6 +178,13 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
+  /// The Emergency icon, with a red count when there is something new.
+  Widget _emergencyIcon() {
+    final n = _feedOf(context)?.unseenCount ?? 0;
+    const icon = Icon(Icons.emergency_outlined);
+    return n == 0 ? icon : Badge(label: Text('$n'), child: icon);
+  }
+
   Widget _buildScaffold(UserModel? user) {
     return Scaffold(
       appBar: _currentIndex == 0
@@ -153,6 +207,18 @@ class _HomeScreenState extends State<HomeScreen>
               ),
               centerTitle: false,
               actions: [
+                if (_feedOf(context) case final feed? when feed.unseenCount > 0)
+                  Tooltip(
+                    message: 'New emergency requests',
+                    child: IconButton(
+                      onPressed: () => _select(HomeScreen.emergencyTab),
+                      icon: Badge(
+                        label: Text('${feed.unseenCount}'),
+                        child: const Icon(Icons.notifications_active_outlined,
+                            color: AppColors.primary),
+                      ),
+                    ),
+                  ),
                 if (user != null)
                   Padding(
                     padding: const EdgeInsets.only(right: 16),
@@ -178,23 +244,24 @@ class _HomeScreenState extends State<HomeScreen>
         onDestinationSelected: _select,
         backgroundColor: AppColors.surface,
         indicatorColor: AppColors.errorLight,
-        destinations: const [
-          NavigationDestination(
+        destinations: [
+          const NavigationDestination(
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home, color: AppColors.primary),
             label: 'Home',
           ),
           NavigationDestination(
-            icon: Icon(Icons.emergency_outlined),
-            selectedIcon: Icon(Icons.emergency, color: AppColors.primary),
+            icon: _emergencyIcon(),
+            selectedIcon:
+                const Icon(Icons.emergency, color: AppColors.primary),
             label: 'Emergency',
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.calendar_today_outlined),
             selectedIcon: Icon(Icons.calendar_today, color: AppColors.primary),
             label: 'Appointments',
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person, color: AppColors.primary),
             label: 'Profile',
