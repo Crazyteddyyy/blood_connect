@@ -10,6 +10,7 @@ import '../hospital/hospital_models.dart';
 import '../map/centre_model.dart';
 import 'admin_models.dart';
 import '../appointments/appointment_repository.dart';
+import 'audit_repository.dart';
 import 'bank_order_repository.dart';
 import 'campaign_repository.dart';
 import 'donor_repository.dart';
@@ -38,6 +39,7 @@ class AdminProvider extends ChangeNotifier {
     AppointmentRepository? appointmentRepository,
     StockRepository? stockRepository,
     BankOrderRepository? bankOrderRepository,
+    AuditRepository? auditRepository,
   })  : _now = clock ?? DateTime.now,
         _hospitalRepo = hospitalRepository,
         _requestRepo = requestRepository,
@@ -45,7 +47,8 @@ class AdminProvider extends ChangeNotifier {
         _campaignRepo = campaignRepository,
         _appointmentRepo = appointmentRepository,
         _stockRepo = stockRepository,
-        _orderRepo = bankOrderRepository {
+        _orderRepo = bankOrderRepository,
+        _auditRepo = auditRepository {
     _donors = donors ?? (_donorRepo == null ? _mockDonors(_now()) : []);
     _campaigns =
         campaigns ?? (_campaignRepo == null ? _mockCampaigns(_now()) : []);
@@ -240,6 +243,7 @@ class AdminProvider extends ChangeNotifier {
     _connectAppointments();
     _connectStock();
     _connectOrders();
+    _connectAudit();
     final repo = _hospitalRepo;
     if (repo == null) return;
     _hospitalSub?.cancel();
@@ -385,6 +389,7 @@ class AdminProvider extends ChangeNotifier {
     _appointmentSub?.cancel();
     _stockSub?.cancel();
     _orderSub?.cancel();
+    _auditSub?.cancel();
     super.dispose();
   }
 
@@ -395,6 +400,31 @@ class AdminProvider extends ChangeNotifier {
   late List<HospitalRequest> _requests;
   late List<HospitalAccount> _hospitals;
   final List<AuditEntry> _audit = [];
+  final AuditRepository? _auditRepo;
+  StreamSubscription<List<AuditEntry>>? _auditSub;
+  String? _auditError;
+
+  /// Set when the activity list could not be loaded or saved.
+  String? get auditError => _auditError;
+
+  void _connectAudit() {
+    final repo = _auditRepo;
+    if (repo == null) return;
+    _auditSub?.cancel();
+    _auditSub = repo.watch().listen(
+      (list) {
+        _audit
+          ..clear()
+          ..addAll(list);
+        _auditError = null;
+        notifyListeners();
+      },
+      onError: (Object _) {
+        _auditError = 'Could not load the recent activity.';
+        notifyListeners();
+      },
+    );
+  }
   int _nextId = 1;
 
   /// The donor-side age rule: "Age is between 18 and 65".
@@ -518,13 +548,8 @@ class AdminProvider extends ChangeNotifier {
       for (final x in _donors) x.id == donorId ? x.copyWith(isActive: active) : x,
     ];
     _saveDonor(_donorRepo?.setActive(donorId, active));
-    _audit.add(AuditEntry(
-      id: 'aud-${_nextId++}',
-      message: active ? 'Account enabled' : 'Account disabled',
-      by: by,
-      at: _now(),
-      donorId: donorId,
-    ));
+    _log(active ? 'Account enabled' : 'Account disabled', by,
+        donorId: donorId);
     notifyListeners();
   }
 
@@ -809,13 +834,18 @@ class AdminProvider extends ChangeNotifier {
   }
 
   void _log(String message, String by, {String? donorId}) {
-    _audit.add(AuditEntry(
-      id: 'aud-${_nextId++}',
+    final entry = AuditEntry(
+      id: _auditRepo?.newId() ?? 'aud-${_nextId++}',
       message: message,
       by: by,
       at: _now(),
       donorId: donorId,
-    ));
+    );
+    _audit.add(entry);
+    _auditRepo?.add(entry).catchError((Object _) {
+      _auditError = 'Could not save this change to the activity list.';
+      notifyListeners();
+    });
   }
   // ── Emergency requests ──────────────────────────────────────────────────
 

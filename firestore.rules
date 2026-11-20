@@ -343,6 +343,27 @@ service cloud.firestore {
 
       allow delete: if false;
     }
+    // The admin's change record ("Recent activity"). Add-only: an admin can
+    // read it and add entries, and nobody can change or delete one. Each entry
+    // must carry the id of the admin who is logged in.
+    match /auditLog/{entryId} {
+      allow read: if isAdmin();
+
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(
+            ['message', 'by', 'byId', 'at', 'donorId'])
+        && request.resource.data.keys().hasAll(['message', 'by', 'byId', 'at'])
+        && request.resource.data.byId == request.auth.uid
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 200
+        && request.resource.data.by is string
+        && request.resource.data.by.size() <= 80
+        && request.resource.data.at is timestamp
+        && request.resource.data.at > request.time - duration.value(1, 'd')
+        && request.resource.data.at < request.time + duration.value(1, 'd');
+
+      allow update, delete: if false;
+    }
     // Hospitals: only an admin may read or change them. Staff logins are
     // switched on and off through users/{uid}.isActive (see the users rules).
     match /hospitals/{hospitalId} {
