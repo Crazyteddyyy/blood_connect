@@ -41,7 +41,8 @@ class EmergencyRequest {
 
   /// A real request. Distance is not known yet, and the address and map
   /// are only shown for hospitals that are on our own map.
-  factory EmergencyRequest.fromRequest(HospitalRequest r) {
+  factory EmergencyRequest.fromRequest(HospitalRequest r,
+      {double distanceKm = 0}) {
     final centre = CentreModel.byId(r.hospitalId);
     return EmergencyRequest(
       id: r.id,
@@ -50,7 +51,7 @@ class EmergencyRequest {
           : (centre?.name ?? 'Hospital'),
       hospitalAddress: centre?.address ?? '',
       bloodGroup: r.bloodGroup,
-      distanceKm: 0,
+      distanceKm: distanceKm,
       postedAt: r.postedAt,
       centreId: centre?.id ?? '',
       isUrgent: r.urgency != Urgency.today,

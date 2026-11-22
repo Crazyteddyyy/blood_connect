@@ -34,6 +34,8 @@ class FirestoreDonorDirectory implements DonorDirectory {
             lastDonationType: DonationType.values
                 .where((t) => t.name == m['lastDonationType'])
                 .firstOrNull,
+            lat: (m['lat'] as num?)?.toDouble(),
+            lng: (m['lng'] as num?)?.toDouble(),
           ));
         }
         return list;

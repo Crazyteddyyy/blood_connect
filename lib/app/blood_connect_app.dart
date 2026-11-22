@@ -9,6 +9,7 @@ import '../features/admin/campaign_repository.dart';
 import '../features/appointments/appointment_feed.dart';
 import '../features/appointments/appointment_repository.dart';
 import '../features/campaigns/campaign_feed.dart';
+import '../features/profile/location_sharing.dart';
 import '../features/emergency/emergency_feed.dart';
 import '../features/hospital/request_repository.dart';
 import 'routes.dart';
@@ -26,12 +27,16 @@ class BloodConnectApp extends StatelessWidget {
   /// Where appointments live. Null means the fixed list.
   final AppointmentRepository? appointmentRepository;
 
+  /// Where a donor's shared area is kept. Null means no sharing.
+  final DonorLocationRepository? donorLocationRepository;
+
   const BloodConnectApp({
     super.key,
     this.backend,
     this.requestRepository,
     this.campaignRepository,
     this.appointmentRepository,
+    this.donorLocationRepository,
   });
 
   @override
@@ -39,6 +44,11 @@ class BloodConnectApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider(backend: backend)),
+        if (donorLocationRepository != null)
+          ChangeNotifierProxyProvider<AuthProvider, LocationSharing>(
+            create: (_) => LocationSharing(donorLocationRepository!),
+            update: (_, auth, sharing) => sharing!..attach(auth.user),
+          ),
         if (appointmentRepository != null)
           ChangeNotifierProxyProvider<AuthProvider, AppointmentFeed>(
             create: (_) => AppointmentFeed(appointmentRepository!),

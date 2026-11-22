@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../appointments/appointment_model.dart';
+import '../../core/services/location_service.dart';
 import '../map/centre_model.dart';
 import 'blood_compatibility.dart';
 import '../admin/bank_order_repository.dart';
@@ -118,13 +119,35 @@ class HospitalProvider extends ChangeNotifier {
     );
   }
 
+  /// Works out how far each donor who shared an area is from this hospital.
+  /// A hospital with no place on our map, or a donor who shares nothing,
+  /// stays at 0 (unknown).
+  List<DonorCandidate> _withDistances(List<DonorCandidate> list) {
+    final here = CentreModel.byId(_homeHospital);
+    if (here == null) return list;
+    return [
+      for (final d in list)
+        if (d.lat != null && d.lng != null)
+          d.withDistance(_kmBetween(here.lat, here.lng, d.lat!, d.lng!))
+        else
+          d,
+    ];
+  }
+
+  static double _kmBetween(
+      double lat1, double lng1, double lat2, double lng2) {
+    final km = LocationService.distanceMetres(lat1, lng1, lat2, lng2) / 1000;
+    final r = (km * 10).round() / 10;
+    return r < 0.1 ? 0.1 : r;
+  }
+
   void _connectDonors() {
     final directory = _directory;
     if (directory == null) return;
     _donorSub?.cancel();
     _donorSub = directory.watch().listen(
       (list) {
-        _donors = list;
+        _donors = _withDistances(list);
         notifyListeners();
       },
       onError: (Object _) {

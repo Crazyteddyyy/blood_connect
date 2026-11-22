@@ -125,7 +125,7 @@ class EmergencyFeed extends ChangeNotifier {
   }
 
   /// "I Will Donate". False (with [error] set) if it could not be saved.
-  Future<bool> donate(HospitalRequest request) async {
+  Future<bool> donate(HospitalRequest request, {double distanceKm = 0}) async {
     final donor = _donor;
     if (donor == null) return false;
     try {
@@ -135,7 +135,7 @@ class EmergencyFeed extends ChangeNotifier {
           donorId: donor.id,
           donorName: donor.name,
           bloodGroup: donor.bloodGroup,
-          distanceKm: 0, // TODO: real distance once the phone shares location
+          distanceKm: distanceKm, // 0 when the donor shares no location
           respondedAt: _now(),
         ),
       );

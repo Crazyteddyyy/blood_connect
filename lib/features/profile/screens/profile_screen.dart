@@ -5,7 +5,9 @@ import '../../../app/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/confirmation_dialog.dart';
 import '../../../core/widgets/user_avatar.dart';
+import '../../../core/services/location_service.dart';
 import '../../auth/auth_provider.dart';
+import '../location_sharing.dart';
 import '../../auth/user_model.dart';
 import '../../appointments/appointment_feed.dart';
 import '../../home/donor_progress.dart';
@@ -24,6 +26,29 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   // Mock settings — kept in memory until the backend stores them.
   bool _locationSharing = true;
+
+  /// The Location Sharing switch. Online it asks for permission and shares
+  /// an area with hospitals. Offline it is just a local switch.
+  Future<void> _toggleSharing(bool on) async {
+    final sharing = locationSharingOf(context, listen: false);
+    if (sharing == null) {
+      setState(() => _locationSharing = on);
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await sharing.setEnabled(on);
+    if (!ok && on) {
+      messenger.showSnackBar(SnackBar(
+        content: Text(switch (sharing.problem) {
+          LocationAccess.deniedForever =>
+            'Location is blocked. Allow it in your phone or browser settings.',
+          LocationAccess.serviceOff =>
+            'Location is switched off on this device.',
+          _ => 'We could not get your location. Please allow it and try again.',
+        }),
+      ));
+    }
+  }
   bool _emergencyAlerts = true;
   bool _appointmentReminders = true;
 
@@ -53,6 +78,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
     final records = donationsOf(context);
     final totalMl = records.fold<int>(0, (sum, r) => sum + r.volumeMl);
+    final sharing = locationSharingOf(context);
+    final shareOn = sharing?.enabled ?? _locationSharing;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -162,13 +189,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 icon: Icons.location_on_outlined,
                 color: AppColors.success,
                 label: 'Location Sharing',
-                subtitle: 'Matches you with requests and centres near you',
-                value: _locationSharing,
-                onChanged: (v) => setState(() => _locationSharing = v),
+                subtitle: sharing == null
+                    ? 'Matches you with requests and centres near you'
+                    : 'Hospitals see your area (about 1 km), never your '
+                        'exact spot',
+                value: shareOn,
+                onChanged: _toggleSharing,
               ),
             ],
           ),
-          if (!_locationSharing)
+          if (!shareOn)
             const _Warning(
                 'With location off, we can\'t find requests near you.'),
 

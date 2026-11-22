@@ -162,6 +162,10 @@ class DonorCandidate {
   final DateTime? lastDonation;
   final DonationType? lastDonationType;
 
+  /// The area the donor chose to share (about 1 km of room), or null.
+  final double? lat;
+  final double? lng;
+
   const DonorCandidate({
     required this.id,
     required this.name,
@@ -169,7 +173,21 @@ class DonorCandidate {
     required this.distanceKm,
     this.lastDonation,
     this.lastDonationType,
+    this.lat,
+    this.lng,
   });
+
+  /// The same donor, with the distance from a hospital filled in.
+  DonorCandidate withDistance(double km) => DonorCandidate(
+        id: id,
+        name: name,
+        bloodGroup: bloodGroup,
+        distanceKm: km,
+        lastDonation: lastDonation,
+        lastDonationType: lastDonationType,
+        lat: lat,
+        lng: lng,
+      );
 
   /// Days of rest still left, 0 when they can donate.
   int restDaysLeft(DateTime now) {

@@ -203,7 +203,7 @@ class _DonorsPageState extends State<DonorsPage> {
                                 ),
                                 DataCell(BloodTypeTag(d.bloodGroup)),
                                 if (h.hasDistances)
-                                  DataCell(Text('${d.distanceKm} km')),
+                                  DataCell(Text(d.distanceKm > 0 ? '${d.distanceKm} km' : '-')),
                                 DataCell(Text(_lastDonation(h, d))),
                                 DataCell(_status(h, d)),
                                 DataCell(

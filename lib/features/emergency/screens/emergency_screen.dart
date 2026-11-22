@@ -12,6 +12,7 @@ import '../../appointments/appointment_feed.dart';
 import '../../home/donor_progress.dart';
 import '../../hospital/hospital_models.dart';
 import '../eligibility_check_model.dart';
+import '../../profile/location_sharing.dart';
 import '../emergency_feed.dart';
 import '../emergency_request_model.dart';
 
@@ -48,8 +49,23 @@ class EmergencyScreen extends StatelessWidget {
             'Thank you for being ready.',
       ));
     }
-    return _page(context, EmergencyRequest.fromRequest(live),
-        live: live, feed: feed, eligibility: _eligibilityFor(context, feed));
+    return _page(
+        context,
+        EmergencyRequest.fromRequest(live,
+            distanceKm: _distanceTo(context, live) ?? 0),
+        live: live,
+        feed: feed,
+        eligibility: _eligibilityFor(context, feed));
+  }
+
+  /// Km from the donor to this hospital, if the donor shares a location and
+  /// the hospital is on our map. Null otherwise.
+  static double? _distanceTo(BuildContext context, HospitalRequest r,
+      {bool listen = true}) {
+    final centre = CentreModel.byId(r.hospitalId);
+    if (centre == null) return null;
+    return locationSharingOf(context, listen: listen)
+        ?.distanceKmTo(centre.lat, centre.lng);
   }
 
   Widget _plain(Widget child) => Scaffold(
@@ -157,7 +173,8 @@ class EmergencyScreen extends StatelessWidget {
     }
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final ok = await feed.donate(live);
+    final ok = await feed.donate(live,
+        distanceKm: _distanceTo(context, live, listen: false) ?? 0);
     if (ok) {
       nav.pushNamed(AppRoutes.donateConfirmed);
     } else {

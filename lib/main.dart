@@ -4,6 +4,7 @@ import 'app/blood_connect_app.dart';
 import 'data/admin/firestore_campaign_repository.dart';
 import 'data/appointments/firestore_appointment_repository.dart';
 import 'data/auth/firebase_auth_backend.dart';
+import 'data/hospital/firestore_donor_location_repository.dart';
 import 'data/requests/firestore_request_repository.dart';
 import 'firebase_options.dart';
 
@@ -15,5 +16,6 @@ Future<void> main() async {
     requestRepository: FirestoreRequestRepository(),
     campaignRepository: FirestoreCampaignRepository(),
     appointmentRepository: FirestoreAppointmentRepository(),
+    donorLocationRepository: FirestoreDonorLocationRepository(),
   ));
 }

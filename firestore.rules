@@ -272,9 +272,20 @@ service cloud.firestore {
           ]));
 
       allow update: if (signedIn() && request.auth.uid == donorId
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['name', 'lat', 'lng', 'locationAt'])
           && request.resource.data.name is string
-          && request.resource.data.name.size() <= 60)
+          && request.resource.data.name.size() <= 60
+          // The shared area: both numbers or neither, on Earth, and rounded
+          // by the app to about 1 km. Only the donor can set or remove it.
+          && (('lat' in request.resource.data) == ('lng' in request.resource.data))
+          && (!('lat' in request.resource.data)
+              || (request.resource.data.lat is number
+                  && request.resource.data.lat >= -90
+                  && request.resource.data.lat <= 90
+                  && request.resource.data.lng is number
+                  && request.resource.data.lng >= -180
+                  && request.resource.data.lng <= 180)))
         || (isAdmin()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'name', 'bloodGroup', 'isActive', 'lastDonation', 'lastDonationType'
