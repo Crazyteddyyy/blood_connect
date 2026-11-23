@@ -154,12 +154,16 @@ class FirebaseAuthBackend implements AuthBackend {
     required String userId,
     required String name,
     required String phone,
+    bool photoChanged = false,
+    String? photo,
   }) async {
-    // Only these two fields: the rules refuse anything else.
+    // Only these fields: the rules refuse anything else. The photo lives in
+    // the profile itself (the free plan has no file storage).
     try {
       await _db.collection(usersCollection).doc(userId).update({
         'name': name,
         'phone': phone,
+        if (photoChanged) 'photoUrl': photo ?? FieldValue.delete(),
       });
       await _syncDirectoryName(userId, name);
     } on FirebaseException catch (e) {
@@ -247,12 +251,16 @@ class FirebaseAuthBackend implements AuthBackend {
       'id': fb.uid,
       'email': fb.email ?? data['email'],
       'role': role,
-      // Photos are not stored online yet, and a stored value would be wrong.
-      'photoUrl': null,
+      // Only a saved photo counts. Anything else (an old phone file path)
+      // would not open on another device.
+      'photoUrl': _savedPhoto(data['photoUrl']),
     });
   }
 
   /// Plain words for a Firebase sign-in or sign-up error code.
+  static String? _savedPhoto(Object? v) =>
+      v is String && v.startsWith('data:image/') ? v : null;
+
   static String messageFor(FirebaseAuthException e) => switch (e.code) {
         'invalid-credential' ||
         'wrong-password' ||

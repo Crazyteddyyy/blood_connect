@@ -177,10 +177,13 @@ class AuthProvider extends ChangeNotifier {
     _clearError();
     try {
       await Future<void>.delayed(const Duration(milliseconds: 400));
+      final newPhoto = removePhoto ? null : (photoUrl ?? _user!.photoUrl);
       await _backend.saveProfile(
         userId: _user!.id,
         name: name.trim(),
         phone: phone.trim(),
+        photoChanged: newPhoto != _user!.photoUrl,
+        photo: newPhoto,
       );
       _user = _user!.copyWith(
         name: name.trim(),

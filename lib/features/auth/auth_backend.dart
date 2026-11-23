@@ -49,12 +49,15 @@ abstract class AuthBackend {
 
   Future<void> sendPasswordReset({required String email});
 
-  /// Saves the two things a donor may change about themselves.
-  /// Throws [AuthFailure] with a readable message if it does not work.
+  /// Saves what a donor may change about themselves: name, phone and photo.
+  /// [photoChanged] says whether to save [photo] (a new one, or null to
+  /// remove it). Throws [AuthFailure] with a readable message.
   Future<void> saveProfile({
     required String userId,
     required String name,
     required String phone,
+    bool photoChanged = false,
+    String? photo,
   });
 
   /// Changes the logged-in person's password. Needs the current one, to be

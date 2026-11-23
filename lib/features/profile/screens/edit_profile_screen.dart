@@ -99,6 +99,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     try {
       final path = await widget.picker.pick(camera: camera);
       if (path != null && mounted) setState(() => _photo = path);
+    } on PhotoTooBigException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(
+          content: Text('That photo is too big. Please pick a smaller one.'),
+        ));
     } on PlatformException {
       if (!mounted) return;
       ScaffoldMessenger.of(context)

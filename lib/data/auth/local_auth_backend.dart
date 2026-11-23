@@ -64,6 +64,8 @@ class LocalAuthBackend implements AuthBackend {
     required String userId,
     required String name,
     required String phone,
+    bool photoChanged = false,
+    String? photo,
   }) async {} // pretend accounts: the in-memory user is the record
 
   @override
