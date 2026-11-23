@@ -177,4 +177,93 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
   });
+
+  test('focus picks which request the Emergency tab shows', () async {
+    await repo.post(_request('old', 'O+', at: DateTime(2026, 11, 14, 8)));
+    await repo.post(_request('new', 'A+', at: DateTime(2026, 11, 14, 9)));
+    feed.attach(_donor);
+    await _settle();
+    expect(feed.current!.id, 'new'); // newest by default
+    expect(feed.alerts.map((r) => r.id), ['new', 'old']);
+    feed.focus('old');
+    expect(feed.current!.id, 'old');
+    expect(feed.unseenCount, 2);
+    feed.markAllSeen();
+    expect(feed.unseenCount, 0);
+  });
+
+  Future<void> pumpHome(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final auth = AuthProvider();
+    await auth.loginWithMockUser(); // an O+ donor
+    feed.attach(auth.user);
+    await tester.runAsync(_settle);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<AuthProvider>.value(value: auth),
+          ChangeNotifierProvider<EmergencyFeed>.value(value: feed),
+        ],
+        child: MaterialApp(theme: AppTheme.light, home: const HomeScreen()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
+  testWidgets('the bell drops down the alerts, and a pick opens that one', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await repo.post(
+        _request(
+          'old',
+          'O+',
+          at: DateTime.now().subtract(const Duration(minutes: 30)),
+        ),
+      );
+      await repo.post(_request('new', 'A+', at: DateTime.now()));
+    });
+    await pumpHome(tester);
+    // The red count on the bell and on the Emergency tab.
+    expect(find.text('2'), findsNWidgets(2));
+
+    await tester.tap(find.byIcon(Icons.notifications_active_outlined));
+    await tester.pump(
+      const Duration(milliseconds: 400),
+    ); // the LIVE dot never stops
+    expect(find.text('Alerts'), findsOneWidget);
+    expect(find.text('2 new'), findsOneWidget);
+    expect(find.text('A+ blood needed'), findsOneWidget);
+    expect(find.text('O+ blood needed'), findsOneWidget);
+    expect(find.textContaining('Sunway Medical'), findsNWidgets(2));
+    // Opening the list counts as seeing them: the count is gone.
+    expect(feed.unseenCount, 0);
+
+    // Still on Home: the bell did not jump to the Emergency tab.
+    await tester.tap(find.text('O+ blood needed'));
+    await tester.pump(
+      const Duration(milliseconds: 400),
+    ); // the LIVE dot never stops
+    expect(find.text('Alerts'), findsNothing);
+    // The Emergency tab shows the one picked, not the newest.
+    expect(find.text('O+ blood needed'), findsOneWidget);
+    expect(find.text('A+ blood needed'), findsNothing);
+    expect(find.text('I Will Donate'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('with nothing open, the list says so and closes', (tester) async {
+    await pumpHome(tester);
+    expect(find.byIcon(Icons.notifications_none), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.notifications_none));
+    await tester.pumpAndSettle();
+    expect(find.text('No alerts right now'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('No alerts right now'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/blood_group_badge.dart';
 import '../../auth/auth_provider.dart';
@@ -8,6 +9,7 @@ import '../../auth/widgets/auth_header.dart';
 import '../../emergency/emergency_feed.dart';
 import '../../hospital/hospital_models.dart';
 import '../../emergency/screens/emergency_screen.dart';
+import '../../emergency/widgets/alerts_panel.dart';
 import '../../appointments/screens/appointments_screen.dart';
 import '../../profile/screens/profile_screen.dart';
 import 'home_tab.dart';
@@ -36,8 +38,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen>
-    with TickerProviderStateMixin {
+class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   int _currentIndex = 0;
 
   // From the splash: a copy of the red splash sits on top of Home and
@@ -120,17 +121,31 @@ class _HomeScreenState extends State<HomeScreen>
     final where = r.hospitalName.isNotEmpty ? ' at ${r.hospitalName}' : '';
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        duration: const Duration(seconds: 10),
-        backgroundColor: AppColors.primaryDark,
-        content: Text('Emergency: ${r.bloodGroup} blood needed$where.'),
-        action: SnackBarAction(
-          label: 'View',
-          textColor: Colors.white,
-          onPressed: () => _select(HomeScreen.emergencyTab),
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 10),
+          backgroundColor: AppColors.primaryDark,
+          content: Text('Emergency: ${r.bloodGroup} blood needed$where.'),
+          action: SnackBarAction(
+            label: 'View',
+            textColor: Colors.white,
+            onPressed: () => _select(HomeScreen.emergencyTab),
+          ),
         ),
-      ));
+      );
   }
+
+  /// The bell: shows the alerts as a drop-down. Picking one opens it on the
+  /// Emergency tab.
+  Future<void> _openAlerts(EmergencyFeed feed) => showAlertsPanel(
+    context,
+    feed: feed,
+    onOpen: (request) {
+      if (!mounted) return;
+      if (request != null) feed.focus(request.id);
+      _select(HomeScreen.emergencyTab);
+    },
+  );
 
   void _select(int i) {
     setState(() => _currentIndex = i);
@@ -154,8 +169,10 @@ class _HomeScreenState extends State<HomeScreen>
         ColoredBox(
           color: AppColors.surface,
           child: FadeTransition(
-            opacity:
-                CurvedAnimation(parent: _reopenFade, curve: Curves.easeInOut),
+            opacity: CurvedAnimation(
+              parent: _reopenFade,
+              curve: Curves.easeInOut,
+            ),
             child: _buildScaffold(user),
           ),
         ),
@@ -192,7 +209,11 @@ class _HomeScreenState extends State<HomeScreen>
               backgroundColor: AppColors.surface,
               title: Row(
                 children: [
-                  const Icon(Icons.bloodtype, color: AppColors.primary, size: 24),
+                  const Icon(
+                    Icons.bloodtype,
+                    color: AppColors.primary,
+                    size: 24,
+                  ),
                   const SizedBox(width: 8),
                   const Text(
                     'Blood Connect',
@@ -207,16 +228,27 @@ class _HomeScreenState extends State<HomeScreen>
               ),
               centerTitle: false,
               actions: [
-                if (_feedOf(context) case final feed? when feed.unseenCount > 0)
+                // The bell is always there. A red count shows when something
+                // is new. Tapping it drops down the alerts list.
+                if (_feedOf(context) case final feed?)
                   Tooltip(
-                    message: 'New emergency requests',
+                    message: feed.unseenCount > 0
+                        ? 'New emergency requests'
+                        : 'Alerts',
                     child: IconButton(
-                      onPressed: () => _select(HomeScreen.emergencyTab),
-                      icon: Badge(
-                        label: Text('${feed.unseenCount}'),
-                        child: const Icon(Icons.notifications_active_outlined,
-                            color: AppColors.primary),
-                      ),
+                      onPressed: () => _openAlerts(feed),
+                      icon: feed.unseenCount > 0
+                          ? Badge(
+                              label: Text('${feed.unseenCount}'),
+                              child: const Icon(
+                                Icons.notifications_active_outlined,
+                                color: AppColors.primary,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.notifications_none,
+                              color: AppColors.textSecondary,
+                            ),
                     ),
                   ),
                 if (user != null)
@@ -235,10 +267,7 @@ class _HomeScreenState extends State<HomeScreen>
               ],
             )
           : null,
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _tabs,
-      ),
+      body: IndexedStack(index: _currentIndex, children: _tabs),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: _select,
@@ -252,8 +281,7 @@ class _HomeScreenState extends State<HomeScreen>
           ),
           NavigationDestination(
             icon: _emergencyIcon(),
-            selectedIcon:
-                const Icon(Icons.emergency, color: AppColors.primary),
+            selectedIcon: const Icon(Icons.emergency, color: AppColors.primary),
             label: 'Emergency',
           ),
           const NavigationDestination(

@@ -46,6 +46,7 @@ class EmergencyFeed extends ChangeNotifier {
     _error = null;
     _seen.clear();
     _known = {};
+    _focusId = null;
     if (donor == null) return;
     // No notify here: this runs while the app is building.
     _sub = _repo.watchForDonor(donor.id).listen(
@@ -87,8 +88,32 @@ class EmergencyFeed extends ChangeNotifier {
       ..sort((a, b) => b.postedAt.compareTo(a.postedAt));
   }
 
-  /// The newest request still open that this donor's blood can help.
-  HospitalRequest? get current => _open.firstOrNull;
+  /// Every alert for this donor: open requests their blood can help,
+  /// newest first.
+  List<HospitalRequest> get alerts => _open;
+
+  String? _focusId;
+
+  /// The request the Emergency tab shows: the one picked from the alerts
+  /// list if it is still open, otherwise the newest.
+  HospitalRequest? get current {
+    final open = _open;
+    return open.where((r) => r.id == _focusId).firstOrNull ?? open.firstOrNull;
+  }
+
+  /// Makes the Emergency tab show this request (picked from the alerts).
+  void focus(String requestId) {
+    if (_focusId == requestId) return;
+    _focusId = requestId;
+    notifyListeners();
+  }
+
+  /// True when the donor has not looked at this request yet.
+  bool isUnseen(HospitalRequest r) =>
+      !_seen.contains(r.id) && myResponse(r) == null;
+
+  /// Opening the alerts list counts as seeing every alert in it.
+  void markAllSeen() => _markSeen();
 
   // -- The alert bell ----------------------------------------------------
 
@@ -101,9 +126,7 @@ class EmergencyFeed extends ChangeNotifier {
   void Function(HospitalRequest request)? onNewRequest;
 
   /// Open requests the donor has not looked at and has not answered.
-  int get unseenCount => _open
-      .where((r) => !_seen.contains(r.id) && myResponse(r) == null)
-      .length;
+  int get unseenCount => _open.where(isUnseen).length;
 
   /// True while the Emergency tab is on screen. New requests are then seen
   /// at once, so no bell shows for what the donor is looking at.
