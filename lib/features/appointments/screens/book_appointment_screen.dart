@@ -7,6 +7,7 @@ import '../../map/centre_model.dart';
 import '../appointment_feed.dart';
 import '../appointment_model.dart';
 import '../appointment_repository.dart';
+import 'health_check_dialog.dart';
 
 class BookAppointmentScreen extends StatefulWidget {
   const BookAppointmentScreen({super.key});
@@ -44,6 +45,8 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
               'or a later day.')));
       return;
     }
+    // A few yes/no questions first. A donor who should wait goes no further.
+    if (!await showHealthCheck(context) || !mounted) return;
     final feed = appointmentFeedOf(context);
     final centreId = CentreModel.mock.firstWhere((c) => c.name == _centre).id;
     final nav = Navigator.of(context);
@@ -64,7 +67,11 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     } else {
       setState(() => _busy = true);
       booked = await feed.book(BookingRequest(
-          centreId: centreId, type: _donationType, at: _at));
+        centreId: centreId,
+        type: _donationType,
+        at: _at,
+        healthChecked: true,
+      ));
       if (!mounted) return;
       setState(() => _busy = false);
       if (booked == null) {

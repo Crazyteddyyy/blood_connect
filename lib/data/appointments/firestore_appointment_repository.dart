@@ -1,4 +1,4 @@
-﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../features/admin/admin_models.dart';
 import '../../features/appointments/appointment_model.dart';
@@ -14,7 +14,14 @@ class FirestoreAppointmentRepository implements AppointmentRepository {
   final FirebaseFirestore _db;
 
   /// Every field of a new booking. The rules allow exactly these.
-  static const fields = ['donorId', 'centreId', 'dateTime', 'type', 'status'];
+  static const fields = [
+    'donorId',
+    'centreId',
+    'dateTime',
+    'type',
+    'status',
+    'healthChecked',
+  ];
 
   CollectionReference<Map<String, dynamic>> get _col =>
       _db.collection('appointments');
@@ -48,6 +55,7 @@ class FirestoreAppointmentRepository implements AppointmentRepository {
               (s) => s.name == d.data()['status'],
               orElse: () => AppointmentOutcome.confirmed,
             ),
+            healthChecked: d.data()['healthChecked'] as bool? ?? false,
           ),
       ];
 
@@ -58,6 +66,7 @@ class FirestoreAppointmentRepository implements AppointmentRepository {
         'dateTime': Timestamp.fromDate(a.dateTime),
         'type': a.type.name,
         'status': a.status.name,
+        'healthChecked': a.healthChecked,
       });
 
   @override

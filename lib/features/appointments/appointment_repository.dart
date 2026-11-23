@@ -1,4 +1,4 @@
-﻿import '../admin/admin_models.dart';
+import '../admin/admin_models.dart';
 import 'appointment_model.dart';
 
 /// Where appointments are kept.
@@ -28,6 +28,13 @@ class BookingRequest {
   final String centreId;
   final DonationType type;
   final DateTime at;
-  const BookingRequest(
-      {required this.centreId, required this.type, required this.at});
+
+  /// True once the donor has answered the health questions.
+  final bool healthChecked;
+  const BookingRequest({
+    required this.centreId,
+    required this.type,
+    required this.at,
+    this.healthChecked = false,
+  });
 }

@@ -207,6 +207,10 @@ void main() {
       ),
     );
     await tester.tap(find.text('Confirm Booking'));
+    // The health questions come first. Nothing to flag: just continue.
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Quick health check'), findsOneWidget);
+    await tester.tap(find.text('Continue'));
     await tester.runAsync(_settle);
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
@@ -269,6 +273,10 @@ void main() {
     await tester.tap(find.text('appointments tab'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Confirm Booking'));
+    // The health questions come first. Nothing to flag: just continue.
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Quick health check'), findsOneWidget);
+    await tester.tap(find.text('Continue'));
     await tester.runAsync(_settle);
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));

@@ -125,6 +125,7 @@ class AppointmentFeed extends ChangeNotifier {
       centreId: r.centreId,
       dateTime: r.at,
       type: r.type,
+      healthChecked: r.healthChecked,
     );
     try {
       await _repo.book(a);

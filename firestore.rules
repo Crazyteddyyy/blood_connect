@@ -222,9 +222,11 @@ service cloud.firestore {
 
       allow create: if isActiveDonor()
         && request.resource.data.keys().hasOnly(
-            ['donorId', 'centreId', 'dateTime', 'type', 'status'])
+            ['donorId', 'centreId', 'dateTime', 'type', 'status', 'healthChecked'])
         && request.resource.data.keys().hasAll(
             ['donorId', 'centreId', 'dateTime', 'type', 'status'])
+        && (!('healthChecked' in request.resource.data)
+            || request.resource.data.healthChecked is bool)
         && request.resource.data.donorId == request.auth.uid
         && request.resource.data.status == 'confirmed'
         && request.resource.data.centreId is string

@@ -212,6 +212,18 @@ class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
+              if (a.healthChecked)
+                const Tooltip(
+                  message: 'The donor answered the health questions',
+                  child: Padding(
+                    padding: EdgeInsets.only(left: 6),
+                    child: Icon(
+                      Icons.fact_check_outlined,
+                      size: 18,
+                      color: AppColors.success,
+                    ),
+                  ),
+                ),
               if (warning != null)
                 Tooltip(
                   message: warning,

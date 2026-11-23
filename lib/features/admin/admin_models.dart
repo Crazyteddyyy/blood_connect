@@ -209,6 +209,9 @@ class AdminAppointment {
   final DonationType type;
   final AppointmentOutcome status;
 
+  /// True when the donor answered the health questions before booking.
+  final bool healthChecked;
+
   const AdminAppointment({
     required this.id,
     required this.donorId,
@@ -216,6 +219,7 @@ class AdminAppointment {
     required this.dateTime,
     required this.type,
     this.status = AppointmentOutcome.confirmed,
+    this.healthChecked = false,
   });
 
   AdminAppointment copyWith({AppointmentOutcome? status, DateTime? dateTime}) =>
@@ -226,6 +230,7 @@ class AdminAppointment {
         dateTime: dateTime ?? this.dateTime,
         type: type,
         status: status ?? this.status,
+        healthChecked: healthChecked,
       );
 }
 
