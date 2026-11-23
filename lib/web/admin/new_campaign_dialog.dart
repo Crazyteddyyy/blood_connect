@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/services/cover_photo_picker.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/cover_photo_view.dart';
 import '../../features/admin/admin_models.dart';
 import '../../features/admin/admin_provider.dart';
 import '../../features/auth/auth_provider.dart';
@@ -209,9 +210,10 @@ class _NewCampaignDialogState extends State<NewCampaignDialog> {
               if (_photo != null)
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
+                  // The same 16:9 box and fit as on the donor's phone.
                   child: AspectRatio(
                     aspectRatio: 16 / 9,
-                    child: Image.memory(_photo!, fit: BoxFit.cover),
+                    child: CoverPhotoView(bytes: _photo!),
                   ),
                 ),
               Wrap(

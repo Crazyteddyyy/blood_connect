@@ -7,12 +7,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:blood_connect/core/services/cover_photo_picker.dart';
+import 'package:blood_connect/core/widgets/cover_photo_view.dart';
 import 'package:blood_connect/core/theme/app_theme.dart';
 import 'package:blood_connect/data/admin/firestore_campaign_repository.dart';
 import 'package:blood_connect/features/admin/admin_models.dart';
 import 'package:blood_connect/features/admin/admin_provider.dart';
 import 'package:blood_connect/features/auth/auth_provider.dart';
 import 'package:blood_connect/features/campaigns/campaign_model.dart';
+import 'package:blood_connect/features/campaigns/widgets/campaign_widgets.dart';
 import 'package:blood_connect/web/admin/new_campaign_dialog.dart';
 
 /// A 1x1 transparent PNG.
@@ -109,16 +111,16 @@ void main() {
 
     final admin = AdminProvider(clock: () => DateTime(2026, 11, 14));
     await tester.pumpWidget(host(_FakePicker(_png), admin));
-    expect(find.byType(Image), findsNothing);
+    expect(find.byType(CoverPhotoView), findsNothing);
 
     await tester.tap(find.text('Choose photo'));
     await tester.pump();
-    expect(find.byType(Image), findsOneWidget);
+    expect(find.byType(CoverPhotoView), findsOneWidget);
     expect(find.text('Change photo'), findsOneWidget);
 
     await tester.tap(find.text('Remove'));
     await tester.pump();
-    expect(find.byType(Image), findsNothing);
+    expect(find.byType(CoverPhotoView), findsNothing);
 
     await tester.tap(find.text('Choose photo'));
     await tester.pump();
@@ -144,6 +146,42 @@ void main() {
       find.text('The photo is too big. Pick a smaller one.'),
       findsOneWidget,
     );
-    expect(find.byType(Image), findsNothing);
+    expect(find.byType(CoverPhotoView), findsNothing);
+  });
+
+  testWidgets('a photo of any shape is shown whole, centered, not cropped', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final campaign = CampaignModel.fromAdmin(
+      AdminCampaign(
+        id: 'c1',
+        title: 'Drive',
+        location: 'KLCC',
+        startDate: DateTime(2026, 11, 14),
+        endDate: DateTime(2026, 11, 15),
+        coverPhoto: base64Encode(_png),
+      ),
+      DateTime(2026, 11, 14),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(body: CampaignCover(campaign: campaign)),
+      ),
+    );
+    await tester.pump();
+
+    final fits = tester
+        .widgetList<Image>(find.byType(Image))
+        .map((i) => i.fit)
+        .toList();
+    // A soft backdrop that fills the box, and the whole photo on top of it.
+    expect(fits, contains(BoxFit.cover));
+    expect(fits, contains(BoxFit.contain));
+    expect(tester.takeException(), isNull);
   });
 }

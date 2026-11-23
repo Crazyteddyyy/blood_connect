@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/cover_photo_view.dart';
 import '../../../core/widgets/peek_menu.dart';
 import 'package:provider/provider.dart';
 import '../campaign_feed.dart';
@@ -219,10 +220,10 @@ class CampaignCover extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           if (campaign.coverBytes != null)
-            Image.memory(
-              campaign.coverBytes!,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => _fallbackCover(campaign),
+            // An uploaded photo can be any shape: show all of it, centered.
+            CoverPhotoView(
+              bytes: campaign.coverBytes!,
+              errorBuilder: (_) => _fallbackCover(campaign),
             )
           else
             Image.asset(
