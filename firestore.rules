@@ -87,8 +87,12 @@ service cloud.firestore {
                   && request.resource.data.photoUrl.matches('^data:image/.*'))))
         || isAdmin();
 
-      // Accounts are disabled (isActive = false), never deleted.
-      allow delete: if false;
+      // Accounts are disabled (isActive = false), never deleted. The one
+      // exception: an admin can remove a pretend demo donor, whose email
+      // always ends in @bloodconnect.demo (the "Remove demo donors" button).
+      allow delete: if isAdmin()
+        && resource.data.role == 'donor'
+        && resource.data.email.matches('.*@bloodconnect[.]demo');
     }
 
     // Emergency requests. Admin: all. Hospital staff: their own hospital's.
@@ -126,7 +130,8 @@ service cloud.firestore {
           'closedAt', 'alertedDonorIds', 'bankAsked', 'bankUnitsOffered'
         ]);
 
-      allow delete: if false;
+      // Only the pretend demo ones (their id starts with demo-).
+      allow delete: if isAdmin() && requestId.matches('demo-.*');
     }
 
     // One document per donor answer, named {requestId}_{donorId}.
@@ -164,7 +169,8 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
           && request.resource.data.status == 'cancelled');
 
-      allow delete: if false;
+      // Only the pretend demo ones (their request id starts with demo-).
+      allow delete: if isAdmin() && responseId.matches('demo-.*');
     }
     // Campaigns: admins publish and close them. Active donors can read them.
     match /campaigns/{campaignId} {
@@ -196,7 +202,8 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['closedAt']);
 
-      allow delete: if false;
+      // Only the pretend demo ones (their id starts with demo-).
+      allow delete: if isAdmin() && campaignId.matches('demo-.*');
     }
 
     // A donor's join or reminder, named {campaignId}_{donorId}_{joined|reminder}.
@@ -217,7 +224,8 @@ service cloud.firestore {
 
       allow update: if false;
 
-      allow delete: if isActiveDonor() && resource.data.donorId == request.auth.uid;
+      allow delete: if (isActiveDonor() && resource.data.donorId == request.auth.uid)
+        || (isAdmin() && joinId.matches('demo-.*'));
     }
     // Appointments. A donor books and changes their own, up to 48 hours before.
     // Admins see all of them and record what happened.
@@ -239,6 +247,22 @@ service cloud.firestore {
         && request.resource.data.dateTime is timestamp
         && request.resource.data.dateTime > request.time;
 
+      // Pretend demo bookings (id starts with demo-) can be made by an admin,
+      // in the past too, so the history and charts have something in them.
+      allow create: if isAdmin()
+        && appointmentId.matches('demo-.*')
+        && request.resource.data.keys().hasOnly(
+            ['donorId', 'centreId', 'dateTime', 'type', 'status', 'healthChecked'])
+        && request.resource.data.keys().hasAll(
+            ['donorId', 'centreId', 'dateTime', 'type', 'status', 'healthChecked'])
+        && request.resource.data.donorId is string
+        && request.resource.data.centreId is string
+        && request.resource.data.type in ['wholeBlood', 'platelets', 'plasma']
+        && request.resource.data.status in
+            ['confirmed', 'completed', 'noShow', 'cancelled']
+        && request.resource.data.dateTime is timestamp
+        && request.resource.data.healthChecked is bool;
+
       allow update: if (isAdmin()
           && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['status', 'dateTime']))
@@ -254,7 +278,8 @@ service cloud.firestore {
                   .hasOnly(['status'])
                 && request.resource.data.status == 'cancelled')));
 
-      allow delete: if false;
+      // Only the pretend demo ones (their id starts with demo-).
+      allow delete: if isAdmin() && appointmentId.matches('demo-.*');
     }
     // The public record of a donor that hospitals can search: a short name,
     // blood type, whether the account is on, and the last donation. No IC
@@ -298,7 +323,9 @@ service cloud.firestore {
             'name', 'bloodGroup', 'isActive', 'lastDonation', 'lastDonationType'
           ]));
 
-      allow delete: if false;
+      // Only together with the donor's own profile (the demo-donor removal).
+      allow delete: if isAdmin()
+        && !existsAfter(/databases/$(database)/documents/users/$(donorId));
     }
     // Blood bank stock: one document, bloodBank/stock, with units per type.
     // An admin keeps it up to date. Hospital staff can read it.
@@ -399,7 +426,8 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['isActive', 'staffCount']);
 
-      allow delete: if false;
+      // Only the pretend demo ones (their id starts with demo-).
+      allow delete: if isAdmin() && hospitalId.matches('demo-.*');
     }
 
     // Everything else is closed until a rule opens it.

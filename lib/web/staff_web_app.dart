@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../features/admin/admin_provider.dart';
+import '../features/admin/demo_data_seeder.dart';
 import '../features/admin/staff_account_creator.dart';
 import '../features/auth/auth_backend.dart';
 import '../features/auth/auth_provider.dart';
@@ -25,6 +26,9 @@ class StaffWebApp extends StatelessWidget {
   /// Makes hospital staff logins. Null means none are really made.
   final StaffAccountCreator? staffCreator;
 
+  /// Fills the database with pretend data. Null means the button is hidden.
+  final DemoDataSeeder? demoSeeder;
+
   const StaffWebApp({
     super.key,
     this.hospital,
@@ -32,6 +36,7 @@ class StaffWebApp extends StatelessWidget {
     this.auth,
     this.backend,
     this.staffCreator,
+    this.demoSeeder,
   });
 
   @override
@@ -46,6 +51,8 @@ class StaffWebApp extends StatelessWidget {
         ),
         Provider<StaffAccountCreator>.value(
             value: staffCreator ?? const NoStaffAccountCreator()),
+        Provider<DemoDataSeeder>.value(
+            value: demoSeeder ?? const NoDemoDataSeeder()),
         ChangeNotifierProvider(create: (_) => hospital ?? HospitalProvider()),
         ChangeNotifierProvider(create: (_) => admin ?? AdminProvider()),
       ],

@@ -7,6 +7,7 @@ import '../../features/admin/admin_provider.dart';
 import '../../features/appointments/appointment_model.dart';
 import '../../features/hospital/blood_compatibility.dart';
 import '../widgets/request_widgets.dart';
+import 'demo_data_menu.dart';
 import 'donor_detail_panel.dart';
 import 'donor_status_pill.dart';
 import '../widgets/page_banner.dart';
@@ -65,6 +66,8 @@ class _AdminDonorsPageState extends State<AdminDonorsPage> {
                 '${shown.length} of ${admin.totalDonors}',
                 style: const TextStyle(color: Colors.white70),
               ),
+              const SizedBox(width: 12),
+              const DemoDataMenu(),
             ],
           ),
         ),

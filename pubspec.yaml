@@ -37,6 +37,7 @@ flutter:
 
   assets:
     - assets/images/campaigns/
+    - assets/demo/avatars/
 
   fonts:
     - family: Inter
