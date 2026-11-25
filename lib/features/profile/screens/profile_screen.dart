@@ -52,6 +52,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _emergencyAlerts = true;
   bool _appointmentReminders = true;
 
+  @override
+  void initState() {
+    super.initState();
+    // Find out if the email is verified yet. Quiet if it cannot be asked.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<AuthProvider>().refreshEmailVerified();
+    });
+  }
+
+  Future<void> _sendVerification() async {
+    final auth = context.read<AuthProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await auth.sendVerificationEmail();
+    messenger.showSnackBar(SnackBar(
+      content: Text(ok
+          ? 'Email sent. Open the link, then tap "I have verified".'
+          : auth.errorMessage ?? 'Could not send the email.'),
+    ));
+  }
+
+  Future<void> _checkVerified() async {
+    final auth = context.read<AuthProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    await auth.refreshEmailVerified();
+    if (auth.emailVerified != true) {
+      messenger.showSnackBar(const SnackBar(
+        content: Text('Not verified yet. Open the link in the email first.'),
+      ));
+    }
+  }
+
   void _editProfile() => Navigator.pushNamed(context, AppRoutes.editProfile);
   void _history() => Navigator.pushNamed(context, AppRoutes.history);
 
@@ -105,6 +136,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
             eligibility: EligibilityStatus(records),
             onEdit: _editProfile,
           ),
+          if (context.watch<AuthProvider>().emailVerified == false) ...[
+            const SizedBox(height: 12),
+            Container(
+              key: const Key('verifyEmailCard'),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.warningLight,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Verify your email',
+                    style: TextStyle(
+                      fontFamily: _font,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'We sent a link to your email. Open it to prove the '
+                    'address is yours.',
+                    style: TextStyle(fontFamily: _font, fontSize: 13),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      TextButton(
+                        onPressed: _sendVerification,
+                        child: const Text('Send again'),
+                      ),
+                      TextButton(
+                        onPressed: _checkVerified,
+                        child: const Text('I have verified'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           Row(
             children: [

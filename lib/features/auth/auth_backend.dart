@@ -67,6 +67,14 @@ abstract class AuthBackend {
     required String newPassword,
   });
 
+  /// Whether the logged-in person has opened the link we emailed them.
+  /// Asks the server again, so it is true soon after they tap the link.
+  Future<bool> isEmailVerified();
+
+  /// Emails the logged-in person a link to prove the address is theirs.
+  /// Throws [AuthFailure] with a readable message.
+  Future<void> sendEmailVerification();
+
   /// Forgets the sign-in, so the next start asks for a password again.
   Future<void> signOut();
 }

@@ -75,6 +75,12 @@ class LocalAuthBackend implements AuthBackend {
   }) async {} // pretend accounts: nothing to change
 
   @override
+  Future<bool> isEmailVerified() async => true; // pretend accounts
+
+  @override
+  Future<void> sendEmailVerification() async {}
+
+  @override
   Future<void> signOut() => ApiClient.instance.logout();
 
   Future<UserModel> _remember(Map<String, dynamic> response) async {

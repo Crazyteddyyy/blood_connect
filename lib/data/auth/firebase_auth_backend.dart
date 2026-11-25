@@ -13,8 +13,8 @@ import '../hospital/donor_directory_entry.dart';
 /// This class only follows the same rules; it is not what protects the data.
 class FirebaseAuthBackend implements AuthBackend {
   FirebaseAuthBackend({FirebaseAuth? auth, FirebaseFirestore? firestore})
-      : _auth = auth ?? FirebaseAuth.instance,
-        _db = firestore ?? FirebaseFirestore.instance;
+    : _auth = auth ?? FirebaseAuth.instance,
+      _db = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _db;
@@ -42,11 +42,12 @@ class FirebaseAuthBackend implements AuthBackend {
   Future<UserModel?> restore() async {
     try {
       // On the web the saved sign-in arrives a moment after start-up.
-      final fb = _auth.currentUser ??
-          await _auth
-              .authStateChanges()
-              .first
-              .timeout(const Duration(seconds: 5), onTimeout: () => null);
+      final fb =
+          _auth.currentUser ??
+          await _auth.authStateChanges().first.timeout(
+            const Duration(seconds: 5),
+            onTimeout: () => null,
+          );
       if (fb == null) return null;
       return await _profileOf(fb);
     } on AuthFailure {
@@ -59,13 +60,19 @@ class FirebaseAuthBackend implements AuthBackend {
   }
 
   @override
-  Future<UserModel> signIn(
-      {required String email, required String password}) async {
+  Future<UserModel> signIn({
+    required String email,
+    required String password,
+  }) async {
     try {
       final cred = await _auth.signInWithEmailAndPassword(
-          email: email.trim(), password: password);
+        email: email.trim(),
+        password: password,
+      );
       final fb = cred.user;
-      if (fb == null) throw const AuthFailure('Login failed. Please try again.');
+      if (fb == null) {
+        throw const AuthFailure('Login failed. Please try again.');
+      }
       try {
         return await _profileOf(fb);
       } on AuthFailure {
@@ -85,7 +92,9 @@ class FirebaseAuthBackend implements AuthBackend {
     final User fb;
     try {
       final cred = await _auth.createUserWithEmailAndPassword(
-          email: email, password: d.password);
+        email: email,
+        password: d.password,
+      );
       fb = cred.user!;
     } on FirebaseAuthException catch (e) {
       throw AuthFailure(messageFor(e));
@@ -109,10 +118,9 @@ class FirebaseAuthBackend implements AuthBackend {
       await (_db.batch()
             ..set(_db.collection(usersCollection).doc(fb.uid), profile)
             ..set(
-                _db
-                    .collection(DonorDirectoryEntry.collection)
-                    .doc(fb.uid),
-                DonorDirectoryEntry.forSignUp(profile)))
+              _db.collection(DonorDirectoryEntry.collection).doc(fb.uid),
+              DonorDirectoryEntry.forSignUp(profile),
+            ))
           .commit();
     } catch (_) {
       // Do not leave a login with no profile: the email would be stuck.
@@ -122,8 +130,15 @@ class FirebaseAuthBackend implements AuthBackend {
         await _auth.signOut();
       }
       throw const AuthFailure(
-          'Could not finish creating your account. Please try again.');
+        'Could not finish creating your account. Please try again.',
+      );
     }
+
+    // Ask them to prove the address. Best effort: signing up must not fail
+    // because an email could not be sent.
+    try {
+      await fb.sendEmailVerification();
+    } catch (_) {}
 
     return UserModel(
       id: fb.uid,
@@ -184,16 +199,44 @@ class FirebaseAuthBackend implements AuthBackend {
     try {
       // Prove it is them first, then change it.
       await user.reauthenticateWithCredential(
-          EmailAuthProvider.credential(email: email, password: currentPassword));
+        EmailAuthProvider.credential(email: email, password: currentPassword),
+      );
       await user.updatePassword(newPassword);
     } on FirebaseAuthException catch (e) {
-      throw AuthFailure(e.code == 'requires-recent-login'
-          ? 'Please log in again, then change your password.'
-          : e.code == 'invalid-credential' ||
+      throw AuthFailure(
+        e.code == 'requires-recent-login'
+            ? 'Please log in again, then change your password.'
+            : e.code == 'invalid-credential' ||
                   e.code == 'wrong-password' ||
                   e.code == 'invalid-login-credentials'
-              ? 'Your current password is wrong.'
-              : messageFor(e));
+            ? 'Your current password is wrong.'
+            : messageFor(e),
+      );
+    }
+  }
+
+  @override
+  Future<bool> isEmailVerified() async {
+    final user = _auth.currentUser;
+    if (user == null) return false;
+    try {
+      await user.reload();
+    } on FirebaseAuthException catch (e) {
+      throw AuthFailure(messageFor(e));
+    }
+    return _auth.currentUser?.emailVerified ?? false;
+  }
+
+  @override
+  Future<void> sendEmailVerification() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw const AuthFailure('You are not logged in. Please log in again.');
+    }
+    try {
+      await user.sendEmailVerification();
+    } on FirebaseAuthException catch (e) {
+      throw AuthFailure(messageFor(e));
     }
   }
 
@@ -204,10 +247,9 @@ class FirebaseAuthBackend implements AuthBackend {
   /// have no public record yet, and that must not fail the save.
   Future<void> _syncDirectoryName(String uid, String name) async {
     try {
-      await _db
-          .collection(DonorDirectoryEntry.collection)
-          .doc(uid)
-          .update({'name': DonorDirectoryEntry.shortName(name)});
+      await _db.collection(DonorDirectoryEntry.collection).doc(uid).update({
+        'name': DonorDirectoryEntry.shortName(name),
+      });
     } catch (_) {}
   }
 
@@ -234,12 +276,15 @@ class FirebaseAuthBackend implements AuthBackend {
     }
     final data = doc.data();
     if (!doc.exists || data == null) {
-      throw const AuthFailure('This account has no profile yet. '
-          'Please ask the blood bank admin.');
+      throw const AuthFailure(
+        'This account has no profile yet. '
+        'Please ask the blood bank admin.',
+      );
     }
     if (data['isActive'] == false) {
       throw const AuthFailure(
-          'This account has been disabled. Please contact the blood bank.');
+        'This account has been disabled. Please contact the blood bank.',
+      );
     }
     final role = data['role'];
     if (role is! String || !roles.contains(role)) {
@@ -262,31 +307,30 @@ class FirebaseAuthBackend implements AuthBackend {
       v is String && v.startsWith('data:image/') ? v : null;
 
   static String messageFor(FirebaseAuthException e) => switch (e.code) {
-        'invalid-credential' ||
-        'wrong-password' ||
-        'user-not-found' ||
-        'invalid-login-credentials' =>
-          'Wrong email or password.',
-        'invalid-email' => 'Enter a valid email address.',
-        'user-disabled' =>
-          'This account has been disabled. Please contact the blood bank.',
-        'too-many-requests' =>
-          'Too many tries. Please wait a few minutes and try again.',
-        'network-request-failed' =>
-          'No internet connection. Please check it and try again.',
-        'email-already-in-use' => 'This email already has an account.',
-        'weak-password' => 'Choose a stronger password.',
-        'operation-not-allowed' =>
-          'Email login is not turned on for this project yet.',
-        _ => 'Something went wrong (${e.code}). Please try again.',
-      };
+    'invalid-credential' ||
+    'wrong-password' ||
+    'user-not-found' ||
+    'invalid-login-credentials' => 'Wrong email or password.',
+    'invalid-email' => 'Enter a valid email address.',
+    'user-disabled' =>
+      'This account has been disabled. Please contact the blood bank.',
+    'too-many-requests' =>
+      'Too many tries. Please wait a few minutes and try again.',
+    'network-request-failed' =>
+      'No internet connection. Please check it and try again.',
+    'email-already-in-use' => 'This email already has an account.',
+    'weak-password' => 'Choose a stronger password.',
+    'operation-not-allowed' =>
+      'Email login is not turned on for this project yet.',
+    _ => 'Something went wrong (${e.code}). Please try again.',
+  };
 
   static String _dataMessageFor(FirebaseException e) => switch (e.code) {
-        'permission-denied' => 'This account cannot sign in here. '
-            'Please contact the blood bank.',
-        'unavailable' ||
-        'deadline-exceeded' =>
-          'No internet connection. Please check it and try again.',
-        _ => 'Something went wrong (${e.code}). Please try again.',
-      };
+    'permission-denied' =>
+      'This account cannot sign in here. '
+          'Please contact the blood bank.',
+    'unavailable' || 'deadline-exceeded' =>
+      'No internet connection. Please check it and try again.',
+    _ => 'Something went wrong (${e.code}). Please try again.',
+  };
 }

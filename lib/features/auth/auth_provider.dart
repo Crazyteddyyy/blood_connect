@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../../data/auth/local_auth_backend.dart';
 import 'auth_backend.dart';
 import 'user_model.dart';
@@ -12,21 +13,23 @@ enum AppSurface { phone, web }
 
 extension AppSurfaceRoles on AppSurface {
   bool allows(UserModel user) => switch (this) {
-        AppSurface.phone => user.isDonor,
-        AppSurface.web => user.isHealthcare || user.isAdmin,
-      };
+    AppSurface.phone => user.isDonor,
+    AppSurface.web => user.isHealthcare || user.isAdmin,
+  };
 
   String get wrongAppMessage => switch (this) {
-        AppSurface.phone => 'This account is for staff. '
-            'Please use the Blood Connect website.',
-        AppSurface.web => 'This website is for hospital staff and blood '
-            'bank admins. Donors, please use the Blood Connect phone app.',
-      };
+    AppSurface.phone =>
+      'This account is for staff. '
+          'Please use the Blood Connect website.',
+    AppSurface.web =>
+      'This website is for hospital staff and blood '
+          'bank admins. Donors, please use the Blood Connect phone app.',
+  };
 }
 
 class AuthProvider extends ChangeNotifier {
   AuthProvider({this.surface = AppSurface.phone, AuthBackend? backend})
-      : _backend = backend ?? LocalAuthBackend();
+    : _backend = backend ?? LocalAuthBackend();
 
   final AppSurface surface;
   final AuthBackend _backend;
@@ -64,10 +67,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> login({
-    required String email,
-    required String password,
-  }) async {
+  Future<bool> login({required String email, required String password}) async {
     _setLoading(true);
     _clearError();
     try {
@@ -105,15 +105,17 @@ class AuthProvider extends ChangeNotifier {
     _setLoading(true);
     _clearError();
     try {
-      _user = await _backend.registerDonor(DonorSignUp(
-        name: name,
-        email: email,
-        password: password,
-        phone: phone,
-        icNumber: icNumber,
-        bloodGroup: bloodGroup,
-        dateOfBirth: dateOfBirth,
-      ));
+      _user = await _backend.registerDonor(
+        DonorSignUp(
+          name: name,
+          email: email,
+          password: password,
+          phone: phone,
+          icNumber: icNumber,
+          bloodGroup: bloodGroup,
+          dateOfBirth: dateOfBirth,
+        ),
+      );
       _status = AuthStatus.authenticated;
       notifyListeners();
       return true;
@@ -144,6 +146,7 @@ class AuthProvider extends ChangeNotifier {
       _setLoading(false);
     }
   }
+
   /// Offline only: loads a pretend donor so screens can be tried without a
   /// backend. The login pages show its button only when [isOffline].
   Future<void> loginWithMockUser() async {
@@ -228,7 +231,37 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Null until checked; false shows the "verify your email" row.
+  bool? _emailVerified;
+  bool? get emailVerified => _emailVerified;
+
+  /// Asks the server whether the email is verified now. Quiet on failure.
+  Future<void> refreshEmailVerified() async {
+    try {
+      _emailVerified = await _backend.isEmailVerified();
+    } catch (_) {
+      return; // keep what we knew; no network is not a reason to nag
+    }
+    notifyListeners();
+  }
+
+  /// Sends the link. False (with [errorMessage]) if it could not be sent.
+  Future<bool> sendVerificationEmail() async {
+    _clearError();
+    try {
+      await _backend.sendEmailVerification();
+      return true;
+    } on AuthFailure catch (e) {
+      _setError(e.message);
+      return false;
+    } catch (_) {
+      _setError('Could not send the email. Please try again.');
+      return false;
+    }
+  }
+
   Future<void> logout() async {
+    _emailVerified = null;
     try {
       await _backend.signOut();
     } catch (e) {
