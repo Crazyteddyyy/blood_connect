@@ -1069,6 +1069,29 @@ class AdminProvider extends ChangeNotifier {
     });
   }
 
+  // ── Report charts ───────────────────────────────────────────────────────
+
+  /// How many donors there are of each blood type, in the usual order.
+  Map<String, int> get donorsByBloodType => {
+        for (final t in BloodCompatibility.types)
+          t: _donors.where((d) => d.bloodGroup == t).length,
+      };
+
+  /// Completed donations in each of the last [months] months, oldest first.
+  /// The key is the first day of the month.
+  Map<DateTime, int> donationsByMonth({int months = 6}) {
+    final now = _now();
+    final result = <DateTime, int>{
+      for (var i = months - 1; i >= 0; i--) DateTime(now.year, now.month - i): 0,
+    };
+    for (final a in _appointments) {
+      if (a.status != AppointmentOutcome.completed) continue;
+      final key = DateTime(a.dateTime.year, a.dateTime.month);
+      if (result.containsKey(key)) result[key] = result[key]! + 1;
+    }
+    return result;
+  }
+
   // ── Reports ─────────────────────────────────────────────────────────────
 
   /// Counts everything from the data held right now. There is no history

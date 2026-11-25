@@ -7,6 +7,7 @@ import '../../features/admin/admin_models.dart';
 import '../../features/admin/admin_provider.dart';
 import '../../features/home/donor_progress.dart';
 import '../widgets/page_banner.dart';
+import 'report_charts.dart';
 
 /// The numbers, counted from the data right now.
 class AdminReportsPage extends StatelessWidget {
@@ -56,6 +57,8 @@ class AdminReportsPage extends StatelessWidget {
           style: const TextStyle(color: AppColors.textSecondary),
         ),
         const SizedBox(height: 16),
+        _Charts(admin: context.watch<AdminProvider>()),
+        const SizedBox(height: 16),
         Wrap(
           spacing: 16,
           runSpacing: 16,
@@ -70,12 +73,78 @@ class AdminReportsPage extends StatelessWidget {
               ),
           ],
         ),
-        const Padding(
-          padding: EdgeInsets.only(top: 16),
-          child: Text(
-            'Monthly charts need donation history. They come with the '
-            'database.',
-            style: TextStyle(color: AppColors.textSecondary),
+      ],
+    );
+  }
+}
+
+const _months = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/// The three charts at the top of the Reports page.
+class _Charts extends StatelessWidget {
+  final AdminProvider admin;
+  const _Charts({required this.admin});
+
+  @override
+  Widget build(BuildContext context) {
+    final byType = admin.donorsByBloodType;
+    final byMonth = admin.donationsByMonth();
+    final statusColors = {
+      AppointmentOutcome.confirmed: AppColors.info,
+      AppointmentOutcome.completed: AppColors.success,
+      AppointmentOutcome.noShow: AppColors.warning,
+      AppointmentOutcome.cancelled: AppColors.error,
+    };
+
+    return Wrap(
+      spacing: 16,
+      runSpacing: 16,
+      children: [
+        ChartCard(
+          title: 'Donors by blood type',
+          child: BarChart(
+            key: const Key('bloodTypeChart'),
+            items: [
+              for (final e in byType.entries)
+                ChartItem(e.key, e.value, AppColors.primary),
+            ],
+          ),
+        ),
+        ChartCard(
+          title: 'Donations per month',
+          child: BarChart(
+            key: const Key('monthlyChart'),
+            items: [
+              for (final e in byMonth.entries)
+                ChartItem(_months[e.key.month - 1], e.value, AppColors.success),
+            ],
+          ),
+        ),
+        ChartCard(
+          title: 'Appointments',
+          child: DonutChart(
+            key: const Key('appointmentChart'),
+            items: [
+              for (final s in AppointmentOutcome.values)
+                ChartItem(
+                  s.label,
+                  admin.countAppointments(s),
+                  statusColors[s]!,
+                ),
+            ],
           ),
         ),
       ],

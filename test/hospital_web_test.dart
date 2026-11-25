@@ -1625,19 +1625,19 @@ void adminPart4() {
         (tester) async {
       await openAdmin(tester, Icons.bar_chart);
       // Two of these words are also in the side menu.
-      expect(find.text('Donors by blood type'), findsOneWidget);
+      // (each of the first and the Appointments one is also a chart title)
+      expect(find.text('Donors by blood type'), findsNWidgets(2));
       expect(find.text('Emergency requests'), findsOneWidget);
-      expect(find.text('Appointments'), findsNWidgets(2));
+      expect(find.text('Appointments'), findsNWidgets(3));
       expect(find.text('Campaigns'), findsNWidgets(2));
       expect(find.text('Registered donors'), findsOneWidget);
       expect(find.text('People joined'), findsOneWidget);
       expect(find.text('286'), findsOneWidget);
       expect(find.text('50%'), findsNWidgets(2));
-      // The note is at the bottom, below the visible part of the page.
-      await tester.scrollUntilVisible(
-          find.textContaining('Monthly charts need donation history'), 300);
-      expect(find.textContaining('Monthly charts need donation history'),
-          findsOneWidget);
+      expect(find.byKey(const Key('bloodTypeChart')), findsOneWidget);
+      expect(find.byKey(const Key('monthlyChart')), findsOneWidget);
+      expect(find.byKey(const Key('appointmentChart')), findsOneWidget);
+      expect(find.text('Donations per month'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
