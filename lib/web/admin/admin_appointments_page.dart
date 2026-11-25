@@ -72,6 +72,24 @@ class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
     );
   }
 
+  /// Asks for the donor's code. A right code goes on to record the donation.
+  Future<void> _checkIn(
+    AdminProvider admin,
+    AdminAppointment a,
+    String name,
+  ) async {
+    final typed = await showDialog<String>(
+      context: context,
+      builder: (_) => _CodeDialog(name: name),
+    );
+    if (typed == null || !mounted) return;
+    if (!checkInCodeMatches(a.id, typed)) {
+      _say('That code is not right. Ask $name to check the app.');
+      return;
+    }
+    _complete(admin, a, name);
+  }
+
   void _noShow(AdminAppointment a, String name) => _act(
     title: 'Mark $name as a no-show?',
     message: 'They did not come to this appointment.',
@@ -257,6 +275,16 @@ class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
                       ),
                     ),
                     const SizedBox(width: 8),
+                    IconButton(
+                      tooltip: started
+                          ? 'Check in with the donor\'s code'
+                          : 'Only on the day',
+                      onPressed: started
+                          ? () => _checkIn(admin, a, name)
+                          : null,
+                      icon: const Icon(Icons.how_to_reg),
+                    ),
+                    const SizedBox(width: 8),
                     Tooltip(
                       message: started ? '' : 'Only on the day',
                       child: OutlinedButton(
@@ -272,6 +300,59 @@ class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
                   ],
                 )
               : const SizedBox.shrink(),
+        ),
+      ],
+    );
+  }
+}
+
+/// Asks staff to type the code the donor shows. Pops the typed text.
+class _CodeDialog extends StatefulWidget {
+  final String name;
+  const _CodeDialog({required this.name});
+
+  @override
+  State<_CodeDialog> createState() => _CodeDialogState();
+}
+
+class _CodeDialogState extends State<_CodeDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Check in ${widget.name}'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Type the code on the donor\'s phone.'),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('checkInField'),
+            controller: _controller,
+            autofocus: true,
+            textCapitalization: TextCapitalization.characters,
+            decoration: const InputDecoration(labelText: 'Check-in code'),
+            onSubmitted: (v) => Navigator.pop(context, v),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _controller.text),
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+          child: const Text('Check in'),
         ),
       ],
     );

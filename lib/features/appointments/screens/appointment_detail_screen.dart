@@ -101,6 +101,37 @@ class _AppointmentDetailScreenState extends State<AppointmentDetailScreen> {
                 ],
               ),
             ),
+            if (showActions) ...[
+              const SizedBox(height: 14),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.successLight,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.successBorder),
+                ),
+                child: Column(
+                  children: [
+                    Text('Your check-in code',
+                        style: AppTextStyles.labelSmall),
+                    const SizedBox(height: 4),
+                    Text(
+                      checkInCode(appt.id),
+                      key: const Key('checkInCode'),
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 4,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text('Show this at the centre desk',
+                        style: AppTextStyles.labelSmall),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 14),
 
             // Map mock

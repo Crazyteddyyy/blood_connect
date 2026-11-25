@@ -1241,6 +1241,27 @@ void adminPart3() {
           findsOneWidget);
     });
 
+    testWidgets('Check in: a wrong code is refused, the right one goes on',
+        (tester) async {
+      await openAdmin(tester, Icons.event_outlined);
+      final button = find.byIcon(Icons.how_to_reg).first;
+
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('checkInField')), 'ZZZZZZ');
+      await tester.tap(find.widgetWithText(FilledButton, 'Check in'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('That code is not right'), findsOneWidget);
+      expect(find.text('Confirmed (5)'), findsOneWidget);
+
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('checkInField')), 'appt 1');
+      await tester.tap(find.widgetWithText(FilledButton, 'Check in'));
+      await tester.pumpAndSettle();
+      expect(find.text("Record Jayson Wong's donation?"), findsOneWidget);
+    });
+
     testWidgets('a later day cannot be completed or no-show, but can be '
         'cancelled', (tester) async {
       await openAdmin(tester, Icons.event_outlined);

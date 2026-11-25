@@ -40,43 +40,54 @@ class AppointmentModel {
 
   /// Whether the 48-hour reschedule/cancel window is still open.
   /// Actual enforcement is server-side; this is UI-only feedback.
-  bool get canModify =>
-      dateTime.difference(DateTime.now()).inHours > 48;
+  bool get canModify => dateTime.difference(DateTime.now()).inHours > 48;
 
   // ── Mock data ──────────────────────────────────────────────────
   static List<AppointmentModel> get mockUpcoming => [
-        AppointmentModel(
-          id: 'appt-001',
-          centreName: 'Pusat Darah Negara',
-          centreAddress: 'Jalan Tun Razak, Kuala Lumpur',
-          dateTime: DateTime.now().add(const Duration(days: 10, hours: 10)),
-          donationType: DonationType.wholeBlood,
-          status: AppointmentStatus.confirmed,
-          bloodGroup: 'O−',
-        ),
-      ];
+    AppointmentModel(
+      id: 'appt-001',
+      centreName: 'Pusat Darah Negara',
+      centreAddress: 'Jalan Tun Razak, Kuala Lumpur',
+      dateTime: DateTime.now().add(const Duration(days: 10, hours: 10)),
+      donationType: DonationType.wholeBlood,
+      status: AppointmentStatus.confirmed,
+      bloodGroup: 'O−',
+    ),
+  ];
 
   static List<AppointmentModel> get mockPast => [
-        AppointmentModel(
-          id: 'appt-002',
-          centreName: 'Hospital Kuala Lumpur',
-          centreAddress: 'Jalan Pahang, Kuala Lumpur',
-          dateTime: DateTime(2026, 9, 3, 14, 0),
-          donationType: DonationType.wholeBlood,
-          status: AppointmentStatus.completed,
-          bloodGroup: 'O−',
-        ),
-        AppointmentModel(
-          id: 'appt-003',
-          centreName: 'Pusat Darah Negara',
-          centreAddress: 'Jalan Tun Razak, Kuala Lumpur',
-          dateTime: DateTime(2026, 7, 10, 9, 0),
-          donationType: DonationType.platelets,
-          status: AppointmentStatus.completed,
-          bloodGroup: 'O−',
-        ),
-      ];
+    AppointmentModel(
+      id: 'appt-002',
+      centreName: 'Hospital Kuala Lumpur',
+      centreAddress: 'Jalan Pahang, Kuala Lumpur',
+      dateTime: DateTime(2026, 9, 3, 14, 0),
+      donationType: DonationType.wholeBlood,
+      status: AppointmentStatus.completed,
+      bloodGroup: 'O−',
+    ),
+    AppointmentModel(
+      id: 'appt-003',
+      centreName: 'Pusat Darah Negara',
+      centreAddress: 'Jalan Tun Razak, Kuala Lumpur',
+      dateTime: DateTime(2026, 7, 10, 9, 0),
+      donationType: DonationType.platelets,
+      status: AppointmentStatus.completed,
+      bloodGroup: 'O−',
+    ),
+  ];
 }
+
+/// The short code a donor shows at the desk. It comes from the booking id,
+/// so the donor app and the staff site always agree and nothing is stored.
+String checkInCode(String appointmentId) {
+  final clean = appointmentId.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
+  final tail = clean.length <= 6 ? clean : clean.substring(clean.length - 6);
+  return tail.toUpperCase();
+}
+
+/// True when [typed] is the code for [appointmentId] (spaces and case ignored).
+bool checkInCodeMatches(String appointmentId, String typed) =>
+    typed.replaceAll(' ', '').toUpperCase() == checkInCode(appointmentId);
 
 /// "10:00 AM" on a day, as one moment. The Book and Reschedule forms pick
 /// the day and the time separately.
@@ -104,6 +115,6 @@ const bookingTimes = [
 /// The times in [bookingTimes] still ahead of [now] on [day]. On a later day
 /// that is all of them; today only has the later slots.
 List<String> bookableTimes(DateTime day, DateTime now) => [
-      for (final t in bookingTimes)
-        if (atTime(day, t).isAfter(now)) t,
-    ];
+  for (final t in bookingTimes)
+    if (atTime(day, t).isAfter(now)) t,
+];
