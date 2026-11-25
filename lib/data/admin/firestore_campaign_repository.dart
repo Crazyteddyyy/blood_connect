@@ -96,6 +96,18 @@ class FirestoreCampaignRepository implements CampaignRepository {
       _campaigns.doc(id).update({'closedAt': Timestamp.fromDate(at)});
 
   @override
+  Future<void> remove(String id) async {
+    // The joins go in the same batch, so none are left pointing nowhere.
+    final joins = await _joins.where('campaignId', isEqualTo: id).get();
+    final batch = _db.batch();
+    for (final d in joins.docs) {
+      batch.delete(d.reference);
+    }
+    batch.delete(_campaigns.doc(id));
+    await batch.commit();
+  }
+
+  @override
   Future<void> setChoice(
     String campaignId,
     String donorId, {

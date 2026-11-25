@@ -14,7 +14,8 @@ abstract class DemoImages {
   /// The profile photo of the donor at [index], or null for none.
   Future<String?> avatar(int index);
 
-  /// The cover picture of the campaign at [index] in [demoCampaigns].
+  /// The cover picture of the campaign at [index] in [demoCampaigns], as
+  /// plain base64 text (the way campaigns keep their photo).
   Future<String?> cover(int index);
 }
 
@@ -58,7 +59,7 @@ class BundledDemoImages implements DemoImages {
 }
 
 /// Draws a campaign cover (800 x 400): a colour sweep, soft circles, a blood
-/// drop, the title and a line under it. Returns it as a PNG data address.
+/// drop, the title and a line under it. Returns the PNG as base64 text.
 Future<String?> drawCover({
   required String title,
   required String subtitle,
@@ -167,5 +168,7 @@ Future<String?> drawCover({
   final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();
   if (bytes == null) return null;
-  return 'data:image/png;base64,${base64Encode(bytes.buffer.asUint8List())}';
+  // Plain base64 text, which is how campaign covers are kept (not a data
+  // address like profile photos).
+  return base64Encode(bytes.buffer.asUint8List());
 }

@@ -258,8 +258,8 @@ const demoCampaigns = <DemoCampaign>[
     description:
         'A special evening drive after iftar. Blood stock runs low '
         'during the fasting month, so every donor counts.',
-    startDay: -30,
-    endDay: -28,
+    startDay: -3,
+    endDay: -1,
     bloodGroups: _allTypes,
     colorA: 0xFF2E7D32,
     colorB: 0xFF0F3D12,
@@ -289,8 +289,8 @@ const demoCampaigns = <DemoCampaign>[
     description:
         'A drive for hospital staff and their families. This '
         'drive was closed early because enough blood was collected.',
-    startDay: -10,
-    endDay: -7,
+    startDay: -4,
+    endDay: 2,
     bloodGroups: ['O+', 'A+', 'B+'],
     colorA: 0xFF6A1B9A,
     colorB: 0xFF2E0A4A,

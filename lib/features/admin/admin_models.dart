@@ -6,11 +6,11 @@ enum DonorStatus { disabled, ageOut, resting, eligible }
 
 extension DonorStatusLabel on DonorStatus {
   String get label => switch (this) {
-        DonorStatus.disabled => 'Disabled',
-        DonorStatus.ageOut => 'Outside age range',
-        DonorStatus.resting => 'Resting',
-        DonorStatus.eligible => 'Eligible',
-      };
+    DonorStatus.disabled => 'Disabled',
+    DonorStatus.ageOut => 'Outside age range',
+    DonorStatus.resting => 'Resting',
+    DonorStatus.eligible => 'Eligible',
+  };
 }
 
 /// A registered donor as the blood bank admin sees them.
@@ -64,20 +64,19 @@ class DonorRecord {
     int? donationCount,
     DateTime? lastDonation,
     DonationType? lastDonationType,
-  }) =>
-      DonorRecord(
-        id: id,
-        name: name,
-        email: email,
-        bloodGroup: bloodGroup,
-        dateOfBirth: dateOfBirth,
-        icNumber: icNumber,
-        phone: phone,
-        donationCount: donationCount ?? this.donationCount,
-        lastDonation: lastDonation ?? this.lastDonation,
-        lastDonationType: lastDonationType ?? this.lastDonationType,
-        isActive: isActive ?? this.isActive,
-      );
+  }) => DonorRecord(
+    id: id,
+    name: name,
+    email: email,
+    bloodGroup: bloodGroup,
+    dateOfBirth: dateOfBirth,
+    icNumber: icNumber,
+    phone: phone,
+    donationCount: donationCount ?? this.donationCount,
+    lastDonation: lastDonation ?? this.lastDonation,
+    lastDonationType: lastDonationType ?? this.lastDonationType,
+    isActive: isActive ?? this.isActive,
+  );
 }
 
 /// One line in the eligibility check: what was checked and how it went.
@@ -127,11 +126,11 @@ enum CampaignPhase { closed, ended, upcoming, active }
 
 extension CampaignPhaseLabel on CampaignPhase {
   String get label => switch (this) {
-        CampaignPhase.closed => 'Closed',
-        CampaignPhase.ended => 'Ended',
-        CampaignPhase.upcoming => 'Upcoming',
-        CampaignPhase.active => 'Active',
-      };
+    CampaignPhase.closed => 'Closed',
+    CampaignPhase.ended => 'Ended',
+    CampaignPhase.upcoming => 'Upcoming',
+    CampaignPhase.active => 'Active',
+  };
 }
 
 /// A blood drive the blood bank publishes for donors.
@@ -173,7 +172,21 @@ class AdminCampaign {
 
   bool get asksForAnyType => bloodGroups.isEmpty;
 
-  AdminCampaign copyWith({DateTime? closedAt, int? joinedCount}) => AdminCampaign(
+  /// How long a finished campaign stays on the donors' Campaigns page.
+  static const donorVisibleAfterFinish = Duration(days: 2);
+
+  /// When it finished: the moment an admin closed it, or the end of its last
+  /// day. For a campaign still running this is in the future.
+  DateTime get finishedAt =>
+      closedAt ?? DateTime(endDate.year, endDate.month, endDate.day + 1);
+
+  /// True once it has been finished for [donorVisibleAfterFinish]. Donors
+  /// no longer see it then. (The admin still does, until it is removed.)
+  bool isHiddenFromDonors(DateTime now) =>
+      !now.isBefore(finishedAt.add(donorVisibleAfterFinish));
+
+  AdminCampaign copyWith({DateTime? closedAt, int? joinedCount}) =>
+      AdminCampaign(
         id: id,
         title: title,
         location: location,
@@ -193,11 +206,11 @@ enum AppointmentOutcome { confirmed, completed, noShow, cancelled }
 
 extension AppointmentOutcomeLabel on AppointmentOutcome {
   String get label => switch (this) {
-        AppointmentOutcome.confirmed => 'Confirmed',
-        AppointmentOutcome.completed => 'Completed',
-        AppointmentOutcome.noShow => 'No-show',
-        AppointmentOutcome.cancelled => 'Cancelled',
-      };
+    AppointmentOutcome.confirmed => 'Confirmed',
+    AppointmentOutcome.completed => 'Completed',
+    AppointmentOutcome.noShow => 'No-show',
+    AppointmentOutcome.cancelled => 'Cancelled',
+  };
 }
 
 /// A donor's booking at a centre, as the admin schedules it.
@@ -255,12 +268,12 @@ class HospitalAccount {
   });
 
   HospitalAccount copyWith({bool? isActive}) => HospitalAccount(
-        id: id,
-        name: name,
-        email: email,
-        staffCount: staffCount,
-        isActive: isActive ?? this.isActive,
-      );
+    id: id,
+    name: name,
+    email: email,
+    staffCount: staffCount,
+    isActive: isActive ?? this.isActive,
+  );
 }
 
 // ─── Reports ─────────────────────────────────────────────────────────────────
@@ -294,7 +307,8 @@ class AdminReport {
   /// Comma-separated text that opens in Excel or Google Sheets.
   String toCsv() {
     final d = generatedAt;
-    final date = '${d.year}-${d.month.toString().padLeft(2, '0')}-'
+    final date =
+        '${d.year}-${d.month.toString().padLeft(2, '0')}-'
         '${d.day.toString().padLeft(2, '0')}';
     final lines = <String>[
       'Blood Connect report,$date',
@@ -315,7 +329,11 @@ class AdminReport {
 // ─── Dashboard ───────────────────────────────────────────────────────────────
 
 /// What kind of thing needs the admin's attention.
-enum AttentionKind { requestNeedsDonors, appointmentsToMark, appointmentWarnings }
+enum AttentionKind {
+  requestNeedsDonors,
+  appointmentsToMark,
+  appointmentWarnings,
+}
 
 /// One line in "Needs attention" on the Dashboard.
 class AttentionItem {

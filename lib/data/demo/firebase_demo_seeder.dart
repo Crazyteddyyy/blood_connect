@@ -407,7 +407,7 @@ class FirebaseDemoSeeder implements DemoDataSeeder {
       if (c.closed && setup.newCampaigns.contains(c.id)) {
         await _col('campaigns')
             .doc(c.id)
-            .update({'closedAt': _ts(now.subtract(const Duration(days: 8)))});
+            .update({'closedAt': _ts(now.subtract(const Duration(days: 1)))});
       }
     }
   }

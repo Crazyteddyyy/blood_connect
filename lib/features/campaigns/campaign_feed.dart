@@ -1,7 +1,8 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../admin/admin_models.dart';
 import '../admin/campaign_repository.dart';
 import '../auth/user_model.dart';
 import 'campaign_model.dart';
@@ -12,7 +13,7 @@ import 'campaign_model.dart';
 /// every screen keep working as they did.
 class CampaignFeed extends ChangeNotifier {
   CampaignFeed(this._repo, {DateTime Function()? clock})
-      : _now = clock ?? DateTime.now;
+    : _now = clock ?? DateTime.now;
 
   final CampaignRepository _repo;
   final DateTime Function() _now;
@@ -20,7 +21,7 @@ class CampaignFeed extends ChangeNotifier {
   StreamSubscription<Object?>? _campaignSub;
   StreamSubscription<CampaignChoices>? _choiceSub;
   String? _donorId;
-  List<CampaignModel> _campaigns = [];
+  List<(AdminCampaign, CampaignModel)> _entries = [];
   bool _loaded = false;
   String? _error;
 
@@ -28,7 +29,15 @@ class CampaignFeed extends ChangeNotifier {
   String? get error => _error;
 
   /// Open and upcoming first, then closed. Newest first within each.
-  List<CampaignModel> get campaigns => List.unmodifiable(_campaigns);
+  /// A campaign that finished more than two days ago is left out. This is
+  /// worked out each time it is read, so it also goes while the app is open.
+  List<CampaignModel> get campaigns {
+    final now = _now();
+    return List.unmodifiable([
+      for (final (admin, model) in _entries)
+        if (!admin.isHiddenFromDonors(now)) model,
+    ]);
+  }
 
   /// Follows who is logged in. Safe to call on every rebuild.
   void attach(UserModel? user) {
@@ -38,7 +47,7 @@ class CampaignFeed extends ChangeNotifier {
     _choiceSub?.cancel();
     _campaignSub = _choiceSub = null;
     _donorId = donor;
-    _campaigns = [];
+    _entries = [];
     _loaded = false;
     _error = null;
     CampaignModel.joined.value = {};
@@ -48,11 +57,11 @@ class CampaignFeed extends ChangeNotifier {
     _campaignSub = _repo.watch().listen(
       (list) {
         final now = _now();
-        _campaigns = [for (final c in list) CampaignModel.fromAdmin(c, now)]
+        _entries = [for (final c in list) (c, CampaignModel.fromAdmin(c, now))]
           ..sort((a, b) {
-            final ac = a.status == CampaignStatus.closed ? 1 : 0;
-            final bc = b.status == CampaignStatus.closed ? 1 : 0;
-            return ac != bc ? ac - bc : b.id.compareTo(a.id);
+            final ac = a.$2.status == CampaignStatus.closed ? 1 : 0;
+            final bc = b.$2.status == CampaignStatus.closed ? 1 : 0;
+            return ac != bc ? ac - bc : b.$2.id.compareTo(a.$2.id);
           });
         _loaded = true;
         _error = null;

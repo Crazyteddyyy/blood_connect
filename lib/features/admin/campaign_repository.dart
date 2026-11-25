@@ -29,6 +29,9 @@ abstract class CampaignRepository {
 
   Future<void> close(String id, DateTime at);
 
+  /// Deletes a finished campaign, and the donors' joins and reminders for it.
+  Future<void> remove(String id);
+
   /// Joins or leaves ([reminder] false), or sets or removes a reminder.
   Future<void> setChoice(
     String campaignId,

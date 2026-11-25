@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:blood_connect/data/auth/firebase_auth_backend.dart';
 import 'package:blood_connect/data/demo/demo_activity.dart';
 import 'package:blood_connect/data/demo/demo_donors.dart';
@@ -18,7 +20,7 @@ class _FakeImages implements DemoImages {
       'data:image/jpeg;base64,AAAA$index';
 
   @override
-  Future<String?> cover(int index) async => 'data:image/png;base64,BBBB$index';
+  Future<String?> cover(int index) async => 'BBBB$index';
 }
 
 void main() {
@@ -267,7 +269,7 @@ void main() {
       await seeder.load();
       for (final c in demoCampaigns) {
         final doc = await db.collection('campaigns').doc(c.id).get();
-        expect(doc['coverPhoto'], startsWith('data:image/png'));
+        expect(doc['coverPhoto'], startsWith('BBBB'));
         expect(doc.data()!.containsKey('closedAt'), c.closed, reason: c.id);
         expect((doc['bloodGroups'] as List), isNotEmpty);
       }
@@ -417,9 +419,11 @@ void main() {
         ],
       );
       for (final c in covers!) {
-        expect(c, startsWith('data:image/png;base64,'));
+        // Plain base64 of a PNG: the app decodes it as it is.
+        final bytes = base64Decode(c!);
+        expect(bytes.sublist(1, 4), 'PNG'.codeUnits);
         // The campaign rule allows 600000 characters.
-        expect(c!.length, lessThan(600000));
+        expect(c.length, lessThan(600000));
       }
       // Different colours give different pictures.
       expect(covers.toSet().length, demoCampaigns.length);

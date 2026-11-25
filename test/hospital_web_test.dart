@@ -1117,6 +1117,31 @@ void adminPart3() {
       expect(find.text('Closed (2)'), findsOneWidget);
     });
 
+    testWidgets('Remove: only on finished campaigns, asks first',
+        (tester) async {
+      await openAdmin(tester, Icons.campaign_outlined);
+      // Active and upcoming campaigns have no Remove, only Close.
+      await tester.tap(find.text('Active (1)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Remove'), findsNothing);
+
+      await tester.tap(find.text('Ended (1)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+      expect(find.text('Remove "Merdeka Drive"?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ended (1)'), findsOneWidget); // unchanged
+
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+      await confirm(tester, 'Remove campaign');
+      expect(find.text('"Merdeka Drive" removed.'), findsOneWidget);
+      expect(find.text('Ended (0)'), findsOneWidget);
+      expect(find.text('All (4)'), findsOneWidget);
+    });
+
     testWidgets('New Campaign: needs a title and a place', (tester) async {
       await openAdmin(tester, Icons.campaign_outlined);
       await tester.tap(find.text('New Campaign'));

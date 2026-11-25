@@ -55,6 +55,29 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
     }
   }
 
+  Future<void> _remove(AdminCampaign c) async {
+    final ok = await ConfirmationDialog.show(
+      context,
+      title: 'Remove "${c.title}"?',
+      message:
+          'This deletes the campaign and the ${c.joinedCount} '
+          'joins for it. Donors stop seeing it two days after it finishes '
+          'anyway. This cannot be undone.',
+      confirmLabel: 'Remove campaign',
+      isDestructive: true,
+    );
+    if (ok != true || !mounted) return;
+    try {
+      context.read<AdminProvider>().removeCampaign(
+        c.id,
+        by: context.read<AuthProvider>().user?.name ?? 'Admin',
+      );
+      _say('"${c.title}" removed.');
+    } on StateError catch (e) {
+      _say(e.message);
+    }
+  }
+
   static String _dates(AdminCampaign c) => c.startDate == c.endDate
       ? shortDate(c.startDate)
       : '${shortDate(c.startDate)} → ${shortDate(c.endDate)}';
@@ -184,7 +207,15 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
                                   onPressed: () => _close(c),
                                   child: const Text('Close'),
                                 ),
-                                _ => const SizedBox.shrink(),
+                                CampaignPhase.ended ||
+                                CampaignPhase.closed => TextButton.icon(
+                                  onPressed: () => _remove(c),
+                                  icon: const Icon(Icons.delete_outline),
+                                  label: const Text('Remove'),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppColors.error,
+                                  ),
+                                ),
                               }),
                             ],
                           ),

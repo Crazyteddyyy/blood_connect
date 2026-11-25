@@ -696,6 +696,25 @@ class AdminProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Deletes a campaign that is over or closed, with the donors' joins for
+  /// it. A running or upcoming one must be closed first.
+  void removeCampaign(String id, {required String by}) {
+    final c = campaignById(id);
+    if (c == null) throw ArgumentError.value(id, 'id', 'No such campaign');
+    final phase = phaseOf(c);
+    if (phase != CampaignPhase.closed && phase != CampaignPhase.ended) {
+      throw StateError('Close "${c.title}" first. Only a finished '
+          'campaign can be removed.');
+    }
+    _saveCampaign(_campaignRepo?.remove(id));
+    _campaigns = [
+      for (final x in _campaigns)
+        if (x.id != id) x,
+    ];
+    _log('Campaign "${c.title}" removed', by);
+    notifyListeners();
+  }
+
   // ── Appointments ────────────────────────────────────────────────────────
 
   int get totalAppointments => _appointments.length;

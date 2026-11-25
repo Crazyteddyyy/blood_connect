@@ -202,8 +202,12 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['closedAt']);
 
-      // Only the pretend demo ones (their id starts with demo-).
-      allow delete: if isAdmin() && campaignId.matches('demo-.*');
+      // An admin can remove a campaign that is closed or over (its last day
+      // is more than a day behind us), and any pretend demo one.
+      allow delete: if isAdmin()
+        && (campaignId.matches('demo-.*')
+          || 'closedAt' in resource.data
+          || resource.data.endDate < request.time - duration.value(1, 'd'));
     }
 
     // A donor's join or reminder, named {campaignId}_{donorId}_{joined|reminder}.
@@ -225,7 +229,9 @@ service cloud.firestore {
       allow update: if false;
 
       allow delete: if (isActiveDonor() && resource.data.donorId == request.auth.uid)
-        || (isAdmin() && joinId.matches('demo-.*'));
+        // An admin can clear the joins of a campaign that was removed.
+        || (isAdmin() && (joinId.matches('demo-.*')
+          || !existsAfter(/databases/$(database)/documents/campaigns/$(resource.data.campaignId))));
     }
     // Appointments. A donor books and changes their own, up to 48 hours before.
     // Admins see all of them and record what happened.
