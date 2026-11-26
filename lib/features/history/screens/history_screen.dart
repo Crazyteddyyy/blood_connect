@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../../../app/routes.dart';
+import '../../auth/auth_provider.dart';
+import '../donation_certificate.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -8,7 +12,32 @@ import '../../appointments/appointment_model.dart';
 import '../donation_record_model.dart';
 
 class HistoryScreen extends StatelessWidget {
-  const HistoryScreen({super.key});
+  /// Hands the finished certificate to the person. Tests pass their own.
+  final CertificateSaver saver;
+
+  const HistoryScreen({super.key, this.saver = shareCertificate});
+
+  /// Makes the certificate PDF for one donation and offers it for saving.
+  Future<void> _certificate(BuildContext context, DonationRecord r) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final name = context.read<AuthProvider>().user?.name ?? '';
+    try {
+      final fonts = await loadCertificateFonts();
+      final bytes = await buildDonationCertificate(
+        donorName: name,
+        record: r,
+        regular: fonts?.regular,
+        bold: fonts?.bold,
+      );
+      await saver(bytes, certificateFileName(r));
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Could not make the certificate. Please try again.'),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -18,10 +47,7 @@ class HistoryScreen extends StatelessWidget {
       backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text('Donation History')),
       body: records.isEmpty
-          ? const EmptyState(
-              icon: Icons.history,
-              title: 'No donations yet',
-            )
+          ? const EmptyState(icon: Icons.history, title: 'No donations yet')
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
               children: [
@@ -35,7 +61,9 @@ class HistoryScreen extends StatelessWidget {
 
   /// Timeline grouped by year, newest first.
   List<Widget> _buildTimeline(
-      BuildContext context, List<DonationRecord> records) {
+    BuildContext context,
+    List<DonationRecord> records,
+  ) {
     final widgets = <Widget>[];
     int? currentYear;
 
@@ -43,31 +71,37 @@ class HistoryScreen extends StatelessWidget {
       final r = records[i];
       if (r.dateTime.year != currentYear) {
         currentYear = r.dateTime.year;
-        widgets.add(Padding(
-          padding: EdgeInsets.only(bottom: 8, top: i == 0 ? 0 : 8),
-          child: Text(
-            '$currentYear',
-            style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
+        widgets.add(
+          Padding(
+            padding: EdgeInsets.only(bottom: 8, top: i == 0 ? 0 : 8),
+            child: Text(
+              '$currentYear',
+              style: AppTextStyles.labelSmall.copyWith(
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+              ),
             ),
           ),
-        ));
+        );
       }
 
-      final isLastInYear = i == records.length - 1 ||
+      final isLastInYear =
+          i == records.length - 1 ||
           records[i + 1].dateTime.year != r.dateTime.year;
 
-      widgets.add(_TimelineItem(
-        record: r,
-        showLine: !isLastInYear,
-        onTap: () => Navigator.pushNamed(
-          context,
-          AppRoutes.pastAppointmentDetail,
-          arguments: r.toAppointment(),
+      widgets.add(
+        _TimelineItem(
+          record: r,
+          showLine: !isLastInYear,
+          onCertificate: () => _certificate(context, r),
+          onTap: () => Navigator.pushNamed(
+            context,
+            AppRoutes.pastAppointmentDetail,
+            arguments: r.toAppointment(),
+          ),
         ),
-      ));
+      );
     }
     return widgets;
   }
@@ -114,13 +148,21 @@ class _StatBox extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Text(value,
-                style: AppTextStyles.displayMedium
-                    .copyWith(color: AppColors.primary, fontWeight: FontWeight.w800)),
+            Text(
+              value,
+              style: AppTextStyles.displayMedium.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
             const SizedBox(height: 2),
-            Text(label,
-                style: AppTextStyles.labelSmall.copyWith(
-                    fontWeight: FontWeight.w600, letterSpacing: 0.5)),
+            Text(
+              label,
+              style: AppTextStyles.labelSmall.copyWith(
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.5,
+              ),
+            ),
           ],
         ),
       ),
@@ -133,8 +175,13 @@ class _TimelineItem extends StatelessWidget {
   final DonationRecord record;
   final bool showLine;
   final VoidCallback onTap;
-  const _TimelineItem(
-      {required this.record, required this.showLine, required this.onTap});
+  final VoidCallback onCertificate;
+  const _TimelineItem({
+    required this.record,
+    required this.showLine,
+    required this.onTap,
+    required this.onCertificate,
+  });
 
   Color get _dotColor {
     switch (record.donationType) {
@@ -166,7 +213,9 @@ class _TimelineItem extends StatelessWidget {
                   width: 12,
                   height: 12,
                   decoration: BoxDecoration(
-                      color: _dotColor, shape: BoxShape.circle),
+                    color: _dotColor,
+                    shape: BoxShape.circle,
+                  ),
                 ),
                 if (showLine)
                   Expanded(
@@ -207,13 +256,26 @@ class _TimelineItem extends StatelessWidget {
                                 style: AppTextStyles.titleMedium,
                               ),
                               const SizedBox(height: 2),
-                              Text('$dateLabel · ${record.volumeMl} mL',
-                                  style: AppTextStyles.bodySmall),
+                              Text(
+                                '$dateLabel · ${record.volumeMl} mL',
+                                style: AppTextStyles.bodySmall,
+                              ),
                             ],
                           ),
                         ),
-                        const Icon(Icons.chevron_right_rounded,
-                            color: AppColors.textMuted),
+                        IconButton(
+                          tooltip: 'Certificate (PDF)',
+                          onPressed: onCertificate,
+                          icon: const Icon(
+                            Icons.workspace_premium_outlined,
+                            color: AppColors.primary,
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColors.textMuted,
+                        ),
                       ],
                     ),
                   ),
@@ -226,7 +288,19 @@ class _TimelineItem extends StatelessWidget {
     );
   }
 
-  static String _monthShort(int m) =>
-      ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m];
+  static String _monthShort(int m) => [
+    '',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ][m];
 }
