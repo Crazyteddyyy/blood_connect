@@ -314,6 +314,32 @@ class EligibilityCard extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (!ready && !hasBooking) ...[
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 34,
+                    child: OutlinedButton.icon(
+                      key: const Key('bookForReadyDay'),
+                      // The booking screen opens on that day.
+                      onPressed: () => Navigator.pushNamed(
+                        context,
+                        AppConstants.routeBookAppointment,
+                        arguments: status.nextDate,
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 34),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        textStyle: const TextStyle(
+                          fontFamily: _font,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      icon: const Icon(Icons.event_available, size: 16),
+                      label: Text('Book for ${shortDate(status.nextDate!)}'),
+                    ),
+                  ),
+                ],
                 if (ready && hasBooking) ...[
                   const SizedBox(height: 8),
                   const _Pill(

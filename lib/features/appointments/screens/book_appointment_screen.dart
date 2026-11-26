@@ -36,6 +36,27 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
   /// The picked day and time as one moment.
   DateTime get _at => atTime(_date, _time);
 
+  bool _startDayChosen = false;
+
+  /// Starts on the day the donor asked for (the "Book for ..." button on
+  /// Home sends it), and never on a day before the rest period ends.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_startDayChosen) return;
+    _startDayChosen = true;
+    final asked = ModalRoute.of(context)?.settings.arguments;
+    final readyOn =
+        EligibilityStatus(donationsOf(context, listen: false)).nextDate;
+    var day = asked is DateTime ? asked : _date;
+    if (readyOn != null && day.isBefore(readyOn)) day = readyOn;
+    final start = DateTime(day.year, day.month, day.day);
+    if (start == DateTime(_date.year, _date.month, _date.day)) return;
+    _date = start;
+    final slots = _slots(_date);
+    if (slots.isNotEmpty && !slots.contains(_time)) _time = slots.first;
+  }
+
   Future<void> _confirm() async {
     final rest = EligibilityStatus(donationsOf(context, listen: false));
     final readyOn = rest.nextDate;

@@ -142,10 +142,13 @@ void main() {
     expect(find.text('You are still resting'), findsOneWidget);
     expect(find.text('You are eligible to donate'), findsNothing);
 
-    // The default day (a week away) is inside the 56-day rest.
+    // The form no longer starts inside the 56-day rest (a week away): it
+    // starts on the day the rest ends, so confirming goes on to the health
+    // questions instead of being refused.
     await tester.tap(find.text('Confirm Booking'));
-    await tester.pump();
-    expect(find.textContaining('You are still resting. Pick'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.textContaining('You are still resting. Pick'), findsNothing);
+    expect(find.text('Quick health check'), findsOneWidget);
     final booked = await tester.runAsync(
       () => repo.watchForDonor('donor-1').first,
     );
