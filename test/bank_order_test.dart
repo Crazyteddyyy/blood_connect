@@ -170,7 +170,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('3 waiting for your answer.'), findsOneWidget);
+    expect(find.text('Waiting for your answer (3)'), findsOneWidget);
     // A+: only 2 in stock for a 9 ask, so its Send all is off.
     expect(
       tester

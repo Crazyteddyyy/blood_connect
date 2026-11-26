@@ -856,13 +856,22 @@ void adminPart2() {
     await tester.pumpAndSettle();
   }
 
-  List<String> names(WidgetTester tester) => tester
-      .widget<DataTable>(find.byType(DataTable))
-      .rows
-      .map((r) => (r.cells.first.child as Text).data!)
-      .toList();
+  /// Names in every open section, A to Z.
+  List<String> names(WidgetTester tester) => [
+        for (final t in tester.widgetList<DataTable>(find.byType(DataTable)))
+          for (final r in t.rows) (r.cells.first.child as Text).data!,
+      ]..sort();
 
+  /// Opens the closed sections (Outside age range, Disabled) if [name] is
+  /// not on screen, then taps it.
   Future<void> openDonor(WidgetTester tester, String name) async {
+    tester.view.physicalSize = const Size(1400, 2600);
+    await tester.pumpAndSettle();
+    final closed = find.textContaining(RegExp(r'^(Outside age range|Disabled) \('));
+    for (var i = 0; i < 2 && find.text(name).evaluate().isEmpty; i++) {
+      await tester.tap(closed.at(i));
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.text(name));
     await tester.pumpAndSettle();
   }
@@ -877,34 +886,48 @@ void adminPart2() {
     testWidgets('lists every donor A to Z with counts per status',
         (tester) async {
       await openDonors(tester);
+      tester.view.physicalSize = const Size(1400, 2600); // all headers on screen
+      await tester.pumpAndSettle();
+      expect(find.text('12 of 12'), findsOneWidget);
+      expect(find.text('Eligible (7)'), findsOneWidget);
+      expect(find.text('Resting (3)'), findsOneWidget);
+      expect(find.text('Outside age range (1)'), findsOneWidget);
+      expect(find.text('Disabled (1)'), findsOneWidget);
+      // Donors who can give, and those resting, are open: 10 of the 12.
+      expect(names(tester).length, 10);
+      expect(names(tester), isNot(contains('Hafiz Munir')));
+
+      // The other two sections open with a tap.
+      await tester.tap(find.text('Outside age range (1)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Disabled (1)'));
+      await tester.pumpAndSettle();
       expect(names(tester), [
         'Arjun Singh', 'Daniel Lim', 'Farah Nasir', 'Grace Yeoh',
         'Hafiz Munir', 'Jayson Wong', 'Kevin Chong', 'Mei Ling Tan',
         'Nurul Huda', 'Priya Raj', 'Siti Aminah', 'Wei Jie Koh',
       ]);
-      expect(find.text('12 of 12'), findsOneWidget);
-      expect(find.text('All (12)'), findsOneWidget);
-      expect(find.text('Eligible (7)'), findsOneWidget);
-      expect(find.text('Resting (3)'), findsOneWidget);
-      expect(find.text('Outside age range (1)'), findsOneWidget);
-      expect(find.text('Disabled (1)'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('status chips filter the table', (tester) async {
+    testWidgets('a section closes with a tap, but keeps its count',
+        (tester) async {
       await openDonors(tester);
       await tester.tap(find.text('Resting (3)'));
       await tester.pumpAndSettle();
-      expect(names(tester), ['Farah Nasir', 'Nurul Huda', 'Priya Raj']);
-      expect(find.text('3 of 12'), findsOneWidget);
+      expect(find.text('Farah Nasir'), findsNothing);
+      expect(find.text('Resting (3)'), findsOneWidget);
+      expect(names(tester).length, 7); // only the Eligible section
+    });
 
-      await tester.tap(find.text('Outside age range (1)'));
+    testWidgets('looking for someone opens the section they are in',
+        (tester) async {
+      await openDonors(tester);
+      expect(find.text('Hafiz Munir'), findsNothing); // in a closed section
+      await tester.enterText(find.byType(TextField), 'hafiz');
       await tester.pumpAndSettle();
       expect(names(tester), ['Hafiz Munir']);
-
-      await tester.tap(find.text('All (12)'));
-      await tester.pumpAndSettle();
-      expect(names(tester).length, 12);
+      expect(find.text('Outside age range (1)'), findsOneWidget);
     });
 
     testWidgets('blood type and name filters work together', (tester) async {
@@ -1314,6 +1337,7 @@ void adminPart3() {
       await tester.tap(railIcon(Icons.people_outline));
       await tester.pumpAndSettle();
       expect(find.text('Resting (4)'), findsOneWidget); // Jayson joined 3
+      await tall(tester); // his row is in the second section, further down
       await tester.tap(find.text('Jayson Wong'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Donation recorded: Whole Blood at'),

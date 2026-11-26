@@ -8,11 +8,48 @@ import '../../features/hospital/hospital_models.dart';
 import '../widgets/request_widgets.dart';
 import '../widgets/stock_level_pill.dart';
 import '../widgets/page_banner.dart';
+import '../widgets/section_card.dart';
 
 /// The blood bank's stock, one number per blood type. The admin keeps it up
 /// to date; hospitals see it on their Blood Bank page.
-class AdminStockPage extends StatelessWidget {
+class AdminStockPage extends StatefulWidget {
   const AdminStockPage({super.key});
+
+  @override
+  State<AdminStockPage> createState() => _AdminStockPageState();
+}
+
+class _AdminStockPageState extends State<AdminStockPage> {
+  /// The sections that are open. The stock and the waiting asks start open.
+  final _open = <String>{_stockKey, _waitingKey};
+
+  static const _stockKey = 'stock';
+  static const _waitingKey = 'waiting';
+  static const _answeredKey = 'answered';
+
+  Widget _section({
+    required String key,
+    required String title,
+    required int count,
+    required IconData icon,
+    required Color color,
+    required Color background,
+    required String emptyText,
+    required Widget Function() builder,
+  }) {
+    final open = _open.contains(key);
+    return SectionCard(
+      title: title,
+      count: count,
+      icon: icon,
+      color: color,
+      background: background,
+      open: open,
+      emptyText: emptyText,
+      onToggle: () => setState(() => open ? _open.remove(key) : _open.add(key)),
+      builder: builder,
+    );
+  }
 
   String _admin(BuildContext context) =>
       context.read<AuthProvider>().user?.name ?? 'Admin';
@@ -95,87 +132,87 @@ class AdminStockPage extends StatelessWidget {
           style: const TextStyle(color: AppColors.textSecondary),
         ),
         const SizedBox(height: 12),
-        Card(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 620),
-              child: DataTable(
-                columns: const [
-                  DataColumn(label: Text('Type')),
-                  DataColumn(label: Text('Units'), numeric: true),
-                  DataColumn(label: Text('Level')),
-                  DataColumn(label: Text('Change')),
-                ],
-                rows: [
-                  for (final s in stock)
-                    DataRow(
-                      cells: [
-                        DataCell(BloodTypeTag(s.bloodGroup)),
-                        DataCell(Text('${s.units}')),
-                        DataCell(StockLevelPill(s.level)),
-                        DataCell(
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                tooltip: 'One less ${s.bloodGroup}',
-                                onPressed: s.units > 0
-                                    ? () => _change(context, s, s.units - 1)
-                                    : null,
-                                icon: const Icon(Icons.remove_circle_outline),
-                              ),
-                              IconButton(
-                                tooltip: 'One more ${s.bloodGroup}',
-                                onPressed: () =>
-                                    _change(context, s, s.units + 1),
-                                icon: const Icon(Icons.add_circle_outline),
-                              ),
-                              TextButton(
-                                onPressed: () => _edit(context, s),
-                                child: const Text('Set units'),
-                              ),
-                            ],
-                          ),
+        _section(
+          key: _stockKey,
+          title: 'Stock by blood type',
+          count: stock.length,
+          icon: Icons.inventory_2_outlined,
+          color: short == 0 ? AppColors.success : AppColors.warning,
+          background: short == 0
+              ? AppColors.successLight
+              : AppColors.warningLight,
+          emptyText: 'No stock yet.',
+          builder: () => SectionTable(
+            minWidth: 560,
+            table: DataTable(
+              columns: const [
+                DataColumn(label: Text('Type')),
+                DataColumn(label: Text('Units'), numeric: true),
+                DataColumn(label: Text('Level')),
+                DataColumn(label: Text('Change')),
+              ],
+              rows: [
+                for (final s in stock)
+                  DataRow(
+                    cells: [
+                      DataCell(BloodTypeTag(s.bloodGroup)),
+                      DataCell(Text('${s.units}')),
+                      DataCell(StockLevelPill(s.level)),
+                      DataCell(
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: 'One less ${s.bloodGroup}',
+                              onPressed: s.units > 0
+                                  ? () => _change(context, s, s.units - 1)
+                                  : null,
+                              icon: const Icon(Icons.remove_circle_outline),
+                            ),
+                            IconButton(
+                              tooltip: 'One more ${s.bloodGroup}',
+                              onPressed: () => _change(context, s, s.units + 1),
+                              icon: const Icon(Icons.add_circle_outline),
+                            ),
+                            TextButton(
+                              onPressed: () => _edit(context, s),
+                              child: const Text('Set units'),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                ],
-              ),
+                      ),
+                    ],
+                  ),
+              ],
             ),
           ),
         ),
         const Padding(
-          padding: EdgeInsets.only(top: 12),
+          padding: EdgeInsets.only(bottom: 12),
           child: Text(
             'Good is 15 or more units, Low is 5 to 14, Critical is under 5. '
             'Hospitals see these numbers.',
             style: TextStyle(color: AppColors.textSecondary),
           ),
         ),
-        const SizedBox(height: 24),
-        Text('Stock requests', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 4),
         if (admin.orderError != null)
-          Text(
-            admin.orderError!,
-            style: const TextStyle(color: AppColors.error),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              admin.orderError!,
+              style: const TextStyle(color: AppColors.error),
+            ),
           ),
-        Text(
-          waiting.isEmpty
-              ? 'No hospital is waiting for blood.'
-              : '${waiting.length} waiting for your answer.',
-          style: const TextStyle(color: AppColors.textSecondary),
-        ),
-        const SizedBox(height: 8),
-        Card(
-          child: Column(
+        _section(
+          key: _waitingKey,
+          title: 'Waiting for your answer',
+          count: waiting.length,
+          icon: Icons.hourglass_bottom,
+          color: AppColors.info,
+          background: AppColors.infoLight,
+          emptyText: 'No hospital is waiting for blood.',
+          builder: () => Column(
             children: [
-              if (waiting.isEmpty && answered.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text('Nothing asked yet.'),
-                ),
               for (final o in waiting)
                 _WaitingTile(
                   order: o,
@@ -190,6 +227,19 @@ class AdminStockPage extends StatelessWidget {
                     _say(context, 'Declined the ask from ${_who(o)}.');
                   },
                 ),
+            ],
+          ),
+        ),
+        _section(
+          key: _answeredKey,
+          title: 'Answered',
+          count: answered.length,
+          icon: Icons.task_alt,
+          color: AppColors.success,
+          background: AppColors.successLight,
+          emptyText: 'Nothing answered yet.',
+          builder: () => Column(
+            children: [
               for (final o in answered.take(10))
                 ListTile(
                   leading: BloodTypeTag(o.bloodGroup),
@@ -207,6 +257,14 @@ class AdminStockPage extends StatelessWidget {
                           ? AppColors.error
                           : AppColors.success,
                     ),
+                  ),
+                ),
+              if (answered.length > 10)
+                const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Text(
+                    'Showing the latest 10.',
+                    style: TextStyle(color: AppColors.textSecondary),
                   ),
                 ),
             ],
