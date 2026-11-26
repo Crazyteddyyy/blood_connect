@@ -220,20 +220,25 @@ void part3() {
     expect(find.text('A+'), findsNothing);
   });
 
-  testWidgets('Requests: filter Active / Past / All', (tester) async {
+  testWidgets('Requests: Active is open, Past opens with a tap',
+      (tester) async {
     await openApp(tester);
     await openRequests(tester);
-    expect(rows(tester).length, 2);
+    expect(find.text('Active (2)'), findsOneWidget);
+    expect(find.text('Past (1)'), findsOneWidget);
+    expect(rows(tester).length, 2); // only the Active table is open
+    expect(find.text('Fulfilled'), findsNothing);
 
-    await tester.tap(find.textContaining('Past'));
+    await tester.tap(find.text('Past (1)'));
     await tester.pumpAndSettle();
-    expect(rows(tester).length, 1);
+    expect(find.byType(DataTable), findsNWidgets(2));
     expect(find.text('A+'), findsOneWidget);
     expect(find.text('Fulfilled'), findsOneWidget);
 
-    await tester.tap(find.text('All'));
+    await tester.tap(find.text('Past (1)')); // closes again
     await tester.pumpAndSettle();
-    expect(rows(tester).length, 3);
+    expect(find.byType(DataTable), findsOneWidget);
+    expect(find.text('Past (1)'), findsOneWidget); // its count stays
   });
 
   testWidgets('Requests: sort by Needed flips order', (tester) async {
@@ -506,11 +511,12 @@ void part5() {
     await tester.pumpAndSettle();
   }
 
-  List<String> donorNames(WidgetTester tester) => tester
-      .widget<DataTable>(find.byType(DataTable))
-      .rows
-      .map((r) => (r.cells.first.child as Text).data!)
-      .toList();
+  /// Donor names in every table on the page: Ready to donate first, then
+  /// Resting (that table is there only when someone is resting).
+  List<String> donorNames(WidgetTester tester) => [
+        for (final t in tester.widgetList<DataTable>(find.byType(DataTable)))
+          for (final r in t.rows) (r.cells.first.child as Text).data!,
+      ];
 
   Future<void> pickType(WidgetTester tester, String type) async {
     await tester.tap(find.widgetWithText(ChoiceChip, type));

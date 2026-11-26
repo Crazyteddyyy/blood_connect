@@ -8,6 +8,7 @@ import '../features/hospital/hospital_models.dart';
 import '../features/hospital/hospital_provider.dart';
 import 'widgets/request_widgets.dart';
 import 'widgets/page_banner.dart';
+import 'widgets/section_card.dart';
 
 /// Search registered donors who can safely give to a patient.
 /// Hospitals see name, blood type, distance and rest period only.
@@ -25,6 +26,9 @@ class _DonorsPageState extends State<DonorsPage> {
   bool _sameOnly = false;
   double _km = HospitalProvider.defaultMaxKm;
   final _search = TextEditingController();
+
+  /// true = Ready to donate, false = Resting. Both start open.
+  final _open = <bool>{true, false};
 
   @override
   void dispose() {
@@ -163,63 +167,28 @@ class _DonorsPageState extends State<DonorsPage> {
             style: Theme.of(context).textTheme.titleSmall,
           ),
           const SizedBox(height: 8),
-          Card(
-            child: donors.isEmpty
-                ? const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text(
-                      'No one matches. Try a wider distance, or '
-                      'turn off "Can donate now".',
-                    ),
-                  )
-                : SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minWidth: 760),
-                      child: DataTable(
-                        columns: [
-                          const DataColumn(label: Text('Donor')),
-                          DataColumn(label: Text('Type')),
-                          if (h.hasDistances)
-                            const DataColumn(
-                              label: Text('Distance'),
-                              numeric: true,
-                            ),
-                          DataColumn(label: Text('Last donation')),
-                          DataColumn(label: Text('Status')),
-                          DataColumn(label: Text('')),
-                        ],
-                        rows: [
-                          for (final d in donors)
-                            DataRow(
-                              cells: [
-                                DataCell(
-                                  Text(
-                                    d.name,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                                DataCell(BloodTypeTag(d.bloodGroup)),
-                                if (h.hasDistances)
-                                  DataCell(Text(d.distanceKm > 0 ? '${d.distanceKm} km' : '-')),
-                                DataCell(Text(_lastDonation(h, d))),
-                                DataCell(_status(h, d)),
-                                DataCell(
-                                  _AlertCell(
-                                    donor: d,
-                                    patientType: _type!,
-                                    onAlert: _alert,
-                                  ),
-                                ),
-                              ],
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-          ),
+          if (donors.isEmpty)
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'No one matches. Try a wider distance, or '
+                  'turn off "Can donate now".',
+                ),
+              ),
+            )
+          else ...[
+            _section(h, [
+              for (final d in donors)
+                if (h.restDaysLeft(d) == 0) d,
+            ], ready: true),
+            // Only there when someone is resting (the filter is off).
+            if (donors.any((d) => h.restDaysLeft(d) > 0))
+              _section(h, [
+                for (final d in donors)
+                  if (h.restDaysLeft(d) > 0) d,
+              ], ready: false),
+          ],
           const Padding(
             padding: EdgeInsets.only(top: 8),
             child: Text(
@@ -229,6 +198,64 @@ class _DonorsPageState extends State<DonorsPage> {
           ),
         ],
       ],
+    );
+  }
+
+  /// Donors who can give now, or those still resting, with their table. The
+  /// resting section only has people when "Can donate now" is turned off.
+  Widget _section(
+    HospitalProvider h,
+    List<DonorCandidate> list, {
+    required bool ready,
+  }) {
+    final open = _open.contains(ready);
+    return SectionCard(
+      title: ready ? 'Ready to donate' : 'Resting',
+      count: list.length,
+      icon: ready ? Icons.check_circle_outline : Icons.hourglass_bottom,
+      color: ready ? AppColors.success : AppColors.warning,
+      background: ready ? AppColors.successLight : AppColors.warningLight,
+      open: open,
+      emptyText: ready ? 'No one is ready to donate.' : 'No one is resting.',
+      onToggle: () =>
+          setState(() => open ? _open.remove(ready) : _open.add(ready)),
+      builder: () => SectionTable(
+        minWidth: 760,
+        table: DataTable(
+          columns: [
+            const DataColumn(label: Text('Donor')),
+            const DataColumn(label: Text('Type')),
+            if (h.hasDistances)
+              const DataColumn(label: Text('Distance'), numeric: true),
+            const DataColumn(label: Text('Last donation')),
+            const DataColumn(label: Text('Status')),
+            const DataColumn(label: Text('')),
+          ],
+          rows: [
+            for (final d in list)
+              DataRow(
+                cells: [
+                  DataCell(
+                    Text(
+                      d.name,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  DataCell(BloodTypeTag(d.bloodGroup)),
+                  if (h.hasDistances)
+                    DataCell(
+                      Text(d.distanceKm > 0 ? '${d.distanceKm} km' : '-'),
+                    ),
+                  DataCell(Text(_lastDonation(h, d))),
+                  DataCell(_status(h, d)),
+                  DataCell(
+                    _AlertCell(donor: d, patientType: _type!, onAlert: _alert),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
     );
   }
 

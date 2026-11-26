@@ -7,10 +7,79 @@ import '../features/hospital/hospital_provider.dart';
 import 'widgets/request_widgets.dart';
 import 'widgets/stock_level_pill.dart';
 import 'widgets/page_banner.dart';
+import 'widgets/section_card.dart';
 
 /// Blood bank stock the hospital can see, and a way to ask for units.
-class BankPage extends StatelessWidget {
+class BankPage extends StatefulWidget {
   const BankPage({super.key});
+
+  @override
+  State<BankPage> createState() => _BankPageState();
+}
+
+class _BankPageState extends State<BankPage> {
+  static const _stockKey = 'stock';
+  static const _waitingKey = 'waiting';
+  static const _answeredKey = 'answered';
+
+  /// The sections that are open. The lists are short, so all start open.
+  final _open = <String>{_stockKey, _waitingKey, _answeredKey};
+
+  Widget _section({
+    required String key,
+    required String title,
+    required int count,
+    required IconData icon,
+    required Color color,
+    required Color background,
+    required String emptyText,
+    required Widget Function() builder,
+  }) {
+    final open = _open.contains(key);
+    return SectionCard(
+      title: title,
+      count: count,
+      icon: icon,
+      color: color,
+      background: background,
+      open: open,
+      emptyText: emptyText,
+      onToggle: () => setState(() => open ? _open.remove(key) : _open.add(key)),
+      builder: builder,
+    );
+  }
+
+  Widget _orderTile(BankOrder o) => ListTile(
+    leading: BloodTypeTag(o.bloodGroup),
+    title: Text(
+      'Asked for ${o.unitsAsked} '
+      '${o.unitsAsked == 1 ? 'unit' : 'units'}',
+    ),
+    subtitle: Text(timeAgo(o.askedAt)),
+    trailing: Text(
+      o.isWaiting
+          ? 'Waiting for the blood bank'
+          : o.status == BankOrderStatus.declined
+          ? 'Declined'
+          : o.unitsOffered == 0
+          ? 'None available'
+          : o.isFull
+          ? 'Bank can send all'
+          : 'Bank can send ${o.unitsOffered}',
+      style: TextStyle(
+        fontWeight: FontWeight.w600,
+        color: o.isWaiting
+            ? AppColors.info
+            : o.status == BankOrderStatus.declined
+            ? AppColors.error
+            : o.isFull
+            ? AppColors.success
+            : o.unitsOffered == 0
+            ? AppColors.error
+            : AppColors.warning,
+      ),
+    ),
+  );
 
   Future<void> _ask(BuildContext context, String type) async {
     final units = await showDialog<int>(
@@ -43,6 +112,14 @@ class BankPage extends StatelessWidget {
     final stock = h.bankStock;
     final short = stock.where((s) => s.level != StockLevel.good).length;
     final orders = h.bankOrders;
+    final waiting = [
+      for (final o in orders)
+        if (o.isWaiting) o,
+    ];
+    final answered = [
+      for (final o in orders)
+        if (!o.isWaiting) o,
+    ];
 
     return ListView(
       padding: const EdgeInsets.all(24),
@@ -77,84 +154,75 @@ class BankPage extends StatelessWidget {
               ],
             ),
           ),
-        Card(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 520),
-              child: DataTable(
-                columns: const [
-                  DataColumn(label: Text('Type')),
-                  DataColumn(label: Text('Units'), numeric: true),
-                  DataColumn(label: Text('Level')),
-                  DataColumn(label: Text('')),
-                ],
-                rows: [
-                  for (final s in stock)
-                    DataRow(
-                      cells: [
-                        DataCell(BloodTypeTag(s.bloodGroup)),
-                        DataCell(Text('${s.units}')),
-                        DataCell(StockLevelPill(s.level)),
-                        DataCell(
-                          OutlinedButton(
-                            onPressed: () => _ask(context, s.bloodGroup),
-                            child: const Text('Ask for units'),
-                          ),
+        _section(
+          key: _stockKey,
+          title: 'Stock by blood type',
+          count: stock.length,
+          icon: Icons.inventory_2_outlined,
+          color: short == 0 ? AppColors.success : AppColors.warning,
+          background: short == 0
+              ? AppColors.successLight
+              : AppColors.warningLight,
+          emptyText: 'No stock yet.',
+          builder: () => SectionTable(
+            minWidth: 520,
+            table: DataTable(
+              columns: const [
+                DataColumn(label: Text('Type')),
+                DataColumn(label: Text('Units'), numeric: true),
+                DataColumn(label: Text('Level')),
+                DataColumn(label: Text('')),
+              ],
+              rows: [
+                for (final s in stock)
+                  DataRow(
+                    cells: [
+                      DataCell(BloodTypeTag(s.bloodGroup)),
+                      DataCell(Text('${s.units}')),
+                      DataCell(StockLevelPill(s.level)),
+                      DataCell(
+                        OutlinedButton(
+                          onPressed: () => _ask(context, s.bloodGroup),
+                          child: const Text('Ask for units'),
                         ),
-                      ],
-                    ),
-                ],
-              ),
+                      ),
+                    ],
+                  ),
+              ],
             ),
           ),
         ),
-        const SizedBox(height: 24),
-        Text('Your asks', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        Card(
-          child: orders.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text('Nothing asked yet.'),
-                )
-              : Column(
-                  children: [
-                    for (final o in orders)
-                      ListTile(
-                        leading: BloodTypeTag(o.bloodGroup),
-                        title: Text(
-                          'Asked for ${o.unitsAsked} '
-                          '${o.unitsAsked == 1 ? 'unit' : 'units'}',
-                        ),
-                        subtitle: Text(timeAgo(o.askedAt)),
-                        trailing: Text(
-                          o.isWaiting
-                              ? 'Waiting for the blood bank'
-                              : o.status == BankOrderStatus.declined
-                              ? 'Declined'
-                              : o.unitsOffered == 0
-                              ? 'None available'
-                              : o.isFull
-                              ? 'Bank can send all'
-                              : 'Bank can send ${o.unitsOffered}',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: o.isWaiting
-                                ? AppColors.info
-                                : o.status == BankOrderStatus.declined
-                                ? AppColors.error
-                                : o.isFull
-                                ? AppColors.success
-                                : o.unitsOffered == 0
-                                ? AppColors.error
-                                : AppColors.warning,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-        ),
+        if (orders.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text('Nothing asked yet.'),
+            ),
+          )
+        else ...[
+          _section(
+            key: _waitingKey,
+            title: 'Waiting for the blood bank',
+            count: waiting.length,
+            icon: Icons.hourglass_bottom,
+            color: AppColors.info,
+            background: AppColors.infoLight,
+            emptyText: 'Nothing is waiting.',
+            builder: () =>
+                Column(children: [for (final o in waiting) _orderTile(o)]),
+          ),
+          _section(
+            key: _answeredKey,
+            title: 'Answered',
+            count: answered.length,
+            icon: Icons.task_alt,
+            color: AppColors.success,
+            background: AppColors.successLight,
+            emptyText: 'No answers yet.',
+            builder: () =>
+                Column(children: [for (final o in answered) _orderTile(o)]),
+          ),
+        ],
       ],
     );
   }
