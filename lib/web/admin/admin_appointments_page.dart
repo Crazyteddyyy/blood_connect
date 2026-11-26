@@ -9,8 +9,8 @@ import '../../features/appointments/appointment_model.dart';
 import '../../features/auth/auth_provider.dart';
 import '../../features/home/donor_progress.dart';
 import '../../features/map/centre_model.dart';
-import 'outcome_pill.dart';
 import '../widgets/page_banner.dart';
+import '../widgets/section_card.dart';
 
 /// Bookings across all centres. Mark who came, who did not, or cancel.
 class AdminAppointmentsPage extends StatefulWidget {
@@ -22,7 +22,16 @@ class AdminAppointmentsPage extends StatefulWidget {
 
 class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
   String? _centreId;
-  AppointmentOutcome? _status;
+
+  /// The sections that are open. Confirmed starts open.
+  final _open = <AppointmentOutcome>{AppointmentOutcome.confirmed};
+
+  static const _sections = [
+    AppointmentOutcome.confirmed,
+    AppointmentOutcome.completed,
+    AppointmentOutcome.noShow,
+    AppointmentOutcome.cancelled,
+  ];
 
   void _say(String message) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
@@ -124,7 +133,6 @@ class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
   @override
   Widget build(BuildContext context) {
     final admin = context.watch<AdminProvider>();
-    final shown = admin.appointments(centreId: _centreId, status: _status);
 
     return ListView(
       padding: const EdgeInsets.all(24),
@@ -150,17 +158,10 @@ class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            ChoiceChip(
-              label: Text('All (${admin.totalAppointments})'),
-              selected: _status == null,
-              onSelected: (_) => setState(() => _status = null),
+            Text(
+              '${admin.totalAppointments} appointments',
+              style: const TextStyle(color: AppColors.textSecondary),
             ),
-            for (final s in AppointmentOutcome.values)
-              ChoiceChip(
-                label: Text('${s.label} (${admin.countAppointments(s)})'),
-                selected: _status == s,
-                onSelected: (_) => setState(() => _status = s),
-              ),
             const SizedBox(width: 8),
             DropdownButton<String?>(
               value: _centreId,
@@ -180,30 +181,14 @@ class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
           ],
         ),
         const SizedBox(height: 12),
-        Card(
-          child: shown.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text('No appointments here.'),
-                )
-              : SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minWidth: 980),
-                    child: DataTable(
-                      columns: const [
-                        DataColumn(label: Text('When')),
-                        DataColumn(label: Text('Donor')),
-                        DataColumn(label: Text('Donation')),
-                        DataColumn(label: Text('Centre')),
-                        DataColumn(label: Text('Status')),
-                        DataColumn(label: Text('')),
-                      ],
-                      rows: [for (final a in shown) _row(admin, a)],
-                    ),
-                  ),
-                ),
-        ),
+        // One section for each result. Confirmed is open, because that is
+        // where the work is. The rest open with a tap.
+        for (final s in _sections)
+          _section(
+            admin,
+            s,
+            admin.appointments(centreId: _centreId, status: s),
+          ),
         const Padding(
           padding: EdgeInsets.only(top: 12),
           child: Text(
@@ -213,6 +198,60 @@ class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
           ),
         ),
       ],
+    );
+  }
+
+  /// One result's section: a header with the count, and the table below it.
+  Widget _section(
+    AdminProvider admin,
+    AppointmentOutcome status,
+    List<AdminAppointment> list,
+  ) {
+    final open = _open.contains(status);
+    final confirmed = status == AppointmentOutcome.confirmed;
+    // Confirmed: the soonest first. The rest: the latest first.
+    final rows = confirmed ? list : list.reversed.toList();
+    final (fg, bg) = switch (status) {
+      AppointmentOutcome.confirmed => (AppColors.info, AppColors.infoLight),
+      AppointmentOutcome.completed => (
+        AppColors.success,
+        AppColors.successLight,
+      ),
+      AppointmentOutcome.noShow => (AppColors.warning, AppColors.warningLight),
+      AppointmentOutcome.cancelled => (
+        AppColors.textSecondary,
+        AppColors.background,
+      ),
+    };
+    final icon = switch (status) {
+      AppointmentOutcome.confirmed => Icons.event_available,
+      AppointmentOutcome.completed => Icons.check_circle_outline,
+      AppointmentOutcome.noShow => Icons.person_off_outlined,
+      AppointmentOutcome.cancelled => Icons.cancel_outlined,
+    };
+
+    return SectionCard(
+      title: status.label,
+      count: rows.length,
+      icon: icon,
+      color: fg,
+      background: bg,
+      open: open,
+      onToggle: () =>
+          setState(() => open ? _open.remove(status) : _open.add(status)),
+      builder: () => SectionTable(
+        minWidth: confirmed ? 980 : 700,
+        table: DataTable(
+          columns: [
+            const DataColumn(label: Text('When')),
+            const DataColumn(label: Text('Donor')),
+            const DataColumn(label: Text('Donation')),
+            const DataColumn(label: Text('Centre')),
+            if (confirmed) const DataColumn(label: Text('')),
+          ],
+          rows: [for (final a in rows) _row(admin, a)],
+        ),
+      ),
     );
   }
 
@@ -259,48 +298,42 @@ class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
         ),
         DataCell(Text(a.type.label)),
         DataCell(Text(CentreModel.byId(a.centreId)?.name ?? a.centreId)),
-        DataCell(AppointmentOutcomePill(a.status)),
-        DataCell(
-          confirmed
-              ? Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Tooltip(
-                      message: started ? '' : 'Only on the day',
-                      child: FilledButton(
-                        onPressed: started
-                            ? () => _complete(admin, a, name)
-                            : null,
-                        child: const Text('Completed'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton(
-                      tooltip: started
-                          ? 'Check in with the donor\'s code'
-                          : 'Only on the day',
-                      onPressed: started
-                          ? () => _checkIn(admin, a, name)
-                          : null,
-                      icon: const Icon(Icons.how_to_reg),
-                    ),
-                    const SizedBox(width: 8),
-                    Tooltip(
-                      message: started ? '' : 'Only on the day',
-                      child: OutlinedButton(
-                        onPressed: started ? () => _noShow(a, name) : null,
-                        child: const Text('No-show'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    TextButton(
-                      onPressed: () => _cancel(a, name),
-                      child: const Text('Cancel'),
-                    ),
-                  ],
-                )
-              : const SizedBox.shrink(),
-        ),
+        if (confirmed)
+          DataCell(
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Tooltip(
+                  message: started ? '' : 'Only on the day',
+                  child: FilledButton(
+                    onPressed: started ? () => _complete(admin, a, name) : null,
+                    child: const Text('Completed'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton(
+                  tooltip: started
+                      ? 'Check in with the donor\'s code'
+                      : 'Only on the day',
+                  onPressed: started ? () => _checkIn(admin, a, name) : null,
+                  icon: const Icon(Icons.how_to_reg),
+                ),
+                const SizedBox(width: 8),
+                Tooltip(
+                  message: started ? '' : 'Only on the day',
+                  child: OutlinedButton(
+                    onPressed: started ? () => _noShow(a, name) : null,
+                    child: const Text('No-show'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                TextButton(
+                  onPressed: () => _cancel(a, name),
+                  child: const Text('Cancel'),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

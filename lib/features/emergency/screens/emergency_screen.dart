@@ -187,8 +187,8 @@ class EmergencyScreen extends StatelessWidget {
       EmergencyFeed feed, DonorResponse mine) {
     final (title, body) = switch (mine.status) {
       ResponseStatus.onTheWay => (
-          'You said you will donate',
-          'The hospital can see you are on the way. Thank you.',
+          'You have confirmed your donation',
+          'The hospital has been told you are on the way. Thank you.',
         ),
       ResponseStatus.arrived => (
           'The hospital has you as arrived',
@@ -199,8 +199,9 @@ class EmergencyScreen extends StatelessWidget {
           'The hospital recorded your donation.',
         ),
       ResponseStatus.cancelled => (
-          'You pulled out of this request',
-          'No worries. We\'ll tell you about the next one.',
+          'You have cancelled your response',
+          'Thank you for letting us know. We will notify you of the next '
+              'request.',
         ),
     };
     return [
@@ -219,7 +220,7 @@ class EmergencyScreen extends StatelessWidget {
                         Text(feed.error ?? 'Could not save your answer.')));
               }
             },
-            child: const Text('I can\'t make it'),
+            child: const Text('Cancel My Response'),
           ),
         ),
       ],
@@ -297,7 +298,10 @@ class EmergencyScreen extends StatelessWidget {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(const SnackBar(
-        content: Text("No worries. We'll tell you about the next request."),
+        content: Text(
+          'Thank you for letting us know. We will notify you of the next '
+          'request.',
+        ),
       ));
   }
 

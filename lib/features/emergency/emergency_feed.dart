@@ -171,7 +171,7 @@ class EmergencyFeed extends ChangeNotifier {
     }
   }
 
-  /// "I can't make it": pulls out after saying yes.
+  /// "Cancel My Response": the donor withdraws after saying yes.
   Future<bool> cancel(HospitalRequest request) async {
     final donor = _donor;
     if (donor == null) return false;

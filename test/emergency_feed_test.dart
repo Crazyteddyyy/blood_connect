@@ -135,9 +135,18 @@ void main() {
     await tester.runAsync(() => feed.donate(feed.current!));
     await tester.runAsync(_settle);
     await tester.pump();
-    expect(find.text('You said you will donate'), findsOneWidget);
+    expect(find.text('You have confirmed your donation'), findsOneWidget);
     expect(find.text('I Will Donate'), findsNothing);
-    expect(find.text("I can't make it"), findsOneWidget);
+    expect(find.text('Cancel My Response'), findsOneWidget);
+
+    // Cancelling is worded formally, and the button goes away.
+    await tester.runAsync(() => feed.cancel(feed.current!));
+    await tester.runAsync(_settle);
+    await tester.pump();
+    expect(find.text('You have cancelled your response'), findsOneWidget);
+    expect(find.text('Cancel My Response'), findsNothing);
+    expect(find.textContaining("can't make it"), findsNothing);
+    expect(find.textContaining('pulled out'), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
   });

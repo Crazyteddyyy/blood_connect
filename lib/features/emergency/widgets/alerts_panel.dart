@@ -214,7 +214,7 @@ class _AlertRow extends StatelessWidget {
       ResponseStatus.onTheWay => 'You said you will go',
       ResponseStatus.arrived => 'You arrived',
       ResponseStatus.donated => 'You donated. Thank you',
-      ResponseStatus.cancelled => 'You pulled out',
+      ResponseStatus.cancelled => 'You cancelled',
       null => null,
     };
 

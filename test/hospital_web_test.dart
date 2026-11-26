@@ -1062,6 +1062,17 @@ void adminPart3() {
   List<DataRow> rows(WidgetTester tester) =>
       tester.widget<DataTable>(find.byType(DataTable)).rows;
 
+  /// Rows in every table on the page (a page with sections has several).
+  int allRows(WidgetTester tester) => tester
+      .widgetList<DataTable>(find.byType(DataTable))
+      .fold(0, (sum, t) => sum + t.rows.length);
+
+  /// A tall window, so every section header is on screen.
+  Future<void> tall(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1500, 2600);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> confirm(WidgetTester tester, String action) async {
     await tester.tap(find.descendant(
         of: find.byType(ConfirmationDialog), matching: find.text(action)));
@@ -1072,8 +1083,13 @@ void adminPart3() {
     testWidgets('lists campaigns newest first, with counts per phase',
         (tester) async {
       await openAdmin(tester, Icons.campaign_outlined);
-      expect(rows(tester).length, 5);
-      expect(find.text('All (5)'), findsOneWidget);
+      await tall(tester);
+      await tester.tap(find.text('Ended (1)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Closed (1)'));
+      await tester.pumpAndSettle();
+      expect(allRows(tester), 5);
+      expect(find.text('5 campaigns'), findsOneWidget);
       expect(find.text('Active (1)'), findsOneWidget);
       expect(find.text('Upcoming (2)'), findsOneWidget);
       expect(find.text('Ended (1)'), findsOneWidget);
@@ -1082,33 +1098,36 @@ void adminPart3() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('phase chips filter the table', (tester) async {
+    testWidgets('running and coming campaigns are open, the rest closed',
+        (tester) async {
       await openAdmin(tester, Icons.campaign_outlined);
-      await tester.tap(find.text('Upcoming (2)'));
-      await tester.pumpAndSettle();
-      expect(rows(tester).length, 2);
-      expect(find.text('UTM Campus Drive'), findsOneWidget);
-      expect(find.text('World Blood Donor Day Drive'), findsNothing);
+      await tall(tester);
       await tester.tap(find.text('Ended (1)'));
       await tester.pumpAndSettle();
+      expect(find.text('UTM Campus Drive'), findsOneWidget);
+      expect(find.text('World Blood Donor Day Drive'), findsOneWidget);
       expect(find.text('Merdeka Drive'), findsOneWidget);
-      // An ended campaign cannot be closed.
-      expect(find.widgetWithText(OutlinedButton, 'Close'), findsNothing);
+      // Only a running or coming campaign can be closed, not a finished one.
+      expect(find.widgetWithText(OutlinedButton, 'Close'), findsNWidgets(3));
+
+      await tester.tap(find.text('Upcoming (2)')); // closes that section
+      await tester.pumpAndSettle();
+      expect(find.text('UTM Campus Drive'), findsNothing);
+      expect(find.text('Upcoming (2)'), findsOneWidget); // count still shown
     });
 
     testWidgets('Close asks first, then closes and moves the counts',
         (tester) async {
       await openAdmin(tester, Icons.campaign_outlined);
-      await tester.tap(find.text('Active (1)'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Close'));
+      // The Active section is first, so its Close button is the first one.
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Close').first);
       await tester.pumpAndSettle();
       expect(find.text('Close "World Blood Donor Day Drive"?'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(find.text('Active (1)'), findsOneWidget); // unchanged
 
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Close'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Close').first);
       await tester.pumpAndSettle();
       await confirm(tester, 'Close campaign');
       expect(find.text('"World Blood Donor Day Drive" closed.'),
@@ -1121,9 +1140,8 @@ void adminPart3() {
         (tester) async {
       await openAdmin(tester, Icons.campaign_outlined);
       // Active and upcoming campaigns have no Remove, only Close.
-      await tester.tap(find.text('Active (1)'));
-      await tester.pumpAndSettle();
       expect(find.text('Remove'), findsNothing);
+      await tall(tester);
 
       await tester.tap(find.text('Ended (1)'));
       await tester.pumpAndSettle();
@@ -1139,7 +1157,7 @@ void adminPart3() {
       await confirm(tester, 'Remove campaign');
       expect(find.text('"Merdeka Drive" removed.'), findsOneWidget);
       expect(find.text('Ended (0)'), findsOneWidget);
-      expect(find.text('All (4)'), findsOneWidget);
+      expect(find.text('4 campaigns'), findsOneWidget);
     });
 
     testWidgets('New Campaign: needs a title and a place', (tester) async {
@@ -1175,9 +1193,10 @@ void adminPart3() {
 
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.text('"Sunway Drive" published.'), findsOneWidget);
-      expect(rows(tester).length, 6);
+      // Active (1) and Upcoming (3) are open; the finished ones are closed.
+      expect(allRows(tester), 4);
       expect(find.text('Sunway Drive'), findsOneWidget); // trimmed
-      expect(find.text('All (6)'), findsOneWidget);
+      expect(find.text('6 campaigns'), findsOneWidget);
       expect(find.text('Upcoming (3)'), findsOneWidget);
     });
 
@@ -1188,7 +1207,8 @@ void adminPart3() {
       await tester.enterText(find.byType(TextField).first, 'Draft');
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
-      expect(rows(tester).length, 5);
+      expect(allRows(tester), 3); // the two open sections: 1 + 2
+      expect(find.text('5 campaigns'), findsOneWidget);
     });
 
     testWidgets('narrow window: no overflow', (tester) async {
@@ -1200,22 +1220,43 @@ void adminPart3() {
   group('Admin Appointments page', () {
     testWidgets('lists bookings soonest first, with counts', (tester) async {
       await openAdmin(tester, Icons.event_outlined);
-      expect(rows(tester).length, 8);
-      expect(find.text('All (8)'), findsOneWidget);
+      expect(find.text('8 appointments'), findsOneWidget);
+      // One section for each result, each with its count.
       expect(find.text('Confirmed (5)'), findsOneWidget);
       expect(find.text('Completed (1)'), findsOneWidget);
       expect(find.text('No-show (1)'), findsOneWidget);
       expect(find.text('Cancelled (1)'), findsOneWidget);
+      // Confirmed is open, the others are closed.
+      expect(rows(tester).length, 5);
       expect(find.textContaining('Today, '), findsNWidgets(3));
       expect(find.textContaining('Tomorrow, '), findsOneWidget);
-      expect(find.textContaining('Yesterday, '), findsNWidgets(2));
+      expect(find.textContaining('Yesterday, '), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('status chips and the centre filter', (tester) async {
+    testWidgets('the other sections open with a tap, and close again',
+        (tester) async {
       await openAdmin(tester, Icons.event_outlined);
+      // A tall window, so every section header is on screen.
+      tester.view.physicalSize = const Size(1500, 2600);
+      await tester.pumpAndSettle();
+      for (final header in ['Completed (1)', 'No-show (1)', 'Cancelled (1)']) {
+        await tester.tap(find.text(header));
+        await tester.pumpAndSettle();
+      }
+      expect(find.byType(DataTable), findsNWidgets(4));
+      expect(find.textContaining('Yesterday, '), findsNWidgets(2));
+      // Only a confirmed booking has buttons.
+      expect(find.widgetWithText(FilledButton, 'Completed'), findsNWidgets(5));
+
       await tester.tap(find.text('Confirmed (5)'));
       await tester.pumpAndSettle();
+      expect(find.byType(DataTable), findsNWidgets(3));
+      expect(find.widgetWithText(FilledButton, 'Completed'), findsNothing);
+    });
+
+    testWidgets('the centre filter changes every section', (tester) async {
+      await openAdmin(tester, Icons.event_outlined);
       expect(rows(tester).length, 5);
 
       await tester.tap(find.byType(DropdownButton<String?>));
@@ -1224,6 +1265,19 @@ void adminPart3() {
       await tester.pumpAndSettle();
       expect(rows(tester).length, 1); // Siti, today 2 PM
       expect(find.text('Siti Aminah'), findsOneWidget);
+      expect(find.text('Confirmed (1)'), findsOneWidget);
+    });
+
+    testWidgets('an empty section says so', (tester) async {
+      await openAdmin(tester, Icons.event_outlined);
+      await tester.tap(find.byType(DropdownButton<String?>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hospital Kuala Lumpur').last);
+      await tester.pumpAndSettle();
+      // Nobody was cancelled at this centre.
+      await tester.tap(find.textContaining('Cancelled ('));
+      await tester.pumpAndSettle();
+      expect(find.text('None here.'), findsWidgets);
     });
 
     testWidgets('a booking made while resting shows a heads-up',
@@ -1293,8 +1347,6 @@ void adminPart3() {
       await tester.tap(find.byType(DropdownButton<String?>));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Pusat Darah Negara').last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Confirmed (5)'));
       await tester.pumpAndSettle();
       // Pusat Darah Negara, confirmed: Jayson, Arjun (today), Kevin (tomorrow).
       expect(rows(tester).length, 3);
@@ -1375,6 +1427,17 @@ void adminPart4() {
   List<DataRow> rows(WidgetTester tester) =>
       tester.widget<DataTable>(find.byType(DataTable)).rows;
 
+  /// Rows in every table on the page (a page with sections has several).
+  int allRows(WidgetTester tester) => tester
+      .widgetList<DataTable>(find.byType(DataTable))
+      .fold(0, (sum, t) => sum + t.rows.length);
+
+  /// A tall window, so every section header is on screen.
+  Future<void> tall(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1500, 2600);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> confirm(WidgetTester tester, String action) async {
     await tester.tap(find.descendant(
         of: find.byType(ConfirmationDialog), matching: find.text(action)));
@@ -1388,8 +1451,15 @@ void adminPart4() {
     testWidgets('lists every request, with counts and a badge',
         (tester) async {
       await openAdmin(tester, Icons.emergency_outlined);
-      expect(rows(tester).length, 4);
-      expect(find.text('All (4)'), findsOneWidget);
+      await tall(tester);
+      // Requests still asking are open. The finished ones open with a tap.
+      expect(allRows(tester), 2);
+      await tester.tap(find.text('Fulfilled (1)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Closed (1)'));
+      await tester.pumpAndSettle();
+      expect(allRows(tester), 4);
+      expect(find.text('4 requests'), findsOneWidget);
       expect(find.text('Open (1)'), findsOneWidget);
       expect(find.text('Partly filled (1)'), findsOneWidget);
       expect(find.text('Fulfilled (1)'), findsOneWidget);
@@ -1401,12 +1471,17 @@ void adminPart4() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('status chips filter the table', (tester) async {
+    testWidgets('a finished section opens with a tap and closes again',
+        (tester) async {
       await openAdmin(tester, Icons.emergency_outlined);
+      await tall(tester);
+      expect(find.text('Blood bank (direct)'), findsNothing);
       await tester.tap(find.text('Closed (1)'));
       await tester.pumpAndSettle();
-      expect(rows(tester).length, 1);
       expect(find.text('Blood bank (direct)'), findsOneWidget);
+      await tester.tap(find.text('Closed (1)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Blood bank (direct)'), findsNothing);
     });
 
     testWidgets('the panel shows who is answering, read only',
@@ -1425,9 +1500,14 @@ void adminPart4() {
     testWidgets('only a request that is still asking can be closed',
         (tester) async {
       await openAdmin(tester, Icons.emergency_outlined);
+      await tall(tester);
       await tester.tap(find.text('Fulfilled (1)'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Hospital Kuala Lumpur'));
+      // Both Open and Fulfilled have a Hospital Kuala Lumpur: take the
+      // fulfilled one, in the third table.
+      await tester.tap(find.descendant(
+          of: find.byType(DataTable).at(2),
+          matching: find.text('Hospital Kuala Lumpur')));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(OutlinedButton, 'Close request'), findsNothing);
       await tester.tap(find.byTooltip('Close'));
@@ -1444,8 +1524,7 @@ void adminPart4() {
     testWidgets('Close asks first, stops donors on the way, updates counts',
         (tester) async {
       await openAdmin(tester, Icons.emergency_outlined);
-      await tester.tap(find.text('Open (1)'));
-      await tester.pumpAndSettle();
+      // The Open section is open, and holds the only visible Kuala Lumpur.
       await tester.tap(find.text('Hospital Kuala Lumpur'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(OutlinedButton, 'Close request'));
@@ -1496,7 +1575,9 @@ void adminPart4() {
 
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.text('Published. 7 donors alerted.'), findsOneWidget);
-      expect(rows(tester).length, 5);
+      // Open now holds 2 and Partly filled 1. The finished ones are closed.
+      expect(allRows(tester), 3);
+      expect(find.text('5 requests'), findsOneWidget);
       expect(badge(tester), '3');
     });
 
@@ -1526,7 +1607,8 @@ void adminPart4() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
-      expect(rows(tester).length, 4);
+      expect(allRows(tester), 2);
+      expect(find.text('4 requests'), findsOneWidget);
     });
 
     testWidgets('narrow window: no overflow, panel opens', (tester) async {
@@ -1542,13 +1624,20 @@ void adminPart4() {
     testWidgets('lists hospitals A to Z with open requests and status',
         (tester) async {
       await openAdmin(tester, Icons.local_hospital_outlined);
+      // Active hospitals are open. The disabled one opens with a tap.
       final names = rows(tester)
           .map((r) => (r.cells.first.child as Text).data!)
           .toList();
-      expect(names, ['Hospital Kuala Lumpur', 'Hospital Selayang', 'HUKM']);
+      expect(names, ['Hospital Kuala Lumpur', 'Hospital Selayang']);
       expect(find.text('2 of 3 active'), findsOneWidget);
-      expect(find.text('Active'), findsNWidgets(2));
-      expect(find.text('Disabled'), findsOneWidget);
+      expect(find.text('Active (2)'), findsOneWidget);
+      expect(find.text('Disabled (1)'), findsOneWidget);
+      expect(find.text('HUKM'), findsNothing);
+      expect(find.widgetWithText(FilledButton, 'Enable'), findsNothing);
+
+      await tester.tap(find.text('Disabled (1)'));
+      await tester.pumpAndSettle();
+      expect(find.text('HUKM'), findsOneWidget);
       expect(find.widgetWithText(FilledButton, 'Enable'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -1573,6 +1662,9 @@ void adminPart4() {
       expect(find.text('Hospital Kuala Lumpur disabled.'), findsOneWidget);
       expect(find.text('1 of 3 active'), findsOneWidget);
 
+      // It moved to the Disabled section, which is closed.
+      await tester.tap(find.text('Disabled (2)'));
+      await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Enable').first);
       await tester.pumpAndSettle();
       expect(find.text('Hospital Kuala Lumpur enabled.'), findsOneWidget);
@@ -1610,7 +1702,8 @@ void adminPart4() {
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.text('Account created for Sunway Medical.'), findsOneWidget);
-      expect(rows(tester).length, 4);
+      expect(rows(tester).length, 3); // the Active section
+      expect(find.text('Active (3)'), findsOneWidget);
       expect(find.text('3 of 4 active'), findsOneWidget);
       expect(find.text('sunway@sunmed.com'), findsOneWidget);
     });
@@ -1635,8 +1728,9 @@ void adminPart4() {
       await tester.tap(find.byType(DropdownButton<String>));
       await tester.pumpAndSettle();
       expect(find.text('Sunway Medical'), findsOneWidget); // offered
-      // HKL is now off, so only its two table rows mention it.
-      expect(find.text('Hospital Kuala Lumpur'), findsNWidgets(2));
+      // HKL is now off, so only its table row mentions it (the fulfilled
+      // section is closed, so its other row is not shown).
+      expect(find.text('Hospital Kuala Lumpur'), findsNWidgets(1));
     });
 
     testWidgets('narrow window: no overflow', (tester) async {

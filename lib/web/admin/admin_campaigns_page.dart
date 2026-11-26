@@ -10,6 +10,7 @@ import '../../features/home/donor_progress.dart';
 import '../widgets/request_widgets.dart';
 import 'new_campaign_dialog.dart';
 import '../widgets/page_banner.dart';
+import '../widgets/section_card.dart';
 
 /// The blood drives the blood bank runs: publish a new one, close one early.
 class AdminCampaignsPage extends StatefulWidget {
@@ -20,7 +21,8 @@ class AdminCampaignsPage extends StatefulWidget {
 }
 
 class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
-  CampaignPhase? _phase;
+  /// The sections that are open. Running and coming campaigns start open.
+  final _open = <CampaignPhase>{CampaignPhase.active, CampaignPhase.upcoming};
 
   void _say(String message) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
@@ -29,7 +31,9 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
   Future<void> _new() async {
     final c = await showNewCampaignDialog(context);
     if (c == null || !mounted) return;
-    setState(() => _phase = null); // so the new one is on screen
+    // So the new one is on screen.
+    final phase = context.read<AdminProvider>().phaseOf(c);
+    setState(() => _open.add(phase));
     _say('"${c.title}" published.');
   }
 
@@ -85,7 +89,6 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
   @override
   Widget build(BuildContext context) {
     final admin = context.watch<AdminProvider>();
-    final shown = admin.campaigns(phase: _phase);
 
     return ListView(
       padding: const EdgeInsets.all(24),
@@ -117,139 +120,121 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
           ),
         ),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            ChoiceChip(
-              label: Text('All (${admin.totalCampaigns})'),
-              selected: _phase == null,
-              onSelected: (_) => setState(() => _phase = null),
-            ),
-            for (final p in CampaignPhase.values.reversed)
-              ChoiceChip(
-                label: Text('${p.label} (${admin.countPhase(p)})'),
-                selected: _phase == p,
-                onSelected: (_) => setState(() => _phase = p),
-              ),
-          ],
+        Text(
+          '${admin.totalCampaigns} campaigns',
+          style: const TextStyle(color: AppColors.textSecondary),
         ),
         const SizedBox(height: 12),
-        Card(
-          child: shown.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text('No campaigns here.'),
-                )
-              : SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minWidth: 820),
-                    child: DataTable(
-                      dataRowMinHeight: 56,
-                      dataRowMaxHeight: 72,
-                      columns: const [
-                        DataColumn(label: Text('Campaign')),
-                        DataColumn(label: Text('Dates')),
-                        DataColumn(label: Text('Needs')),
-                        DataColumn(label: Text('Joined'), numeric: true),
-                        DataColumn(label: Text('Status')),
-                        DataColumn(label: Text('')),
-                      ],
-                      rows: [
-                        for (final c in shown)
-                          DataRow(
-                            cells: [
-                              DataCell(
-                                Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      c.title,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    Text(
-                                      c.location,
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: AppColors.textSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              DataCell(Text(_dates(c))),
-                              DataCell(
-                                ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 200,
-                                  ),
-                                  child: c.asksForAnyType
-                                      ? const Text('Any type')
-                                      : Wrap(
-                                          spacing: 4,
-                                          runSpacing: 4,
-                                          children: [
-                                            for (final g in c.bloodGroups)
-                                              BloodTypeTag(g),
-                                          ],
-                                        ),
-                                ),
-                              ),
-                              DataCell(Text('${c.joinedCount}')),
-                              DataCell(_PhasePill(admin.phaseOf(c))),
-                              DataCell(switch (admin.phaseOf(c)) {
-                                CampaignPhase.active ||
-                                CampaignPhase.upcoming => OutlinedButton(
-                                  onPressed: () => _close(c),
-                                  child: const Text('Close'),
-                                ),
-                                CampaignPhase.ended ||
-                                CampaignPhase.closed => TextButton.icon(
-                                  onPressed: () => _remove(c),
-                                  icon: const Icon(Icons.delete_outline),
-                                  label: const Text('Remove'),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: AppColors.error,
-                                  ),
-                                ),
-                              }),
-                            ],
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-        ),
+        for (final p in CampaignPhase.values.reversed) _section(admin, p),
       ],
     );
   }
-}
 
-class _PhasePill extends StatelessWidget {
-  final CampaignPhase phase;
-  const _PhasePill(this.phase);
-
-  @override
-  Widget build(BuildContext context) {
-    final (fg, bg) = switch (phase) {
-      CampaignPhase.active => (AppColors.success, AppColors.successLight),
-      CampaignPhase.upcoming => (AppColors.info, AppColors.infoLight),
-      CampaignPhase.ended => (AppColors.textSecondary, AppColors.background),
-      CampaignPhase.closed => (AppColors.error, AppColors.errorLight),
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(99),
+  Widget _section(AdminProvider admin, CampaignPhase phase) {
+    final shown = admin.campaigns(phase: phase);
+    final (fg, bg, icon) = switch (phase) {
+      CampaignPhase.active => (
+        AppColors.success,
+        AppColors.successLight,
+        Icons.campaign,
       ),
-      child: Text(
-        phase.label,
-        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fg),
+      CampaignPhase.upcoming => (
+        AppColors.info,
+        AppColors.infoLight,
+        Icons.event,
+      ),
+      CampaignPhase.ended => (
+        AppColors.textSecondary,
+        AppColors.background,
+        Icons.event_busy,
+      ),
+      CampaignPhase.closed => (
+        AppColors.error,
+        AppColors.errorLight,
+        Icons.lock_outline,
+      ),
+    };
+    final open = _open.contains(phase);
+    return SectionCard(
+      title: phase.label,
+      count: shown.length,
+      icon: icon,
+      color: fg,
+      background: bg,
+      open: open,
+      onToggle: () =>
+          setState(() => open ? _open.remove(phase) : _open.add(phase)),
+      builder: () => SectionTable(
+        minWidth: 720,
+        table: DataTable(
+          dataRowMinHeight: 56,
+          dataRowMaxHeight: 72,
+          columns: const [
+            DataColumn(label: Text('Campaign')),
+            DataColumn(label: Text('Dates')),
+            DataColumn(label: Text('Needs')),
+            DataColumn(label: Text('Joined'), numeric: true),
+            DataColumn(label: Text('')),
+          ],
+          rows: [
+            for (final c in shown)
+              DataRow(
+                cells: [
+                  DataCell(
+                    Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          c.title,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        Text(
+                          c.location,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  DataCell(Text(_dates(c))),
+                  DataCell(
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 200),
+                      child: c.asksForAnyType
+                          ? const Text('Any type')
+                          : Wrap(
+                              spacing: 4,
+                              runSpacing: 4,
+                              children: [
+                                for (final g in c.bloodGroups) BloodTypeTag(g),
+                              ],
+                            ),
+                    ),
+                  ),
+                  DataCell(Text('${c.joinedCount}')),
+                  DataCell(switch (phase) {
+                    CampaignPhase.active ||
+                    CampaignPhase.upcoming => OutlinedButton(
+                      onPressed: () => _close(c),
+                      child: const Text('Close'),
+                    ),
+                    CampaignPhase.ended ||
+                    CampaignPhase.closed => TextButton.icon(
+                      onPressed: () => _remove(c),
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('Remove'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.error,
+                      ),
+                    ),
+                  }),
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }
