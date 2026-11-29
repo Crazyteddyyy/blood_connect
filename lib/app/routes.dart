@@ -21,6 +21,7 @@ import '../features/campaigns/screens/campaigns_screen.dart';
 import '../features/campaigns/screens/campaign_detail_screen.dart';
 import '../features/profile/screens/profile_screen.dart';
 import '../features/profile/screens/edit_profile_screen.dart';
+import '../features/eligibility/screens/eligibility_quiz_screen.dart';
 
 /// Convenience aliases — use these instead of raw strings in Navigator calls.
 class AppRoutes {
@@ -51,6 +52,7 @@ class AppRoutes {
   static const String campaignDetail = AppConstants.routeCampaignDetail;
   static const String profile = AppConstants.routeProfile;
   static const String editProfile = AppConstants.routeEditProfile;
+  static const String eligibilityQuiz = AppConstants.routeEligibilityQuiz;
 
   static Map<String, WidgetBuilder> get routes => {
         splash: (_) => const SplashScreen(),
@@ -77,5 +79,6 @@ class AppRoutes {
         campaignDetail: (_) => const CampaignDetailScreen(),
         profile: (_) => const ProfileScreen(),
         editProfile: (_) => const EditProfileScreen(),
+        eligibilityQuiz: (_) => const EligibilityQuizScreen(),
       };
 }

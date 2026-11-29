@@ -69,7 +69,19 @@ class HomeTab extends StatelessWidget {
           NextAppointmentCard(appointment: upcoming),
           const SizedBox(height: 12),
           EligibilityCard(status: eligibility, hasBooking: upcoming != null),
-          const SizedBox(height: 24),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('openEligibilityQuiz'),
+              onPressed: () => Navigator.pushNamed(
+                context,
+                AppConstants.routeEligibilityQuiz,
+              ),
+              icon: const Icon(Icons.fact_check_outlined, size: 18),
+              label: const Text('Am I eligible? Take the quick quiz'),
+            ),
+          ),
+          const SizedBox(height: 16),
 
           // Quick actions
           const Text(

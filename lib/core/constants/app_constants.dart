@@ -45,4 +45,5 @@ class AppConstants {
   static const String routeCampaignDetail = '/campaign-detail';
   static const String routeProfile = '/profile';
   static const String routeEditProfile = '/edit-profile';
+  static const String routeEligibilityQuiz = '/eligibility-quiz';
 }
