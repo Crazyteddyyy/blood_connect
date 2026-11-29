@@ -8,6 +8,7 @@ import '../../../core/widgets/user_avatar.dart';
 import '../../../core/services/location_service.dart';
 import '../../auth/auth_provider.dart';
 import '../location_sharing.dart';
+import '../widgets/delete_account_dialog.dart';
 import '../../auth/user_model.dart';
 import '../../appointments/appointment_feed.dart';
 import '../../home/donor_progress.dart';
@@ -85,6 +86,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _editProfile() => Navigator.pushNamed(context, AppRoutes.editProfile);
   void _history() => Navigator.pushNamed(context, AppRoutes.history);
+
+  Future<void> _deleteAccount() async {
+    final deleted = await DeleteAccountDialog.show(context);
+    if (deleted != true || !mounted) return;
+    final nav = Navigator.of(context);
+    nav.pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
+  }
 
   Future<void> _logout() async {
     final ok = await ConfirmationDialog.show(
@@ -285,6 +293,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 label: 'Log Out',
                 destructive: true,
                 onTap: _logout,
+              ),
+              _NavRow(
+                icon: Icons.delete_forever_outlined,
+                color: AppColors.error,
+                label: 'Delete My Account',
+                subtitle: 'Removes your profile and data for good',
+                destructive: true,
+                onTap: _deleteAccount,
               ),
             ],
           ),

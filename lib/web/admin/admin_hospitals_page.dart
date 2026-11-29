@@ -65,6 +65,23 @@ class _AdminHospitalsPageState extends State<AdminHospitalsPage> {
     }
   }
 
+  Future<void> _delete(BuildContext context, HospitalAccount h) async {
+    final admin = context.read<AdminProvider>();
+    final by = _admin(context);
+    final ok = await ConfirmationDialog.show(
+      context,
+      title: 'Delete ${h.name}?',
+      message:
+          'This deletes the hospital and its staff profiles for good. Its '
+          'past requests stay in the records.',
+      confirmLabel: 'Delete hospital',
+      isDestructive: true,
+    );
+    if (ok != true || !context.mounted) return;
+    admin.removeHospital(h.id, by: by);
+    if (context.mounted) _say(context, '${h.name} deleted.');
+  }
+
   /// The Active or the Disabled hospitals, with their table.
   Widget _section(
     BuildContext context,
@@ -117,9 +134,22 @@ class _AdminHospitalsPageState extends State<AdminHospitalsPage> {
                             onPressed: () => _toggle(context, h),
                             child: const Text('Disable'),
                           )
-                        : FilledButton(
-                            onPressed: () => _toggle(context, h),
-                            child: const Text('Enable'),
+                        : Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              FilledButton(
+                                onPressed: () => _toggle(context, h),
+                                child: const Text('Enable'),
+                              ),
+                              const SizedBox(width: 8),
+                              OutlinedButton(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppColors.error,
+                                ),
+                                onPressed: () => _delete(context, h),
+                                child: const Text('Delete'),
+                              ),
+                            ],
                           ),
                   ),
                 ],

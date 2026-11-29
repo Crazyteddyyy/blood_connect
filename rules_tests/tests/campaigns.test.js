@@ -164,3 +164,28 @@ describe('campaign joins', () => {
     });
   });
 });
+
+describe('joins of a deleted donor', () => {
+  beforeEach(() => reset(env, {
+    'campaigns/running': campaign(),
+    'campaignJoins/running_donor-2_joined':
+      { campaignId: 'running', donorId: 'donor-2', kind: 'joined' },
+  }));
+
+  it('an admin can clear them together with the donor profile', async () => {
+    const db = as(env, 'admin-1');
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'users', 'donor-2'));
+    batch.delete(doc(db, 'campaignJoins', 'running_donor-2_joined'));
+    await ok(batch.commit());
+  });
+  it('but not while the donor profile stays', () =>
+    no(deleteDoc(doc(as(env, 'admin-1'), 'campaignJoins', 'running_donor-2_joined'))));
+  it('a donor can clear their own when deleting their account', async () => {
+    const db = as(env, 'donor-2');
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'users', 'donor-2'));
+    batch.delete(doc(db, 'campaignJoins', 'running_donor-2_joined'));
+    await ok(batch.commit());
+  });
+});

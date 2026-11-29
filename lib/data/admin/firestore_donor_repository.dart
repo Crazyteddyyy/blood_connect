@@ -62,6 +62,22 @@ class FirestoreDonorRepository implements DonorRepository {
   }
 
   @override
+  Future<void> remove(String donorId) async {
+    // Profile, public record and joins go together, or not at all.
+    final joins = await _db
+        .collection('campaignJoins')
+        .where('donorId', isEqualTo: donorId)
+        .get();
+    final batch = _db.batch()
+      ..delete(_users.doc(donorId))
+      ..delete(_db.collection(DonorDirectoryEntry.collection).doc(donorId));
+    for (final j in joins.docs) {
+      batch.delete(j.reference);
+    }
+    await batch.commit();
+  }
+
+  @override
   Future<void> recordDonation(
     String donorId, {
     required int count,

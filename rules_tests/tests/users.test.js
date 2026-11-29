@@ -95,12 +95,24 @@ describe('users: changing a profile', () => {
 describe('users: deleting', () => {
   it('an admin can delete a pretend demo donor', () =>
     ok(deleteDoc(doc(as(env, 'admin-1'), 'users', 'demo-donor'))));
-  it('an admin cannot delete a real donor', () =>
-    no(deleteDoc(doc(as(env, 'admin-1'), 'users', 'donor-1'))));
-  it('an admin cannot delete staff', () =>
-    no(deleteDoc(doc(as(env, 'admin-1'), 'users', 'staff-hkl'))));
-  it('a donor cannot delete themselves', () =>
-    no(deleteDoc(doc(as(env, 'donor-1'), 'users', 'donor-1'))));
+  it('an admin can delete a donor', () =>
+    ok(deleteDoc(doc(as(env, 'admin-1'), 'users', 'donor-1'))));
+  it('an admin can delete a hospital staff profile', () =>
+    ok(deleteDoc(doc(as(env, 'admin-1'), 'users', 'staff-hkl'))));
+  it('an admin cannot delete an admin', () =>
+    no(deleteDoc(doc(as(env, 'admin-1'), 'users', 'admin-off'))));
+  it('a switched-off admin cannot delete anyone', () =>
+    no(deleteDoc(doc(as(env, 'admin-off'), 'users', 'donor-1'))));
+  it('hospital staff cannot delete a donor', () =>
+    no(deleteDoc(doc(as(env, 'staff-hkl'), 'users', 'donor-1'))));
+  it('a donor can delete their own account', () =>
+    ok(deleteDoc(doc(as(env, 'donor-1'), 'users', 'donor-1'))));
+  it('a donor cannot delete another donor', () =>
+    no(deleteDoc(doc(as(env, 'donor-1'), 'users', 'donor-2'))));
+  it('hospital staff cannot delete themselves', () =>
+    no(deleteDoc(doc(as(env, 'staff-hkl'), 'users', 'staff-hkl'))));
+  it('someone logged out cannot delete anyone', () =>
+    no(deleteDoc(doc(anon(env), 'users', 'donor-1'))));
   it('a donor cannot delete a demo donor', () =>
     no(deleteDoc(doc(as(env, 'donor-1'), 'users', 'demo-donor'))));
 });

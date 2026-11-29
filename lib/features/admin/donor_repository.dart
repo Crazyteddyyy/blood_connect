@@ -12,6 +12,9 @@ abstract class DonorRepository {
   /// Switches a donor's login on or off.
   Future<void> setActive(String donorId, bool active);
 
+  /// Deletes the donor's profile, public record and campaign joins.
+  Future<void> remove(String donorId);
+
   /// Saves the result of a donation: how many, when, and what kind.
   Future<void> recordDonation(
     String donorId, {

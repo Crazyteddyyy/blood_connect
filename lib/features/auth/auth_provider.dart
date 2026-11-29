@@ -260,6 +260,29 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Deletes the logged-in donor's account for good. False (with
+  /// [errorMessage]) if the password is wrong or it could not be done.
+  Future<bool> deleteAccount({required String password}) async {
+    _setLoading(true);
+    _clearError();
+    try {
+      await _backend.deleteOwnAccount(password: password);
+      _emailVerified = null;
+      _user = null;
+      _status = AuthStatus.unauthenticated;
+      notifyListeners();
+      return true;
+    } on AuthFailure catch (e) {
+      _setError(e.message);
+      return false;
+    } catch (_) {
+      _setError('Could not delete the account. Please try again.');
+      return false;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
   Future<void> logout() async {
     _emailVerified = null;
     try {

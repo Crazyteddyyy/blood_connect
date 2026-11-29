@@ -553,6 +553,22 @@ class AdminProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Deletes a donor's profile, their public record and their campaign
+  /// joins. Their bookings and answers stay as the blood bank's records,
+  /// with no profile behind them. The donor's login (email and password) is
+  /// held by Firebase Authentication, which the free plan lets only the donor
+  /// remove. The same email can sign up again.
+  void removeDonor(String donorId, {required String by}) {
+    final d = _get(donorId);
+    _saveDonor(_donorRepo?.remove(donorId));
+    _donors = [
+      for (final x in _donors)
+        if (x.id != donorId) x,
+    ];
+    _log('Donor account deleted: ${d.name}', by);
+    notifyListeners();
+  }
+
   DonorRecord _get(String id) {
     final d = donorById(id);
     if (d == null) throw ArgumentError.value(id, 'donorId', 'No such donor');
@@ -1069,6 +1085,25 @@ class AdminProvider extends ChangeNotifier {
     _save(_hospitalRepo?.setActive(id, active));
     _log(active ? 'Hospital enabled: ${h.name}' : 'Hospital disabled: ${h.name}',
         by);
+    notifyListeners();
+  }
+
+  /// Deletes a hospital and its staff profiles. Only a disabled hospital
+  /// can be deleted, so a working one is never removed by a slip. Its past
+  /// requests stay, with the hospital's name on them.
+  void removeHospital(String id, {required String by}) {
+    final h = hospitalById(id);
+    if (h == null) throw ArgumentError.value(id, 'id', 'No such hospital');
+    if (h.isActive) {
+      throw StateError('Disable ${h.name} first. Only a disabled hospital '
+          'can be deleted.');
+    }
+    _save(_hospitalRepo?.remove(id));
+    _hospitals = [
+      for (final x in _hospitals)
+        if (x.id != id) x,
+    ];
+    _log('Hospital deleted: ${h.name}', by);
     notifyListeners();
   }
 

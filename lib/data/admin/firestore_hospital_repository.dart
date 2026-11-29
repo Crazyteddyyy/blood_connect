@@ -59,4 +59,19 @@ class FirestoreHospitalRepository implements HospitalRepository {
     }
     await batch.commit();
   }
+
+  @override
+  Future<void> remove(String id) async {
+    // The hospital and its staff profiles go together, or not at all.
+    final staff = await _db
+        .collection(FirebaseAuthBackend.usersCollection)
+        .where('hospitalId', isEqualTo: id)
+        .where('role', isEqualTo: 'healthcare')
+        .get();
+    final batch = _db.batch()..delete(_hospitals.doc(id));
+    for (final d in staff.docs) {
+      batch.delete(d.reference);
+    }
+    await batch.commit();
+  }
 }

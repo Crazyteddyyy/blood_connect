@@ -89,7 +89,7 @@ class FirebaseAuthBackend implements AuthBackend {
   @override
   Future<UserModel> registerDonor(DonorSignUp d) async {
     final email = d.email.trim().toLowerCase();
-    final User fb;
+    User fb;
     try {
       final cred = await _auth.createUserWithEmailAndPassword(
         email: email,
@@ -97,7 +97,8 @@ class FirebaseAuthBackend implements AuthBackend {
       );
       fb = cred.user!;
     } on FirebaseAuthException catch (e) {
-      throw AuthFailure(messageFor(e));
+      if (e.code != 'email-already-in-use') throw AuthFailure(messageFor(e));
+      fb = await _reuseDeletedAccount(email, d.password);
     }
 
     // The role is always "donor". The rules refuse anything else, so
@@ -150,6 +151,82 @@ class FirebaseAuthBackend implements AuthBackend {
       dateOfBirth: d.dateOfBirth,
       role: 'donor',
     );
+  }
+
+  /// An admin who deletes a donor removes the profile, but the free plan
+  /// cannot remove the login. So the email is still "in use". If the person
+  /// proves it is theirs (the password works) and no profile is left, they
+  /// may sign up again on the same login.
+  Future<User> _reuseDeletedAccount(String email, String password) async {
+    const taken =
+        'This email already has an account. Please log in, '
+        'or use Forgot password.';
+    final User fb;
+    try {
+      final cred = await _auth.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+      fb = cred.user!;
+    } on FirebaseAuthException {
+      throw const AuthFailure(taken);
+    }
+    try {
+      final doc = await _db.collection(usersCollection).doc(fb.uid).get();
+      if (!doc.exists) return fb;
+    } on FirebaseException {
+      // fall through: treat as a live account
+    }
+    await _auth.signOut();
+    throw const AuthFailure(taken);
+  }
+
+  @override
+  Future<void> deleteOwnAccount({required String password}) async {
+    final user = _auth.currentUser;
+    final email = user?.email;
+    if (user == null || email == null) {
+      throw const AuthFailure('You are not logged in. Please log in again.');
+    }
+    try {
+      // Prove it is them first.
+      await user.reauthenticateWithCredential(
+        EmailAuthProvider.credential(email: email, password: password),
+      );
+    } on FirebaseAuthException catch (e) {
+      throw AuthFailure(
+        e.code == 'invalid-credential' ||
+                e.code == 'wrong-password' ||
+                e.code == 'invalid-login-credentials'
+            ? 'Your password is wrong.'
+            : messageFor(e),
+      );
+    }
+    try {
+      // Profile, public record and campaign joins go together, or not at all.
+      final joins = await _db
+          .collection('campaignJoins')
+          .where('donorId', isEqualTo: user.uid)
+          .get();
+      final batch = _db.batch()
+        ..delete(_db.collection(usersCollection).doc(user.uid))
+        ..delete(
+          _db.collection(DonorDirectoryEntry.collection).doc(user.uid),
+        );
+      for (final j in joins.docs) {
+        batch.delete(j.reference);
+      }
+      await batch.commit();
+    } on FirebaseException catch (e) {
+      throw AuthFailure(_dataMessageFor(e));
+    }
+    // The data is gone. Now remove the login too. If that fails, sign out:
+    // the same email can sign up again.
+    try {
+      await user.delete();
+    } catch (_) {
+      await _auth.signOut();
+    }
   }
 
   @override
@@ -277,8 +354,8 @@ class FirebaseAuthBackend implements AuthBackend {
     final data = doc.data();
     if (!doc.exists || data == null) {
       throw const AuthFailure(
-        'This account has no profile yet. '
-        'Please ask the blood bank admin.',
+        'This account was deleted or has no profile yet. Donors can sign up '
+        'again with the same email. Staff, please ask the blood bank admin.',
       );
     }
     if (data['isActive'] == false) {

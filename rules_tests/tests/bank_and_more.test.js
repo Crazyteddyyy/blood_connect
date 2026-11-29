@@ -88,11 +88,27 @@ describe('donor directory (what hospitals can search)', () => {
       batch.delete(doc(db, 'donorDirectory', 'demo-donor'));
       await ok(batch.commit());
     });
-    it('but not together with a real donor profile', async () => {
+    it('an admin can delete it together with a real donor profile', async () => {
       const db = as(env, 'admin-1');
       const batch = writeBatch(db);
       batch.delete(doc(db, 'users', 'donor-1'));
       batch.delete(doc(db, 'donorDirectory', 'donor-1'));
+      await ok(batch.commit());
+    });
+    it('a donor can delete their own, together with their profile', async () => {
+      const db = as(env, 'donor-1');
+      const batch = writeBatch(db);
+      batch.delete(doc(db, 'users', 'donor-1'));
+      batch.delete(doc(db, 'donorDirectory', 'donor-1'));
+      await ok(batch.commit());
+    });
+    it('a donor cannot delete their own while the profile stays', () =>
+      no(deleteDoc(doc(as(env, 'donor-1'), 'donorDirectory', 'donor-1'))));
+    it('a donor cannot delete another donor, even with the profile', async () => {
+      const db = as(env, 'donor-1');
+      const batch = writeBatch(db);
+      batch.delete(doc(db, 'users', 'donor-2'));
+      batch.delete(doc(db, 'donorDirectory', 'donor-2'));
       await no(batch.commit());
     });
   });
@@ -210,6 +226,7 @@ describe('hospitals', () => {
   beforeEach(() => reset(env, {
     'hospitals/h1': hospital(),
     'hospitals/demo-hkl': hospital(),
+    'hospitals/off': hospital({ isActive: false }),
   }));
 
   it('an admin can read hospitals', () =>
@@ -226,8 +243,12 @@ describe('hospitals', () => {
     ok(updateDoc(doc(as(env, 'admin-1'), 'hospitals', 'h1'), { isActive: false })));
   it('but cannot rename it', () =>
     no(updateDoc(doc(as(env, 'admin-1'), 'hospitals', 'h1'), { name: 'New' })));
-  it('a real hospital cannot be deleted', () =>
+  it('a working hospital cannot be deleted', () =>
     no(deleteDoc(doc(as(env, 'admin-1'), 'hospitals', 'h1'))));
+  it('a disabled hospital can be deleted by an admin', () =>
+    ok(deleteDoc(doc(as(env, 'admin-1'), 'hospitals', 'off'))));
+  it('but not by hospital staff', () =>
+    no(deleteDoc(doc(as(env, 'staff-hkl'), 'hospitals', 'off'))));
   it('an admin can delete a pretend demo hospital', () =>
     ok(deleteDoc(doc(as(env, 'admin-1'), 'hospitals', 'demo-hkl'))));
 });

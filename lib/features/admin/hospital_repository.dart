@@ -15,4 +15,7 @@ abstract class HospitalRepository {
 
   /// Switches the hospital, and the logins of its staff, on or off.
   Future<void> setActive(String id, bool active);
+
+  /// Deletes the hospital and the profiles of its staff.
+  Future<void> remove(String id);
 }

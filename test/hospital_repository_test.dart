@@ -38,6 +38,13 @@ class _MemoryRepo implements HospitalRepository {
     }
     push();
   }
+
+  @override
+  Future<void> remove(String id) async {
+    if (failWrites) throw StateError('no');
+    list.removeWhere((h) => h.id == id);
+    push();
+  }
 }
 
 void main() {
@@ -151,6 +158,24 @@ void main() {
       admin.setHospitalActive(id, false, by: 'Admin');
       await Future<void>.delayed(Duration.zero);
       expect(repo.list.single.isActive, false);
+      admin.dispose();
+    });
+
+    test('only a disabled hospital can be deleted', () async {
+      final repo = _MemoryRepo();
+      final admin = AdminProvider(hospitalRepository: repo)..connect();
+      final id = admin.newHospitalId();
+      admin.createHospital(name: 'Sunway', email: 's@x.com', by: 'A', id: id);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(() => admin.removeHospital(id, by: 'A'), throwsStateError);
+      expect(repo.list, isNotEmpty);
+
+      admin.setHospitalActive(id, false, by: 'A');
+      admin.removeHospital(id, by: 'A');
+      await Future<void>.delayed(Duration.zero);
+      expect(repo.list, isEmpty);
+      expect(admin.hospitalById(id), isNull);
       admin.dispose();
     });
 

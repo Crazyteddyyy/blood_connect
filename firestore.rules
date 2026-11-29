@@ -87,12 +87,11 @@ service cloud.firestore {
                   && request.resource.data.photoUrl.matches('^data:image/.*'))))
         || isAdmin();
 
-      // Accounts are disabled (isActive = false), never deleted. The one
-      // exception: an admin can remove a pretend demo donor, whose email
-      // always ends in @bloodconnect.demo (the "Remove demo donors" button).
-      allow delete: if isAdmin()
-        && resource.data.role == 'donor'
-        && resource.data.email.matches('.*@bloodconnect[.]demo');
+      // A donor can delete their own profile (Profile -> Delete my account).
+      // An admin can delete a donor, or a hospital staff profile (never
+      // another admin). Their login in Firebase Authentication is separate.
+      allow delete: if (isOwner(uid) && resource.data.role == 'donor')
+        || (isAdmin() && resource.data.role in ['donor', 'healthcare']);
     }
 
     // Emergency requests. Admin: all. Hospital staff: their own hospital's.
@@ -231,7 +230,9 @@ service cloud.firestore {
       allow delete: if (isActiveDonor() && resource.data.donorId == request.auth.uid)
         // An admin can clear the joins of a campaign that was removed.
         || (isAdmin() && (joinId.matches('demo-.*')
-          || !existsAfter(/databases/$(database)/documents/campaigns/$(resource.data.campaignId))));
+          || !existsAfter(/databases/$(database)/documents/campaigns/$(resource.data.campaignId))
+          // ...or the joins of a donor whose profile was deleted.
+          || !existsAfter(/databases/$(database)/documents/users/$(resource.data.donorId))));
     }
     // Appointments. A donor books and changes their own, up to 48 hours before.
     // Admins see all of them and record what happened.
@@ -329,8 +330,9 @@ service cloud.firestore {
             'name', 'bloodGroup', 'isActive', 'lastDonation', 'lastDonationType'
           ]));
 
-      // Only together with the donor's own profile (the demo-donor removal).
-      allow delete: if isAdmin()
+      // Only together with the donor's profile (an account deletion), by the
+      // donor or by an admin.
+      allow delete: if (isAdmin() || (signedIn() && request.auth.uid == donorId))
         && !existsAfter(/databases/$(database)/documents/users/$(donorId));
     }
     // Blood bank stock: one document, bloodBank/stock, with units per type.
@@ -432,8 +434,10 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['isActive', 'staffCount']);
 
-      // Only the pretend demo ones (their id starts with demo-).
-      allow delete: if isAdmin() && hospitalId.matches('demo-.*');
+      // An admin can delete a disabled hospital, and any pretend demo one
+      // (their id starts with demo-).
+      allow delete: if isAdmin()
+        && (hospitalId.matches('demo-.*') || resource.data.isActive == false);
     }
 
     // Everything else is closed until a rule opens it.

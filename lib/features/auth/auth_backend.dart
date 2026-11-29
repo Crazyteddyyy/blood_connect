@@ -75,6 +75,11 @@ abstract class AuthBackend {
   /// Throws [AuthFailure] with a readable message.
   Future<void> sendEmailVerification();
 
+  /// Deletes the logged-in donor's account and their data. Needs the
+  /// password, to be sure it is them. Throws [AuthFailure] with a readable
+  /// message.
+  Future<void> deleteOwnAccount({required String password});
+
   /// Forgets the sign-in, so the next start asks for a password again.
   Future<void> signOut();
 }

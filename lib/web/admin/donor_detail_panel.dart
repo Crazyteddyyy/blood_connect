@@ -27,9 +27,11 @@ class DonorDetailPanel extends StatefulWidget {
 class _DonorDetailPanelState extends State<DonorDetailPanel> {
   DonorEligibility? _result;
 
-  void _verify() => setState(() => _result = context
-      .read<AdminProvider>()
-      .verifyEligibility(widget.donorId));
+  void _verify() => setState(
+    () => _result = context.read<AdminProvider>().verifyEligibility(
+      widget.donorId,
+    ),
+  );
 
   Future<void> _toggle(DonorRecord d) async {
     final admin = context.read<AdminProvider>();
@@ -38,7 +40,8 @@ class _DonorDetailPanelState extends State<DonorDetailPanel> {
       final ok = await ConfirmationDialog.show(
         context,
         title: 'Disable ${d.name}?',
-        message: 'They will not be able to log in or get emergency alerts '
+        message:
+            'They will not be able to log in or get emergency alerts '
             'until you enable the account again.',
         confirmLabel: 'Disable account',
         isDestructive: true,
@@ -48,6 +51,25 @@ class _DonorDetailPanelState extends State<DonorDetailPanel> {
     admin.setDonorActive(d.id, !d.isActive, by: by);
     // The old check no longer matches the account.
     setState(() => _result = null);
+  }
+
+  Future<void> _delete(DonorRecord d) async {
+    final admin = context.read<AdminProvider>();
+    final by = context.read<AuthProvider>().user?.name ?? 'Admin';
+    final nav = Navigator.of(context);
+    final ok = await ConfirmationDialog.show(
+      context,
+      title: 'Delete ${d.name}?',
+      message:
+          'This deletes their profile and campaign sign-ups for good. '
+          'Past bookings stay in the records. They can sign up again with '
+          'the same email. To only stop them logging in, use Disable.',
+      confirmLabel: 'Delete account',
+      isDestructive: true,
+    );
+    if (ok != true || !mounted) return;
+    admin.removeDonor(d.id, by: by);
+    nav.pop();
   }
 
   @override
@@ -67,8 +89,10 @@ class _DonorDetailPanelState extends State<DonorDetailPanel> {
           child: Row(
             children: [
               Expanded(
-                child: Text(d.name,
-                    style: Theme.of(context).textTheme.titleLarge),
+                child: Text(
+                  d.name,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
               ),
               IconButton(
                 tooltip: 'Close',
@@ -89,18 +113,21 @@ class _DonorDetailPanelState extends State<DonorDetailPanel> {
         _Fact('Age', '${admin.ageOf(d)}'),
         _Fact('Donations', '${d.donationCount}'),
         _Fact(
-            'Last donation',
-            days == null
-                ? 'Never'
-                : '$days days ago · ${d.lastDonationType?.label ?? ''}'),
+          'Last donation',
+          days == null
+              ? 'Never'
+              : '$days days ago · ${d.lastDonationType?.label ?? ''}',
+        ),
         _Fact('Email', d.email),
         // IC and phone are masked on screen on purpose.
         _Fact('IC number', d.maskedIc),
         _Fact('Phone', d.maskedPhone),
         const Padding(
           padding: EdgeInsets.only(top: 4),
-          child: Text('IC and phone are hidden to protect donors.',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+          child: Text(
+            'IC and phone are hidden to protect donors.',
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          ),
         ),
         const SizedBox(height: 20),
         Wrap(
@@ -115,7 +142,8 @@ class _DonorDetailPanelState extends State<DonorDetailPanel> {
             d.isActive
                 ? OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.error),
+                      foregroundColor: AppColors.error,
+                    ),
                     onPressed: () => _toggle(d),
                     icon: const Icon(Icons.block),
                     label: const Text('Disable account'),
@@ -125,6 +153,12 @@ class _DonorDetailPanelState extends State<DonorDetailPanel> {
                     icon: const Icon(Icons.check_circle_outline),
                     label: const Text('Enable account'),
                   ),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(foregroundColor: AppColors.error),
+              onPressed: () => _delete(d),
+              icon: const Icon(Icons.delete_outline),
+              label: const Text('Delete account'),
+            ),
           ],
         ),
         if (_result != null) _Result(result: _result!),
@@ -158,12 +192,17 @@ class _Fact extends StatelessWidget {
         children: [
           SizedBox(
             width: 110,
-            child: Text(label,
-                style: const TextStyle(color: AppColors.textSecondary)),
+            child: Text(
+              label,
+              style: const TextStyle(color: AppColors.textSecondary),
+            ),
           ),
           Expanded(
-              child: Text(value,
-                  style: const TextStyle(fontWeight: FontWeight.w600))),
+            child: Text(
+              value,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
         ],
       ),
     );
@@ -203,13 +242,17 @@ class _Result extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(i.label,
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w600)),
-                        Text(i.detail,
-                            style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary)),
+                        Text(
+                          i.label,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        Text(
+                          i.detail,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
                       ],
                     ),
                   ),
