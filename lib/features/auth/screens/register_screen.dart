@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/validators.dart';
@@ -60,7 +61,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (picked == null) return;
     setState(() {
       _selectedDob = picked;
-      _dobCtrl.text = '${_two(picked.day)}/${_two(picked.month)}/${picked.year}';
+      _dobCtrl.text =
+          '${_two(picked.day)}/${_two(picked.month)}/${picked.year}';
     });
   }
 
@@ -126,15 +128,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    row(const Text(
-                      'Sign up',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 34,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                    row(
+                      const Text(
+                        'Sign up',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 34,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
-                    )),
+                    ),
                     const SizedBox(height: 20),
 
                     if (auth.errorMessage != null) ...[
@@ -142,155 +146,210 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       const SizedBox(height: 16),
                     ],
 
-                    row(_group('Full Name', AuthField(
-                      controller: _nameCtrl,
-                      hint: 'As per IC',
-                      validator: Validators.name,
-                    ))),
-                    row(_group('Email', AuthField(
-                      controller: _emailCtrl,
-                      hint: 'Enter your email',
-                      validator: Validators.email,
-                      keyboardType: TextInputType.emailAddress,
-                    ))),
-                    row(_group('Phone Number', AuthField(
-                      controller: _phoneCtrl,
-                      hint: '011-12345678',
-                      validator: Validators.phone,
-                      keyboardType: TextInputType.phone,
-                    ))),
-                    row(_group('IC Number', AuthField(
-                      controller: _icCtrl,
-                      hint: '000000-00-0000',
-                      validator: Validators.icNumber,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(RegExp(r'[\d-]')),
-                        LengthLimitingTextInputFormatter(14),
-                      ],
-                    ))),
-                    row(Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: _group(
-                            'Blood Group',
-                            DropdownButtonFormField<String>(
-                              initialValue: _selectedBloodGroup,
-                              isExpanded: true,
-                              decoration: authFieldDecoration(hint: 'Select'),
-                              borderRadius: BorderRadius.circular(16),
-                              style: const TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 15,
-                                color: AppColors.textPrimary,
-                              ),
-                              validator: Validators.bloodGroup,
-                              items: AppConstants.bloodGroups
-                                  .map((g) => DropdownMenuItem(
-                                        value: g,
-                                        child: Text(g),
-                                      ))
-                                  .toList(),
-                              onChanged: (v) =>
-                                  setState(() => _selectedBloodGroup = v),
-                            ),
-                          ),
+                    row(
+                      _group(
+                        'Full Name',
+                        AuthField(
+                          controller: _nameCtrl,
+                          hint: 'As per IC',
+                          validator: Validators.name,
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _group('Date of Birth', AuthField(
-                            controller: _dobCtrl,
-                            hint: 'DD/MM/YYYY',
-                            readOnly: true,
-                            onTap: _pickDob,
-                            validator: (_) => _selectedDob == null
-                                ? 'Pick your birthday'
-                                : null,
-                          )),
-                        ),
-                      ],
-                    )),
-                    row(_group('Password', AuthField(
-                      controller: _passwordCtrl,
-                      hint: 'Create a password',
-                      validator: Validators.newPassword,
-                      password: true,
-                    ))),
-                    row(_group('Confirm Password', AuthField(
-                      controller: _confirmCtrl,
-                      hint: 'Type it again',
-                      password: true,
-                      textInputAction: TextInputAction.done,
-                      onEditingComplete: _submit,
-                      validator: (v) =>
-                          Validators.confirmPassword(v, _passwordCtrl.text),
-                    ))),
-                    const SizedBox(height: 8),
-
-                    row(SizedBox(
-                      width: double.infinity,
-                      height: 54,
-                      child: ElevatedButton(
-                        onPressed: auth.isLoading ? null : _submit,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
-                          disabledBackgroundColor: AppColors.disabled,
-                          elevation: 0,
-                          shape: const StadiumBorder(),
-                        ),
-                        child: auth.isLoading
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Text(
-                                'Create Account',
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
                       ),
-                    )),
-                    const SizedBox(height: 12),
-
-                    row(Center(
-                      child: Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          const Text(
-                            'Already have an account? ',
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 14,
-                              color: AppColors.textSecondary,
+                    ),
+                    row(
+                      _group(
+                        'Email',
+                        AuthField(
+                          controller: _emailCtrl,
+                          hint: 'Enter your email',
+                          validator: Validators.email,
+                          keyboardType: TextInputType.emailAddress,
+                        ),
+                      ),
+                    ),
+                    row(
+                      _group(
+                        'Phone Number',
+                        AuthField(
+                          controller: _phoneCtrl,
+                          hint: '011-12345678',
+                          validator: Validators.phone,
+                          keyboardType: TextInputType.phone,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(
+                              Validators.phoneAllowed,
                             ),
-                          ),
-                          GestureDetector(
-                            onTap: () => Navigator.maybePop(context),
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 8),
-                              child: Text(
-                                'Log in',
-                                style: TextStyle(
+                            LengthLimitingTextInputFormatter(
+                              Validators.phoneMaxLength,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    row(
+                      _group(
+                        'IC Number',
+                        AuthField(
+                          controller: _icCtrl,
+                          hint: '12 digits, no dashes',
+                          validator: (v) =>
+                              Validators.icNumber(v) ??
+                              Validators.icMatchesBirthDate(v, _selectedDob),
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(
+                              Validators.icAllowed,
+                            ),
+                            LengthLimitingTextInputFormatter(
+                              Validators.icMaxLength,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    row(
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: _group(
+                              'Blood Group',
+                              DropdownButtonFormField<String>(
+                                initialValue: _selectedBloodGroup,
+                                isExpanded: true,
+                                decoration: authFieldDecoration(hint: 'Select'),
+                                borderRadius: BorderRadius.circular(16),
+                                style: const TextStyle(
                                   fontFamily: 'Inter',
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
+                                  fontSize: 15,
                                   color: AppColors.textPrimary,
                                 ),
+                                validator: Validators.bloodGroup,
+                                items: AppConstants.bloodGroups
+                                    .map(
+                                      (g) => DropdownMenuItem(
+                                        value: g,
+                                        child: Text(g),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: (v) =>
+                                    setState(() => _selectedBloodGroup = v),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _group(
+                              'Date of Birth',
+                              AuthField(
+                                controller: _dobCtrl,
+                                hint: 'DD/MM/YYYY',
+                                readOnly: true,
+                                onTap: _pickDob,
+                                validator: (_) => _selectedDob == null
+                                    ? 'Pick your birthday'
+                                    : null,
                               ),
                             ),
                           ),
                         ],
                       ),
-                    )),
+                    ),
+                    row(
+                      _group(
+                        'Password',
+                        AuthField(
+                          controller: _passwordCtrl,
+                          hint: 'Create a password',
+                          validator: Validators.newPassword,
+                          password: true,
+                        ),
+                      ),
+                    ),
+                    row(
+                      _group(
+                        'Confirm Password',
+                        AuthField(
+                          controller: _confirmCtrl,
+                          hint: 'Type it again',
+                          password: true,
+                          textInputAction: TextInputAction.done,
+                          onEditingComplete: _submit,
+                          validator: (v) =>
+                              Validators.confirmPassword(v, _passwordCtrl.text),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+
+                    row(
+                      SizedBox(
+                        width: double.infinity,
+                        height: 54,
+                        child: ElevatedButton(
+                          onPressed: auth.isLoading ? null : _submit,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            disabledBackgroundColor: AppColors.disabled,
+                            elevation: 0,
+                            shape: const StadiumBorder(),
+                          ),
+                          child: auth.isLoading
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text(
+                                  'Create Account',
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    row(
+                      Center(
+                        child: Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            const Text(
+                              'Already have an account? ',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 14,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: () => Navigator.maybePop(context),
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 8),
+                                child: Text(
+                                  'Log in',
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -302,10 +361,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Widget _group(String label, Widget field) => Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [AuthLabel(label), field],
-        ),
-      );
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [AuthLabel(label), field],
+    ),
+  );
 }

@@ -78,10 +78,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
             if (_photo != null)
               ListTile(
-                leading:
-                    const Icon(Icons.delete_outline, color: AppColors.error),
-                title: const Text('Remove Photo',
-                    style: TextStyle(color: AppColors.error)),
+                leading: const Icon(
+                  Icons.delete_outline,
+                  color: AppColors.error,
+                ),
+                title: const Text(
+                  'Remove Photo',
+                  style: TextStyle(color: AppColors.error),
+                ),
                 onTap: () => Navigator.pop(sheet, _PhotoChoice.remove),
               ),
             const SizedBox(height: 8),
@@ -103,19 +107,23 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(
-          content: Text('That photo is too big. Please pick a smaller one.'),
-        ));
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('That photo is too big. Please pick a smaller one.'),
+          ),
+        );
     } on PlatformException {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(
-          content: Text(
-            "Couldn't open the ${camera ? 'camera' : 'gallery'}. "
-            'Allow access for Blood Connect in Settings, then try again.',
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              "Couldn't open the ${camera ? 'camera' : 'gallery'}. "
+              'Allow access for Blood Connect in Settings, then try again.',
+            ),
           ),
-        ));
+        );
     }
   }
 
@@ -138,10 +146,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
     if (!ok) {
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(
-        content: Text(context.read<AuthProvider>().errorMessage ??
-            'Could not save your profile.'),
-      ));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            context.read<AuthProvider>().errorMessage ??
+                'Could not save your profile.',
+          ),
+        ),
+      );
       return;
     }
     nav.pop();
@@ -180,6 +192,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               controller: _phone,
               validator: Validators.phone,
               keyboardType: TextInputType.phone,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(Validators.phoneAllowed),
+                LengthLimitingTextInputFormatter(Validators.phoneMaxLength),
+              ],
               textInputAction: TextInputAction.done,
               prefixIcon: Icons.phone_outlined,
             ),
@@ -302,8 +318,11 @@ class _PhotoEditor extends StatelessWidget {
                       shape: BoxShape.circle,
                       border: Border.all(color: AppColors.surface, width: 3),
                     ),
-                    child: const Icon(Icons.photo_camera,
-                        size: 16, color: Colors.white),
+                    child: const Icon(
+                      Icons.photo_camera,
+                      size: 16,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ],

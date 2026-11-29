@@ -43,53 +43,61 @@ class EmergencyScreen extends StatelessWidget {
     }
     final live = feed.current;
     if (live == null) {
-      return _plain(const _NoticeCard(
-        title: 'No emergencies right now',
-        body: 'When a hospital needs your blood type, it shows up here. '
-            'Thank you for being ready.',
-      ));
+      return _plain(const _EmptyEmergency());
     }
     return _page(
-        context,
-        EmergencyRequest.fromRequest(live,
-            distanceKm: _distanceTo(context, live) ?? 0),
-        live: live,
-        feed: feed,
-        eligibility: _eligibilityFor(context, feed));
+      context,
+      EmergencyRequest.fromRequest(
+        live,
+        distanceKm: _distanceTo(context, live) ?? 0,
+      ),
+      live: live,
+      feed: feed,
+      eligibility: _eligibilityFor(context, feed),
+    );
   }
 
   /// Km from the donor to this hospital, if the donor shares a location and
   /// the hospital is on our map. Null otherwise.
-  static double? _distanceTo(BuildContext context, HospitalRequest r,
-      {bool listen = true}) {
+  static double? _distanceTo(
+    BuildContext context,
+    HospitalRequest r, {
+    bool listen = true,
+  }) {
     final centre = CentreModel.byId(r.hospitalId);
     if (centre == null) return null;
-    return locationSharingOf(context, listen: listen)
-        ?.distanceKmTo(centre.lat, centre.lng);
+    return locationSharingOf(
+      context,
+      listen: listen,
+    )?.distanceKmTo(centre.lat, centre.lng);
   }
 
   Widget _plain(Widget child) => Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          backgroundColor: AppColors.surface,
-          centerTitle: false,
-          title: const Text('Emergency',
-              style: TextStyle(
-                fontFamily: _font,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              )),
+    backgroundColor: AppColors.background,
+    appBar: AppBar(
+      automaticallyImplyLeading: false,
+      backgroundColor: AppColors.surface,
+      centerTitle: false,
+      title: const Text(
+        'Emergency',
+        style: TextStyle(
+          fontFamily: _font,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          color: AppColors.textPrimary,
         ),
-        body: Padding(padding: const EdgeInsets.all(20), child: child),
-      );
+      ),
+    ),
+    body: Padding(padding: const EdgeInsets.all(20), child: child),
+  );
 
   /// The real checklist: rest period from the donor's completed donations,
   /// and age from their birthday. (Blood type already matched to show the
   /// request at all.)
   static EligibilityCheck _eligibilityFor(
-      BuildContext context, EmergencyFeed feed) {
+    BuildContext context,
+    EmergencyFeed feed,
+  ) {
     final rest = EligibilityStatus(donationsOf(context, fallback: const []));
     final dob = DateTime.tryParse(feed.donor?.dateOfBirth ?? '');
     var ageOk = true;
@@ -110,14 +118,17 @@ class EmergencyScreen extends StatelessWidget {
       cooldownFailReason: rest.canDonate || next == null
           ? null
           : 'Last donation: ${rest.daysSinceLast} days ago. '
-              'Eligible again on ${shortDate(next)} ${next.year}.',
+                'Eligible again on ${shortDate(next)} ${next.year}.',
     );
   }
 
-  Widget _page(BuildContext context, EmergencyRequest request,
-      {HospitalRequest? live,
-      EmergencyFeed? feed,
-      EligibilityCheck eligibility = EligibilityCheck.eligible}) {
+  Widget _page(
+    BuildContext context,
+    EmergencyRequest request, {
+    HospitalRequest? live,
+    EmergencyFeed? feed,
+    EligibilityCheck eligibility = EligibilityCheck.eligible,
+  }) {
     final mine = (live != null && feed != null) ? feed.myResponse(live) : null;
 
     return Scaffold(
@@ -165,44 +176,54 @@ class EmergencyScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _donate(BuildContext context, HospitalRequest? live,
-      EmergencyFeed? feed) async {
+  Future<void> _donate(
+    BuildContext context,
+    HospitalRequest? live,
+    EmergencyFeed? feed,
+  ) async {
     if (live == null || feed == null) {
       Navigator.pushNamed(context, AppRoutes.donateConfirmed);
       return;
     }
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final ok = await feed.donate(live,
-        distanceKm: _distanceTo(context, live, listen: false) ?? 0);
+    final ok = await feed.donate(
+      live,
+      distanceKm: _distanceTo(context, live, listen: false) ?? 0,
+    );
     if (ok) {
       nav.pushNamed(AppRoutes.donateConfirmed);
     } else {
-      messenger.showSnackBar(SnackBar(
-          content: Text(feed.error ?? 'Could not save your answer.')));
+      messenger.showSnackBar(
+        SnackBar(content: Text(feed.error ?? 'Could not save your answer.')),
+      );
     }
   }
 
-  List<Widget> _answeredActions(BuildContext context, HospitalRequest live,
-      EmergencyFeed feed, DonorResponse mine) {
+  List<Widget> _answeredActions(
+    BuildContext context,
+    HospitalRequest live,
+    EmergencyFeed feed,
+    DonorResponse mine,
+  ) {
     final (title, body) = switch (mine.status) {
       ResponseStatus.onTheWay => (
-          'You have confirmed your donation',
-          'The hospital has been told you are on the way. Thank you.',
-        ),
+        'You have confirmed your donation',
+        'The hospital has been told you are on the way. Thank you.',
+      ),
       ResponseStatus.arrived => (
-          'The hospital has you as arrived',
-          'Please follow the hospital staff. Thank you.',
-        ),
+        'The hospital has you as arrived',
+        'Please follow the hospital staff. Thank you.',
+      ),
       ResponseStatus.donated => (
-          'Thank you for donating',
-          'The hospital recorded your donation.',
-        ),
+        'Thank you for donating',
+        'The hospital recorded your donation.',
+      ),
       ResponseStatus.cancelled => (
-          'You have cancelled your response',
-          'Thank you for letting us know. We will notify you of the next '
-              'request.',
-        ),
+        'You have cancelled your response',
+        'Thank you for letting us know. We will notify you of the next '
+            'request.',
+      ),
     };
     return [
       _NoticeCard(title: title, body: body),
@@ -215,9 +236,11 @@ class EmergencyScreen extends StatelessWidget {
               final messenger = ScaffoldMessenger.of(context);
               final ok = await feed.cancel(live);
               if (!ok) {
-                messenger.showSnackBar(SnackBar(
-                    content:
-                        Text(feed.error ?? 'Could not save your answer.')));
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text(feed.error ?? 'Could not save your answer.'),
+                  ),
+                );
               }
             },
             child: const Text('Cancel My Response'),
@@ -227,82 +250,91 @@ class EmergencyScreen extends StatelessWidget {
     ];
   }
 
-  List<Widget> _eligibleActions(BuildContext context,
-          [HospitalRequest? live, EmergencyFeed? feed]) => [
-        SizedBox(
-          height: 52,
-          child: FilledButton(
-            onPressed: () => _donate(context, live, feed),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.success,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14)),
-              textStyle: const TextStyle(
-                fontFamily: _font,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            child: const Text('I Will Donate'),
+  List<Widget> _eligibleActions(
+    BuildContext context, [
+    HospitalRequest? live,
+    EmergencyFeed? feed,
+  ]) => [
+    SizedBox(
+      height: 52,
+      child: FilledButton(
+        onPressed: () => _donate(context, live, feed),
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.success,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: _font,
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
           ),
         ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 48,
-          child: OutlinedButton(
-            onPressed: () => _decline(context),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.textSecondary,
-              side: const BorderSide(color: AppColors.border),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14)),
-              textStyle: const TextStyle(
-                fontFamily: _font,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            child: const Text('Not This Time'),
+        child: const Text('I Will Donate'),
+      ),
+    ),
+    const SizedBox(height: 10),
+    SizedBox(
+      height: 48,
+      child: OutlinedButton(
+        onPressed: () => _decline(context),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.textSecondary,
+          side: const BorderSide(color: AppColors.border),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: _font,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
           ),
         ),
-      ];
+        child: const Text('Not This Time'),
+      ),
+    ),
+  ];
 
   List<Widget> _ineligibleActions(BuildContext context) => [
-        const _NoticeCard(
-          title: 'You can\'t donate right now',
-          body: 'You are still in your rest period after your last donation. '
-              'Donating too soon is unsafe for you.',
-        ),
-        const SizedBox(height: 16),
-        SizedBox(
-          height: 52,
-          child: FilledButton(
-            onPressed: null,
-            style: FilledButton.styleFrom(
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14)),
-            ),
-            child: const Text('Not Eligible Right Now'),
+    const _NoticeCard(
+      title: 'You can\'t donate right now',
+      body:
+          'You are still in your rest period after your last donation. '
+          'Donating too soon is unsafe for you.',
+    ),
+    const SizedBox(height: 16),
+    SizedBox(
+      height: 52,
+      child: FilledButton(
+        onPressed: null,
+        style: FilledButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
-        const SizedBox(height: 10),
-        TextButton(
-          onPressed: () => _goHome(context),
-          child: const Text('Back to Home'),
-        ),
-      ];
+        child: const Text('Not Eligible Right Now'),
+      ),
+    ),
+    const SizedBox(height: 10),
+    TextButton(
+      onPressed: () => _goHome(context),
+      child: const Text('Back to Home'),
+    ),
+  ];
 
   void _decline(BuildContext context) {
     _goHome(context);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(
-        content: Text(
-          'Thank you for letting us know. We will notify you of the next '
-          'request.',
+      ..showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Thank you for letting us know. We will notify you of the next '
+            'request.',
+          ),
         ),
-      ));
+      );
   }
 
   /// Back to the Home tab, or Home screen if this was opened on its own.
@@ -322,7 +354,9 @@ class _HeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = request;
-    final progress = r.donorsNeeded == 0 ? 1.0 : r.donorsConfirmed / r.donorsNeeded;
+    final progress = r.donorsNeeded == 0
+        ? 1.0
+        : r.donorsConfirmed / r.donorsNeeded;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -350,8 +384,10 @@ class _HeroCard extends StatelessWidget {
               const Spacer(),
               if (r.isUrgent)
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(99),
@@ -422,8 +458,7 @@ class _HeroCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.info_outline,
-                      size: 16, color: Colors.white),
+                  const Icon(Icons.info_outline, size: 16, color: Colors.white),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -443,8 +478,11 @@ class _HeroCard extends StatelessWidget {
           const SizedBox(height: 16),
           Row(
             children: [
-              const Icon(Icons.people_alt_outlined,
-                  size: 16, color: Colors.white),
+              const Icon(
+                Icons.people_alt_outlined,
+                size: 16,
+                color: Colors.white,
+              ),
               const SizedBox(width: 6),
               Text(
                 r.isLive
@@ -474,15 +512,15 @@ class _HeroCard extends StatelessWidget {
           ),
           if (!r.isLive) const SizedBox(height: 8),
           if (!r.isLive)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(99),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 8,
-              backgroundColor: Colors.white.withValues(alpha: 0.25),
-              valueColor: const AlwaysStoppedAnimation(Colors.white),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 8,
+                backgroundColor: Colors.white.withValues(alpha: 0.25),
+                valueColor: const AlwaysStoppedAnimation(Colors.white),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -625,29 +663,38 @@ class _MapPreview extends StatelessWidget {
                   initialCenter: point,
                   initialZoom: 15,
                   // A still preview: tapping opens full directions instead.
-                  interactionOptions:
-                      const InteractionOptions(flags: InteractiveFlag.none),
+                  interactionOptions: const InteractionOptions(
+                    flags: InteractiveFlag.none,
+                  ),
                   onTap: (_, _) => openDirections(),
                 ),
                 children: [
                   osmTileLayer(),
-                  MarkerLayer(markers: [
-                    Marker(
-                      point: point,
-                      width: 44,
-                      height: 44,
-                      alignment: Alignment.topCenter,
-                      child: const Icon(Icons.location_on,
-                          size: 44, color: AppColors.primary),
-                    ),
-                  ]),
+                  MarkerLayer(
+                    markers: [
+                      Marker(
+                        point: point,
+                        width: 44,
+                        height: 44,
+                        alignment: Alignment.topCenter,
+                        child: const Icon(
+                          Icons.location_on,
+                          size: 44,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
                   osmAttribution(),
                 ],
               )
             else
               const Center(
-                child: Icon(Icons.map_outlined,
-                    size: 40, color: AppColors.info),
+                child: Icon(
+                  Icons.map_outlined,
+                  size: 40,
+                  color: AppColors.info,
+                ),
               ),
             Positioned(
               left: 12,
@@ -660,13 +707,11 @@ class _MapPreview extends StatelessWidget {
                   borderRadius: BorderRadius.circular(99),
                   onTap: openDirections,
                   child: const Padding(
-                    padding:
-                        EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.directions,
-                            size: 18, color: AppColors.info),
+                        Icon(Icons.directions, size: 18, color: AppColors.info),
                         SizedBox(width: 6),
                         Text(
                           'Get Directions',
@@ -782,7 +827,8 @@ class _EligibilityCard extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-            color: ok ? AppColors.successBorder : AppColors.errorBorder),
+          color: ok ? AppColors.successBorder : AppColors.errorBorder,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -897,6 +943,58 @@ class _EligRow extends StatelessWidget {
   }
 }
 
+/// Shown when no request needs this donor. A calm, centred message.
+class _EmptyEmergency extends StatelessWidget {
+  const _EmptyEmergency();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 84,
+            height: 84,
+            decoration: const BoxDecoration(
+              color: AppColors.successLight,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.check_rounded,
+              size: 44,
+              color: AppColors.success,
+            ),
+          ),
+          const SizedBox(height: 20),
+          const Text(
+            'No emergencies right now',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: _font,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'When a hospital needs your blood type, it shows up here. '
+            'Thank you for being ready.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: _font,
+              fontSize: 14,
+              height: 1.4,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _NoticeCard extends StatelessWidget {
   final String title;
   final String body;
@@ -914,8 +1012,11 @@ class _NoticeCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.warning_amber_rounded,
-              color: AppColors.warning, size: 18),
+          const Icon(
+            Icons.warning_amber_rounded,
+            color: AppColors.warning,
+            size: 18,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(

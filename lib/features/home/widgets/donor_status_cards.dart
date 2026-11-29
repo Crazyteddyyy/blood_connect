@@ -8,10 +8,10 @@ import '../donor_progress.dart';
 const _font = 'Inter';
 
 BoxDecoration _cardBox() => BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: AppColors.border),
-    );
+  color: AppColors.surface,
+  borderRadius: BorderRadius.circular(16),
+  border: Border.all(color: AppColors.border),
+);
 
 // ─── Next appointment ─────────────────────────────────────────────────────────
 
@@ -138,8 +138,8 @@ class NextAppointmentCard extends StatelessWidget {
             ),
           ),
           TextButton(
-            onPressed: () => Navigator.pushNamed(
-                context, AppConstants.routeBookAppointment),
+            onPressed: () =>
+                Navigator.pushNamed(context, AppConstants.routeBookAppointment),
             style: TextButton.styleFrom(minimumSize: const Size(0, 36)),
             child: const Text('Book'),
           ),
@@ -218,7 +218,7 @@ class EligibilityCard extends StatelessWidget {
     final sub = last == null
         ? 'Make your first donation and start saving lives.'
         : 'Last donation: ${shortDate(last.dateTime)} · ${last.donationType.label}'
-            ' (${status.daysSinceLast} days ago)';
+              ' (${status.daysSinceLast} days ago)';
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -298,7 +298,9 @@ class EligibilityCard extends StatelessWidget {
                     height: 34,
                     child: FilledButton.icon(
                       onPressed: () => Navigator.pushNamed(
-                          context, AppConstants.routeBookAppointment),
+                        context,
+                        AppConstants.routeBookAppointment,
+                      ),
                       style: FilledButton.styleFrom(
                         minimumSize: const Size(0, 34),
                         padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -375,7 +377,7 @@ class DonorBadgeCard extends StatelessWidget {
     final progress = next == null
         ? 1.0
         : (donations - level.minDonations) /
-            (next.minDonations - level.minDonations);
+              (next.minDonations - level.minDonations);
 
     return Material(
       color: AppColors.surface,
@@ -395,7 +397,9 @@ class DonorBadgeCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${level.name} Donor',
+                      level.name.endsWith('Donor')
+                          ? level.name
+                          : '${level.name} Donor',
                       style: TextStyle(
                         fontFamily: _font,
                         fontSize: 15,
@@ -411,7 +415,8 @@ class DonorBadgeCard extends StatelessWidget {
                         minHeight: 8,
                         backgroundColor: AppColors.divider,
                         valueColor: AlwaysStoppedAnimation(
-                            next?.color ?? level.color),
+                          next?.color ?? level.color,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -429,8 +434,11 @@ class DonorBadgeCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 4),
-              const Icon(Icons.info_outline,
-                  size: 18, color: AppColors.textHint),
+              const Icon(
+                Icons.info_outline,
+                size: 18,
+                color: AppColors.textHint,
+              ),
             ],
           ),
         ),
@@ -496,10 +504,11 @@ class DonorBadgeCard extends StatelessWidget {
                           bg: AppColors.errorLight,
                         )
                       : donations >= l.minDonations
-                          ? const Icon(Icons.check_circle,
-                              color: AppColors.success)
-                          : const Icon(Icons.lock_outline,
-                              color: AppColors.textHint),
+                      ? const Icon(Icons.check_circle, color: AppColors.success)
+                      : const Icon(
+                          Icons.lock_outline,
+                          color: AppColors.textHint,
+                        ),
                 ),
             ],
           ),
@@ -524,8 +533,11 @@ class _Medal extends StatelessWidget {
         shape: BoxShape.circle,
         border: Border.all(color: level.color, width: 2),
       ),
-      child: Icon(Icons.workspace_premium,
-          color: level.color, size: size * 0.55),
+      child: Icon(
+        Icons.workspace_premium,
+        color: level.color,
+        size: size * 0.55,
+      ),
     );
   }
 }
@@ -538,7 +550,12 @@ class _Pill extends StatelessWidget {
   final Color bg;
   final IconData? icon;
 
-  const _Pill({required this.text, required this.fg, required this.bg, this.icon});
+  const _Pill({
+    required this.text,
+    required this.fg,
+    required this.bg,
+    this.icon,
+  });
 
   @override
   Widget build(BuildContext context) {

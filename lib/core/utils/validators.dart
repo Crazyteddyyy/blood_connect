@@ -86,9 +86,32 @@ class Validators {
     if (value == null || value.trim().isEmpty) {
       return 'Phone number is required';
     }
-    final phoneRegex = RegExp(r'^\+?[0-9]{8,15}$');
+    // Malaysian number: 0 or +60 first, then 8 to 10 digits (e.g. 011-12345678).
+    final phoneRegex = RegExp(r'^(?:\+?60|0)[0-9]{8,10}$');
     if (!phoneRegex.hasMatch(value.trim().replaceAll(RegExp(r'[\s-]'), ''))) {
-      return 'Enter a valid phone number';
+      return 'Enter a Malaysian number, like 011-12345678';
+    }
+    return null;
+  }
+
+  /// Keys allowed while typing a phone number, and the longest it can be.
+  static final phoneAllowed = RegExp(r'[0-9+\- ]');
+  static const phoneMaxLength = 15;
+
+  /// An IC number is exactly 12 digits, so nothing else can be typed.
+  static final icAllowed = RegExp(r'[0-9]');
+  static const icMaxLength = 12;
+
+  /// The first 6 digits of an IC are the birth date (YYMMDD). Returns an error
+  /// when they differ from the date the donor picked, or null when they match.
+  static String? icMatchesBirthDate(String? ic, DateTime? dob) {
+    if (dob == null || ic == null) return null;
+    final digits = ic.replaceAll('-', '').trim();
+    if (digits.length < 6) return null;
+    String two(int n) => n.toString().padLeft(2, '0');
+    final expected = '${two(dob.year % 100)}${two(dob.month)}${two(dob.day)}';
+    if (digits.substring(0, 6) != expected) {
+      return 'IC does not match your date of birth';
     }
     return null;
   }
