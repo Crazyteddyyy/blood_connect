@@ -374,7 +374,7 @@ class CampaignActionButton extends StatelessWidget {
             label: Text(label),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.success,
-              side: const BorderSide(color: AppColors.success),
+              side: BorderSide(color: AppColors.success),
               padding: padding, minimumSize: minSize,
               textStyle: textStyle,
             ),

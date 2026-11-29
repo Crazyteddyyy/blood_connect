@@ -114,7 +114,7 @@ class _PanelBody extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 14, 12, 10),
           child: Row(
             children: [
-              const Text(
+              Text(
                 'Alerts',
                 style: TextStyle(
                   fontFamily: 'Inter',
@@ -136,7 +136,7 @@ class _PanelBody extends StatelessWidget {
                   ),
                   child: Text(
                     '$fresh new',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -219,7 +219,7 @@ class _AlertRow extends StatelessWidget {
     };
 
     return Material(
-      color: isNew ? const Color(0xFFFFF6F6) : AppColors.surface,
+      color: isNew ? AppColors.errorLight : AppColors.surface,
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -231,13 +231,13 @@ class _AlertRow extends StatelessWidget {
                 width: 40,
                 height: 40,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColors.errorLight,
                   shape: BoxShape.circle,
                 ),
                 child: Text(
                   r.bloodGroup,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
@@ -264,7 +264,7 @@ class _AlertRow extends StatelessWidget {
                       '${shown.hospitalName} · ${shown.minutesAgoLabel}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 12,
                         color: AppColors.textSecondary,
@@ -292,7 +292,7 @@ class _AlertRow extends StatelessWidget {
                   margin: const EdgeInsets.only(top: 6, left: 8),
                   width: 9,
                   height: 9,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.primary,
                     shape: BoxShape.circle,
                   ),
@@ -337,7 +337,7 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
+    return Padding(
       padding: EdgeInsets.fromLTRB(24, 28, 24, 32),
       child: Column(
         children: [

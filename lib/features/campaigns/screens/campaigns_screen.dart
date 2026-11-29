@@ -104,7 +104,7 @@ class _CampaignCard extends StatelessWidget {
                     onPressed: () => _openDetail(context),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.primary,
-                      side: const BorderSide(color: AppColors.primary),
+                      side: BorderSide(color: AppColors.primary),
                       padding: CampaignActionButton.compactPadding,
                       minimumSize: CampaignActionButton.compactMinSize,
                       textStyle: CampaignActionButton.compactTextStyle,

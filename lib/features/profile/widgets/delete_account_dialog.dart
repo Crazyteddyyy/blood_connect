@@ -62,7 +62,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'This deletes your profile, photo, shared location and '
               'campaign sign-ups. It cannot be undone. Your past bookings '
               'stay in the blood bank records without your name.',
@@ -88,7 +88,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
                 padding: const EdgeInsets.only(top: 12),
                 child: Text(
                   _error!,
-                  style: const TextStyle(color: AppColors.error),
+                  style: TextStyle(color: AppColors.error),
                 ),
               ),
           ],
@@ -103,7 +103,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
           onPressed: _busy ? null : _delete,
           child: Text(
             _busy ? 'Deleting...' : 'Delete account',
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.error,
               fontWeight: FontWeight.w600,
             ),

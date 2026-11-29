@@ -1,7 +1,10 @@
 import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:provider/provider.dart';
-import '../core/theme/app_theme.dart';
+
+import '../core/theme/theme_controller.dart';
 import '../core/constants/app_constants.dart';
 import '../features/auth/auth_provider.dart';
 import '../features/auth/auth_backend.dart';
@@ -43,6 +46,10 @@ class BloodConnectApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider(
+          create: (_) =>
+              ThemeController(storage: const FlutterSecureStorage())..load(),
+        ),
         ChangeNotifierProvider(create: (_) => AuthProvider(backend: backend)),
         if (donorLocationRepository != null)
           ChangeNotifierProxyProvider<AuthProvider, LocationSharing>(
@@ -65,18 +72,22 @@ class BloodConnectApp extends StatelessWidget {
             update: (_, auth, feed) => feed!..attach(auth.user),
           ),
       ],
-      child: MaterialApp(
-        title: 'Blood Connect',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        scrollBehavior: const _NoStretchScrollBehavior(),
-        initialRoute: AppConstants.routeSplash,
-        routes: AppRoutes.routes,
+      child: Builder(
+        builder: (context) => ThemeScope(
+          controller: context.read<ThemeController>(),
+          builder: (context, theme) => MaterialApp(
+            title: 'Blood Connect',
+            debugShowCheckedModeBanner: false,
+            theme: theme,
+            scrollBehavior: const _NoStretchScrollBehavior(),
+            initialRoute: AppConstants.routeSplash,
+            routes: AppRoutes.routes,
+          ),
+        ),
       ),
     );
   }
 }
-
 
 /// Disables the rubber-band overscroll stretch on iOS and all platforms.
 class _NoStretchScrollBehavior extends ScrollBehavior {
@@ -90,9 +101,9 @@ class _NoStretchScrollBehavior extends ScrollBehavior {
   // swipe row also drags on Windows, Chrome and with an emulator mouse.
   @override
   Set<PointerDeviceKind> get dragDevices => {
-        PointerDeviceKind.touch,
-        PointerDeviceKind.mouse,
-        PointerDeviceKind.trackpad,
-        PointerDeviceKind.stylus,
-      };
+    PointerDeviceKind.touch,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.trackpad,
+    PointerDeviceKind.stylus,
+  };
 }

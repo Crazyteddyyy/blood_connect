@@ -189,7 +189,7 @@ class _DonorsPageState extends State<DonorsPage> {
                   if (h.restDaysLeft(d) > 0) d,
               ], ready: false),
           ],
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 8),
             child: Text(
               'Phone numbers stay hidden. You contact donors through the app.',
@@ -269,7 +269,7 @@ class _DonorsPageState extends State<DonorsPage> {
   Widget _status(HospitalProvider h, DonorCandidate d) {
     final left = h.restDaysLeft(d);
     if (left == 0) {
-      return const _Tag(
+      return _Tag(
         'Can donate',
         AppColors.success,
         AppColors.successLight,
@@ -304,7 +304,7 @@ class _AlertCell extends StatelessWidget {
     if (requests.isEmpty) {
       return Tooltip(
         message: 'Post a $patientType request first, then alert donors.',
-        child: const Text(
+        child: Text(
           'No open request',
           style: TextStyle(color: AppColors.textSecondary),
         ),
@@ -324,8 +324,8 @@ class _AlertCell extends StatelessWidget {
 
     if (todo.isEmpty) {
       return answered.isNotEmpty
-          ? const _Tag('Responded', AppColors.info, AppColors.infoLight)
-          : const _Tag('Alerted', AppColors.success, AppColors.successLight);
+          ? _Tag('Responded', AppColors.info, AppColors.infoLight)
+          : _Tag('Alerted', AppColors.success, AppColors.successLight);
     }
     if (todo.length == 1) {
       return OutlinedButton(

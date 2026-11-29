@@ -81,7 +81,7 @@ class _EligibilityQuizScreenState extends State<EligibilityQuizScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
+        Text(
           'A quick check, so you know before you book. '
           'The centre staff always make the final decision.',
           style: TextStyle(color: AppColors.textSecondary),
@@ -127,7 +127,7 @@ class _EligibilityQuizScreenState extends State<EligibilityQuizScreen> {
               },
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'You must weigh at least ${EligibilityQuiz.minWeightKg} kg.',
               style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
@@ -236,7 +236,7 @@ class _EligibilityQuizScreenState extends State<EligibilityQuizScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.info_outline,
                         size: 18,
                         color: AppColors.warning,
@@ -290,7 +290,7 @@ class _Card extends StatelessWidget {
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: AppColors.border),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),

@@ -78,7 +78,7 @@ class EmergencyScreen extends StatelessWidget {
       automaticallyImplyLeading: false,
       backgroundColor: AppColors.surface,
       centerTitle: false,
-      title: const Text(
+      title: Text(
         'Emergency',
         style: TextStyle(
           fontFamily: _font,
@@ -137,7 +137,7 @@ class EmergencyScreen extends StatelessWidget {
         automaticallyImplyLeading: false,
         backgroundColor: AppColors.surface,
         centerTitle: false,
-        title: const Text(
+        title: Text(
           'Emergency',
           style: TextStyle(
             fontFamily: _font,
@@ -281,7 +281,7 @@ class EmergencyScreen extends StatelessWidget {
         onPressed: () => _decline(context),
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.textSecondary,
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: AppColors.border),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
@@ -361,7 +361,7 @@ class _HeroCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           colors: [AppColors.primary, AppColors.primaryDark],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -392,7 +392,7 @@ class _HeroCard extends StatelessWidget {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(99),
                   ),
-                  child: const Text(
+                  child: Text(
                     'URGENT',
                     style: TextStyle(
                       fontFamily: _font,
@@ -544,7 +544,7 @@ class _BloodDrop extends StatelessWidget {
             padding: const EdgeInsets.only(top: 14),
             child: Text(
               group,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: _font,
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
@@ -677,7 +677,7 @@ class _MapPreview extends StatelessWidget {
                         width: 44,
                         height: 44,
                         alignment: Alignment.topCenter,
-                        child: const Icon(
+                        child: Icon(
                           Icons.location_on,
                           size: 44,
                           color: AppColors.primary,
@@ -689,7 +689,7 @@ class _MapPreview extends StatelessWidget {
                 ],
               )
             else
-              const Center(
+              Center(
                 child: Icon(
                   Icons.map_outlined,
                   size: 40,
@@ -706,7 +706,7 @@ class _MapPreview extends StatelessWidget {
                 child: InkWell(
                   borderRadius: BorderRadius.circular(99),
                   onTap: openDirections,
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -790,7 +790,7 @@ class _Fact extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: _font,
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
@@ -799,7 +799,7 @@ class _Fact extends StatelessWidget {
             ),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: _font,
                 fontSize: 11,
                 color: AppColors.textSecondary,
@@ -852,7 +852,7 @@ class _EligibilityCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'We checked these for you:',
             style: TextStyle(
               fontFamily: _font,
@@ -915,7 +915,7 @@ class _EligRow extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 3),
                   child: Text(
                     label,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: _font,
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
@@ -927,7 +927,7 @@ class _EligRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     failReason!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: _font,
                       fontSize: 12,
                       color: AppColors.primary,
@@ -956,18 +956,18 @@ class _EmptyEmergency extends StatelessWidget {
           Container(
             width: 84,
             height: 84,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.successLight,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.check_rounded,
               size: 44,
               color: AppColors.success,
             ),
           ),
           const SizedBox(height: 20),
-          const Text(
+          Text(
             'No emergencies right now',
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -978,7 +978,7 @@ class _EmptyEmergency extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'When a hospital needs your blood type, it shows up here. '
             'Thank you for being ready.',
             textAlign: TextAlign.center,
@@ -1012,7 +1012,7 @@ class _NoticeCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
+          Icon(
             Icons.warning_amber_rounded,
             color: AppColors.warning,
             size: 18,
@@ -1024,7 +1024,7 @@ class _NoticeCard extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: _font,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -1034,7 +1034,7 @@ class _NoticeCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   body,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: _font,
                     fontSize: 12,
                     color: AppColors.textSecondary,

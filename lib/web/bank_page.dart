@@ -143,7 +143,7 @@ class _BankPageState extends State<BankPage> {
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.warning_amber_rounded,
                   color: AppColors.warning,
                 ),

@@ -122,7 +122,7 @@ class _DonorDetailPanelState extends State<DonorDetailPanel> {
         // IC and phone are masked on screen on purpose.
         _Fact('IC number', d.maskedIc),
         _Fact('Phone', d.maskedPhone),
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(top: 4),
           child: Text(
             'IC and phone are hidden to protect donors.',
@@ -194,7 +194,7 @@ class _Fact extends StatelessWidget {
             width: 110,
             child: Text(
               label,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: AppColors.textSecondary),
             ),
           ),
           Expanded(
@@ -248,7 +248,7 @@ class _Result extends StatelessWidget {
                         ),
                         Text(
                           i.detail,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: AppColors.textSecondary,
                           ),

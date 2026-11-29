@@ -22,7 +22,7 @@ class PageBanner extends StatelessWidget {
         bodyColor: Colors.white,
         displayColor: Colors.white,
       ),
-      filledButtonTheme: const FilledButtonThemeData(
+      filledButtonTheme: FilledButtonThemeData(
         style: ButtonStyle(
           minimumSize: minSize,
           backgroundColor: WidgetStatePropertyAll(Colors.white),
@@ -48,7 +48,7 @@ class PageBanner extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           colors: [AppColors.primary, AppColors.primaryDark],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,

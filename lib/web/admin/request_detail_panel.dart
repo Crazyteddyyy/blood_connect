@@ -139,7 +139,7 @@ class _Fact extends StatelessWidget {
           SizedBox(
               width: 120,
               child: Text(label,
-                  style: const TextStyle(color: AppColors.textSecondary))),
+                  style: TextStyle(color: AppColors.textSecondary))),
           Expanded(
               child: Text(value,
                   style: const TextStyle(fontWeight: FontWeight.w600))),

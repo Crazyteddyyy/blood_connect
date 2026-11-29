@@ -127,7 +127,7 @@ class _RequestsPageState extends State<RequestsPage> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               context.watch<HospitalProvider>().syncError!,
-              style: const TextStyle(color: AppColors.error),
+              style: TextStyle(color: AppColors.error),
             ),
           ),
         PageBanner(

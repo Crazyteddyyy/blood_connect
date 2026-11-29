@@ -48,7 +48,7 @@ class NextAppointmentCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Next Appointment',
                       style: TextStyle(
                         fontFamily: _font,
@@ -63,7 +63,7 @@ class NextAppointmentCard extends StatelessWidget {
                       a.centreName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: _font,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
@@ -73,7 +73,7 @@ class NextAppointmentCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       '${weekdayDate(a.dateTime)} · ${timeLabel(a.dateTime)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: _font,
                         fontSize: 12,
                         color: AppColors.textSecondary,
@@ -89,7 +89,7 @@ class NextAppointmentCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: AppColors.textHint),
+              Icon(Icons.chevron_right, color: AppColors.textHint),
             ],
           ),
         ),
@@ -109,10 +109,10 @@ class NextAppointmentCard extends StatelessWidget {
               color: AppColors.infoLight,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(Icons.event_available, color: AppColors.info),
+            child: Icon(Icons.event_available, color: AppColors.info),
           ),
           const SizedBox(width: 14),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -256,7 +256,7 @@ class EligibilityCard extends StatelessWidget {
                             ),
                             Text(
                               status.daysLeft == 1 ? 'day' : 'days',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: _font,
                                 fontSize: 10,
                                 color: AppColors.textSecondary,
@@ -275,7 +275,7 @@ class EligibilityCard extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: _font,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -285,7 +285,7 @@ class EligibilityCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   sub,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: _font,
                     fontSize: 12,
                     color: AppColors.textSecondary,
@@ -344,7 +344,7 @@ class EligibilityCard extends StatelessWidget {
                 ],
                 if (ready && hasBooking) ...[
                   const SizedBox(height: 8),
-                  const _Pill(
+                  _Pill(
                     text: "You're booked in",
                     fg: AppColors.success,
                     bg: AppColors.successLight,
@@ -424,7 +424,7 @@ class DonorBadgeCard extends StatelessWidget {
                       next == null
                           ? 'Top level reached. Thank you, hero! 💪'
                           : '$toGo more ${toGo == 1 ? 'donation' : 'donations'} to reach ${next.name}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: _font,
                         fontSize: 12,
                         color: AppColors.textSecondary,
@@ -434,7 +434,7 @@ class DonorBadgeCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 4),
-              const Icon(
+              Icon(
                 Icons.info_outline,
                 size: 18,
                 color: AppColors.textHint,
@@ -462,7 +462,7 @@ class DonorBadgeCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Donor Levels',
                 style: TextStyle(
                   fontFamily: _font,
@@ -472,7 +472,7 @@ class DonorBadgeCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Every donation moves you up a level.',
                 style: TextStyle(
                   fontFamily: _font,
@@ -498,14 +498,14 @@ class DonorBadgeCard extends StatelessWidget {
                     style: const TextStyle(fontFamily: _font, fontSize: 12),
                   ),
                   trailing: l == current
-                      ? const _Pill(
+                      ? _Pill(
                           text: 'You',
                           fg: AppColors.primary,
                           bg: AppColors.errorLight,
                         )
                       : donations >= l.minDonations
-                      ? const Icon(Icons.check_circle, color: AppColors.success)
-                      : const Icon(
+                      ? Icon(Icons.check_circle, color: AppColors.success)
+                      : Icon(
                           Icons.lock_outline,
                           color: AppColors.textHint,
                         ),
@@ -529,7 +529,7 @@ class _Medal extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: level.light,
+        color: level.background,
         shape: BoxShape.circle,
         border: Border.all(color: level.color, width: 2),
       ),

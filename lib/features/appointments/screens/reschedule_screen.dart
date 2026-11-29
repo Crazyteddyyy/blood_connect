@@ -68,9 +68,9 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
             // 48h policy info
             _NoticeCard(
               icon: Icons.info_outline_rounded,
-              color: const Color(0xFFE65100),
-              bg: const Color(0xFFFFF3E0),
-              border: const Color(0xFFFFE0B2),
+              color: AppColors.warning,
+              bg: AppColors.warningLight,
+              border: AppColors.warningBorder,
               title: '48-Hour Policy',
               body: 'Rescheduling closes 48h before your appointment. '
                   'You have $hoursLeft hours left to reschedule.',
@@ -83,7 +83,7 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.surface,
                   border: Border.all(color: AppColors.border),
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -95,7 +95,7 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
                         style: AppTextStyles.bodyMedium,
                       ),
                     ),
-                    const Icon(Icons.calendar_today_outlined,
+                    Icon(Icons.calendar_today_outlined,
                         color: AppColors.textSecondary, size: 18),
                   ],
                 ),
@@ -156,17 +156,17 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
 
   InputDecoration _inputDeco() => InputDecoration(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: AppColors.surface,
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: AppColors.border)),
+            borderSide: BorderSide(color: AppColors.border)),
         enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: AppColors.border)),
+            borderSide: BorderSide(color: AppColors.border)),
         focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: AppColors.primary, width: 1.5)),
+            borderSide: BorderSide(color: AppColors.primary, width: 1.5)),
       );
 
   static String _monthFull(int m) =>

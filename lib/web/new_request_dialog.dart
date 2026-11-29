@@ -84,7 +84,7 @@ class _NewRequestDialogState extends State<NewRequestDialog> {
                 ],
               ),
               if (_showTypeError)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 6),
                   child: Text('Pick the blood type first.',
                       style: TextStyle(color: AppColors.error)),

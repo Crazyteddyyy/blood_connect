@@ -266,13 +266,13 @@ class _TimelineItem extends StatelessWidget {
                         IconButton(
                           tooltip: 'Certificate (PDF)',
                           onPressed: onCertificate,
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.workspace_premium_outlined,
                             color: AppColors.primary,
                           ),
                           visualDensity: VisualDensity.compact,
                         ),
-                        const Icon(
+                        Icon(
                           Icons.chevron_right_rounded,
                           color: AppColors.textMuted,
                         ),

@@ -91,7 +91,7 @@ class BarChart extends StatelessWidget {
                       i.label,
                       maxLines: 1,
                       overflow: TextOverflow.clip,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         color: AppColors.textSecondary,
                       ),

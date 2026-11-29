@@ -186,7 +186,7 @@ class _LoginScreenState extends State<LoginScreen>
           builder: (context, auth, _) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Login',
                 style: TextStyle(
                   fontFamily: 'Inter',
@@ -276,7 +276,7 @@ class _LoginScreenState extends State<LoginScreen>
               ),
               const SizedBox(height: 20),
 
-              const Row(
+              Row(
                 children: [
                   Expanded(child: Divider(color: AppColors.border)),
                   Padding(
@@ -317,9 +317,9 @@ class _LoginScreenState extends State<LoginScreen>
                   SocialButton(
                     label: 'Apple',
                     onTap: () => _comingSoon('Apple'),
-                    child: const Icon(
+                    child: Icon(
                       Icons.apple,
-                      color: Colors.black,
+                      color: AppColors.textPrimary,
                       size: 26,
                     ),
                   ),
@@ -331,7 +331,7 @@ class _LoginScreenState extends State<LoginScreen>
                 child: Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    const Text(
+                    Text(
                       "Don't have an account? ",
                       style: TextStyle(
                         fontFamily: 'Inter',
@@ -347,7 +347,7 @@ class _LoginScreenState extends State<LoginScreen>
                           name: AppConstants.routeRegister,
                         ),
                       ),
-                      child: const Padding(
+                      child: Padding(
                         padding: EdgeInsets.symmetric(vertical: 8),
                         child: Text(
                           'Sign up',

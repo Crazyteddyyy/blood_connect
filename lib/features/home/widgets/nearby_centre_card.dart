@@ -76,7 +76,7 @@ class NearbyCentreCard extends StatelessWidget {
                   color: AppColors.errorLight,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.local_hospital_outlined,
                   color: AppColors.primary,
                   size: 22,
@@ -89,7 +89,7 @@ class NearbyCentreCard extends StatelessWidget {
                   children: [
                     Text(
                       centre.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: _font,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -99,7 +99,7 @@ class NearbyCentreCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       centre.hours,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: _font,
                         fontSize: 12,
                         color: AppColors.textSecondary,
@@ -156,7 +156,7 @@ class _CentrePreview extends StatelessWidget {
                             width: 40,
                             height: 40,
                             alignment: Alignment.topCenter,
-                            child: const Icon(Icons.location_on,
+                            child: Icon(Icons.location_on,
                                 size: 40, color: AppColors.primary),
                           ),
                         ]),
@@ -170,7 +170,7 @@ class _CentrePreview extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 4, vertical: 1),
                         color: Colors.white.withValues(alpha: 0.8),
-                        child: const Text(
+                        child: Text(
                           '© OpenStreetMap contributors',
                           style: TextStyle(
                             fontFamily: _font,
@@ -182,7 +182,7 @@ class _CentrePreview extends StatelessWidget {
                     ),
                   ],
                 )
-              : const ColoredBox(
+              : ColoredBox(
                   color: AppColors.infoLight,
                   child: Center(
                     child: Icon(Icons.map_outlined,
@@ -197,7 +197,7 @@ class _CentrePreview extends StatelessWidget {
             children: [
               Text(
                 centre.name,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: _font,
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -207,7 +207,7 @@ class _CentrePreview extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 centre.address,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: _font,
                   fontSize: 13,
                   color: AppColors.textSecondary,
@@ -244,7 +244,7 @@ class _DistancePill extends StatelessWidget {
       ),
       child: Text(
         distance,
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: _font,
           fontSize: 12,
           fontWeight: FontWeight.w600,

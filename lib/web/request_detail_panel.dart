@@ -214,7 +214,7 @@ class _Header extends StatelessWidget {
                   ),
                   Text(
                     'Posted ${timeAgo(r.postedAt)} · ${r.urgency.label}',
-                    style: const TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: AppColors.textSecondary),
                   ),
                 ],
               ),
@@ -241,14 +241,14 @@ class _Header extends StatelessWidget {
             value: r.progress,
             minHeight: 8,
             backgroundColor: AppColors.divider,
-            valueColor: const AlwaysStoppedAnimation(AppColors.primary),
+            valueColor: AlwaysStoppedAnimation(AppColors.primary),
           ),
         ),
         const SizedBox(height: 6),
         Text(
           '${r.donated} of ${r.donorsNeeded} donated · ${r.onTheWay} on the way'
           '${r.isClosed ? '' : ' · ${r.stillNeeded} still needed'}',
-          style: const TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: AppColors.textSecondary),
         ),
       ],
     );
@@ -321,14 +321,14 @@ class _ResponseRow extends StatelessWidget {
     final x = response;
     final trailing = switch (x.status) {
       ResponseStatus.onTheWay => [
-          const _Chip('On the way', AppColors.info, AppColors.infoLight),
+          _Chip('On the way', AppColors.info, AppColors.infoLight),
           OutlinedButton(
             onPressed: enabled ? onArrived : null,
             child: const Text('Arrived'),
           ),
         ],
       ResponseStatus.arrived => [
-          const _Chip(
+          _Chip(
               'At the hospital', AppColors.warning, AppColors.warningLight),
           FilledButton(
             onPressed: enabled ? onDonated : null,
@@ -336,10 +336,10 @@ class _ResponseRow extends StatelessWidget {
           ),
         ],
       ResponseStatus.donated => [
-          const _Chip('Donated', AppColors.success, AppColors.successLight),
+          _Chip('Donated', AppColors.success, AppColors.successLight),
         ],
       ResponseStatus.cancelled => [
-          const _Chip('Cancelled', AppColors.textSecondary,
+          _Chip('Cancelled', AppColors.textSecondary,
               AppColors.background),
         ],
     };
@@ -365,7 +365,7 @@ class _ResponseRow extends StatelessWidget {
                       ? '${x.distanceKm} km away · about ${x.driveMinutes} min · '
                       : '') +
                       'answered ${timeAgo(x.respondedAt)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12, color: AppColors.textSecondary),
                 ),
               ],
@@ -426,7 +426,7 @@ class _FindDonors extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Safe types for ${r.bloodGroup}: $safe',
-            style: const TextStyle(color: AppColors.textSecondary)),
+            style: TextStyle(color: AppColors.textSecondary)),
         const SizedBox(height: 8),
         if (donors.isEmpty)
           const Text('Every matching donor nearby has been alerted '
@@ -449,13 +449,13 @@ class _FindDonors extends StatelessWidget {
                           style:
                               const TextStyle(fontWeight: FontWeight.w600)),
                       Text(d.distanceKm > 0 ? '${d.distanceKm} km away · can donate now' : 'Can donate now',
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 12, color: AppColors.textSecondary)),
                     ],
                   ),
                 ),
                 if (r.alertedDonorIds.contains(d.id))
-                  const _Chip(
+                  _Chip(
                       'Alerted', AppColors.success, AppColors.successLight)
                 else
                   OutlinedButton(
@@ -466,7 +466,7 @@ class _FindDonors extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           'Phone numbers stay hidden. You contact donors through the app.',
           style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
         ),
@@ -494,7 +494,7 @@ class _BloodBank extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Stock of types safe for ${r.bloodGroup}:',
-            style: const TextStyle(color: AppColors.textSecondary)),
+            style: TextStyle(color: AppColors.textSecondary)),
         const SizedBox(height: 6),
         Wrap(
           spacing: 8,

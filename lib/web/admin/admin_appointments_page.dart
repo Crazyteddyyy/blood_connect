@@ -142,7 +142,7 @@ class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               context.watch<AdminProvider>().appointmentError!,
-              style: const TextStyle(color: AppColors.error),
+              style: TextStyle(color: AppColors.error),
             ),
           ),
         PageBanner(
@@ -160,7 +160,7 @@ class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
           children: [
             Text(
               '${admin.totalAppointments} appointments',
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: AppColors.textSecondary),
             ),
             const SizedBox(width: 8),
             DropdownButton<String?>(
@@ -189,7 +189,7 @@ class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
             s,
             admin.appointments(centreId: _centreId, status: s),
           ),
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(top: 12),
           child: Text(
             'Completed adds a donation to the donor and starts their rest '
@@ -270,7 +270,7 @@ class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
             children: [
               Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
               if (a.healthChecked)
-                const Tooltip(
+                Tooltip(
                   message: 'The donor answered the health questions',
                   child: Padding(
                     padding: EdgeInsets.only(left: 6),
@@ -284,7 +284,7 @@ class _AdminAppointmentsPageState extends State<AdminAppointmentsPage> {
               if (warning != null)
                 Tooltip(
                   message: warning,
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.only(left: 6),
                     child: Icon(
                       Icons.warning_amber_rounded,

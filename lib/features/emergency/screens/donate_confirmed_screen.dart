@@ -34,7 +34,7 @@ class DonateConfirmedScreen extends StatelessWidget {
                   shape: BoxShape.circle,
                   border: Border.all(color: AppColors.successBorder, width: 3),
                 ),
-                child: const Icon(Icons.favorite_rounded,
+                child: Icon(Icons.favorite_rounded,
                     color: AppColors.success, size: 44),
               ),
             ),
@@ -73,9 +73,9 @@ class DonateConfirmedScreen extends StatelessWidget {
             // ── Before you go notice ──
             _NoticeBox(
               icon: Icons.warning_amber_rounded,
-              color: const Color(0xFFE65100),
-              bg: const Color(0xFFFFF3E0),
-              border: const Color(0xFFFFE0B2),
+              color: AppColors.warning,
+              bg: AppColors.warningLight,
+              border: AppColors.warningBorder,
               title: 'Before you go',
               body: 'Drink water · Eat a light meal · Bring your IC or passport',
             ),

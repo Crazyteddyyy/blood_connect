@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../appointments/appointment_model.dart';
 import '../history/donation_record_model.dart';
+import '../../core/theme/app_colors.dart';
 
 /// Rest days needed after each donation type before the next one.
 /// UI hint only: the server makes the real eligibility call.
@@ -56,6 +57,11 @@ class DonorLevel {
   final int minDonations;
   final Color color;
   final Color light;
+
+  /// The tint behind the medal: pale in light mode, a soft glow in dark.
+  Color get background => AppColors.dark
+      ? Color.alphaBlend(color.withValues(alpha: 0.22), AppColors.surface)
+      : light;
 
   const DonorLevel(this.name, this.minDonations, this.color, this.light);
 

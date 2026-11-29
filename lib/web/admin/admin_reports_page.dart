@@ -54,7 +54,7 @@ class AdminReportsPage extends StatelessWidget {
         ),
         Text(
           'As of ${weekdayDate(d)} ${d.year}',
-          style: const TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: AppColors.textSecondary),
         ),
         const SizedBox(height: 16),
         _Charts(admin: context.watch<AdminProvider>()),
@@ -185,7 +185,7 @@ class _SectionCard extends StatelessWidget {
                               value: r.share,
                               minHeight: 6,
                               backgroundColor: AppColors.divider,
-                              valueColor: const AlwaysStoppedAnimation(
+                              valueColor: AlwaysStoppedAnimation(
                                 AppColors.primary,
                               ),
                             ),

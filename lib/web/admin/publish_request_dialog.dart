@@ -194,7 +194,7 @@ class _PublishRequestDialogState extends State<PublishRequestDialog> {
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(_error!,
-                      style: const TextStyle(color: AppColors.error)),
+                      style: TextStyle(color: AppColors.error)),
                 ),
             ],
           ),

@@ -56,7 +56,7 @@ class _AppointmentDetailScreenState extends State<AppointmentDetailScreen> {
             // Hero date
             Column(
               children: [
-                const Icon(Icons.calendar_month_rounded,
+                Icon(Icons.calendar_month_rounded,
                     size: 52, color: AppColors.primary),
                 const SizedBox(height: 10),
                 Text(dateLabel,
@@ -138,8 +138,8 @@ class _AppointmentDetailScreenState extends State<AppointmentDetailScreen> {
             Container(
               height: 110,
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFE8F5E9), Color(0xFFC8E6C9)],
+                gradient: LinearGradient(
+                  colors: [AppColors.successLight, AppColors.successBorder],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -150,13 +150,13 @@ class _AppointmentDetailScreenState extends State<AppointmentDetailScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.local_hospital_rounded,
-                        color: Color(0xFF2E7D32), size: 28),
+                    Icon(Icons.local_hospital_rounded,
+                        color: AppColors.success, size: 28),
                     const SizedBox(height: 4),
                     Text(
                       appt.centreName,
                       style: AppTextStyles.labelSmall.copyWith(
-                          color: const Color(0xFF2E7D32),
+                          color: AppColors.success,
                           fontWeight: FontWeight.w700),
                     ),
                   ],
@@ -191,7 +191,7 @@ class _AppointmentDetailScreenState extends State<AppointmentDetailScreen> {
                   }
                 },
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: AppColors.primary),
+                  side: BorderSide(color: AppColors.primary),
                   foregroundColor: AppColors.primary,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
@@ -206,7 +206,7 @@ class _AppointmentDetailScreenState extends State<AppointmentDetailScreen> {
                 ),
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: Color(0xFFC62828)),
-                  foregroundColor: const Color(0xFFC62828),
+                  foregroundColor: AppColors.error,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
                 child: const Text('Cancel Appointment'),
@@ -225,7 +225,7 @@ class _AppointmentDetailScreenState extends State<AppointmentDetailScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.check_circle_outline_rounded,
+                    Icon(Icons.check_circle_outline_rounded,
                         color: AppColors.info, size: 18),
                     const SizedBox(width: 10),
                     Expanded(
@@ -311,7 +311,7 @@ class _DetailRow extends StatelessWidget {
       decoration: BoxDecoration(
         border: isLast
             ? null
-            : const Border(bottom: BorderSide(color: AppColors.border)),
+            : Border(bottom: BorderSide(color: AppColors.border)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,

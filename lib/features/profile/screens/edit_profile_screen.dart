@@ -78,11 +78,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
             if (_photo != null)
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.delete_outline,
                   color: AppColors.error,
                 ),
-                title: const Text(
+                title: Text(
                   'Remove Photo',
                   style: TextStyle(color: AppColors.error),
                 ),
@@ -240,7 +240,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.info_outline,
                     size: 18,
                     color: AppColors.info,
@@ -360,7 +360,7 @@ class _LockedRow extends StatelessWidget {
       decoration: BoxDecoration(
         border: last
             ? null
-            : const Border(bottom: BorderSide(color: AppColors.border)),
+            : Border(bottom: BorderSide(color: AppColors.border)),
       ),
       child: Row(
         children: [
@@ -380,7 +380,7 @@ class _LockedRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          const Icon(Icons.lock_outline, size: 14, color: AppColors.textMuted),
+          Icon(Icons.lock_outline, size: 14, color: AppColors.textMuted),
         ],
       ),
     );

@@ -209,13 +209,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               backgroundColor: AppColors.surface,
               title: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.bloodtype,
                     color: AppColors.primary,
                     size: 24,
                   ),
                   const SizedBox(width: 8),
-                  const Text(
+                  Text(
                     'Blood Connect',
                     style: TextStyle(
                       fontFamily: 'Inter',
@@ -240,12 +240,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       icon: feed.unseenCount > 0
                           ? Badge(
                               label: Text('${feed.unseenCount}'),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.notifications_active_outlined,
                                 color: AppColors.primary,
                               ),
                             )
-                          : const Icon(
+                          : Icon(
                               Icons.notifications_none,
                               color: AppColors.textSecondary,
                             ),
@@ -274,22 +274,22 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         backgroundColor: AppColors.surface,
         indicatorColor: AppColors.errorLight,
         destinations: [
-          const NavigationDestination(
+          NavigationDestination(
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home, color: AppColors.primary),
             label: 'Home',
           ),
           NavigationDestination(
             icon: _emergencyIcon(),
-            selectedIcon: const Icon(Icons.emergency, color: AppColors.primary),
+            selectedIcon: Icon(Icons.emergency, color: AppColors.primary),
             label: 'Emergency',
           ),
-          const NavigationDestination(
+          NavigationDestination(
             icon: Icon(Icons.calendar_today_outlined),
             selectedIcon: Icon(Icons.calendar_today, color: AppColors.primary),
             label: 'Appointments',
           ),
-          const NavigationDestination(
+          NavigationDestination(
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person, color: AppColors.primary),
             label: 'Profile',

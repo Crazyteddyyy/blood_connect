@@ -98,7 +98,7 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               context.watch<AdminProvider>().campaignError!,
-              style: const TextStyle(color: AppColors.error),
+              style: TextStyle(color: AppColors.error),
             ),
           ),
         PageBanner(
@@ -122,7 +122,7 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
         const SizedBox(height: 12),
         Text(
           '${admin.totalCampaigns} campaigns',
-          style: const TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: AppColors.textSecondary),
         ),
         const SizedBox(height: 12),
         for (final p in CampaignPhase.values.reversed) _section(admin, p),
@@ -191,7 +191,7 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
                         ),
                         Text(
                           c.location,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: AppColors.textSecondary,
                           ),

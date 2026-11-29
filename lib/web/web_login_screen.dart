@@ -63,7 +63,7 @@ class _WebLoginScreenState extends State<WebLoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.bloodtype,
                       size: 44,
                       color: AppColors.primary,
@@ -106,7 +106,7 @@ class _WebLoginScreenState extends State<WebLoginScreen> {
                       isLoading: auth.isLoading,
                     ),
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       'Need an account? Ask your blood bank admin.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: AppColors.textSecondary),
@@ -158,7 +158,7 @@ class _LoginHero extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(48),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [AppColors.primary, AppColors.primaryDark],
           begin: Alignment.topLeft,
@@ -179,7 +179,7 @@ class _LoginHero extends StatelessWidget {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.bloodtype, color: AppColors.primary),
+                child: Icon(Icons.bloodtype, color: AppColors.primary),
               ),
               const SizedBox(width: 12),
               const Text(

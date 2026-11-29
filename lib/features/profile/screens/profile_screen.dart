@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../app/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/confirmation_dialog.dart';
+import '../../../core/widgets/theme_mode_picker.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../../core/services/location_service.dart';
 import '../../auth/auth_provider.dart';
@@ -126,7 +127,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         automaticallyImplyLeading: false,
         backgroundColor: AppColors.surface,
         centerTitle: false,
-        title: const Text(
+        title: Text(
           'Profile',
           style: TextStyle(
             fontFamily: _font,
@@ -238,6 +239,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onTap: _history,
               ),
             ],
+          ),
+
+          const _SectionHeader('Appearance'),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: const ThemeModePicker(),
           ),
 
           const _SectionHeader('Notifications'),
@@ -365,7 +378,7 @@ class _IdentityCard extends StatelessWidget {
                         shape: BoxShape.circle,
                         border: Border.all(color: AppColors.border),
                       ),
-                      child: const Icon(Icons.photo_camera_outlined,
+                      child: Icon(Icons.photo_camera_outlined,
                           size: 16, color: AppColors.textSecondary),
                     ),
                   ),
@@ -377,7 +390,7 @@ class _IdentityCard extends StatelessWidget {
           Text(
             user.name,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: _font,
               fontSize: 20,
               fontWeight: FontWeight.w700,
@@ -388,7 +401,7 @@ class _IdentityCard extends StatelessWidget {
           Text(
             user.email,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: _font,
               fontSize: 13,
               color: AppColors.textSecondary,
@@ -407,7 +420,7 @@ class _IdentityCard extends StatelessWidget {
                 bg: AppColors.errorLight,
               ),
               ready || next == null
-                  ? const _Chip(
+                  ? _Chip(
                       icon: Icons.check_circle,
                       text: 'Can donate now',
                       fg: AppColors.success,
@@ -513,7 +526,7 @@ class _StatTile extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   value,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: _font,
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
@@ -523,7 +536,7 @@ class _StatTile extends StatelessWidget {
                 Text(
                   label,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: _font,
                     fontSize: 11,
                     color: AppColors.textSecondary,
@@ -549,7 +562,7 @@ class _SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 24, 4, 8),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: _font,
           fontSize: 15,
           fontWeight: FontWeight.w700,
@@ -580,7 +593,7 @@ class _Group extends StatelessWidget {
           children: [
             for (var i = 0; i < children.length; i++) ...[
               if (i > 0)
-                const Divider(height: 1, indent: 62, color: AppColors.border),
+                Divider(height: 1, indent: 62, color: AppColors.border),
               children[i],
             ],
           ],
@@ -612,12 +625,12 @@ class _RowIcon extends StatelessWidget {
 class _RowText extends StatelessWidget {
   final String label;
   final String? subtitle;
-  final Color color;
+  final Color? color;
 
   const _RowText({
     required this.label,
     this.subtitle,
-    this.color = AppColors.textPrimary,
+    this.color,
   });
 
   @override
@@ -631,14 +644,14 @@ class _RowText extends StatelessWidget {
             fontFamily: _font,
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: color,
+            color: color ?? AppColors.textPrimary,
           ),
         ),
         if (subtitle != null) ...[
           const SizedBox(height: 1),
           Text(
             subtitle!,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: _font,
               fontSize: 12,
               color: AppColors.textSecondary,
@@ -696,7 +709,7 @@ class _NavRow extends StatelessWidget {
                   padding: const EdgeInsets.only(right: 4),
                   child: Text(
                     trailing!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: _font,
                       fontSize: 14,
                       color: AppColors.textSecondary,
@@ -704,7 +717,7 @@ class _NavRow extends StatelessWidget {
                   ),
                 ),
               if (!destructive)
-                const Icon(Icons.chevron_right, color: AppColors.textMuted),
+                Icon(Icons.chevron_right, color: AppColors.textMuted),
             ],
           ),
         ),
@@ -769,13 +782,13 @@ class _Warning extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.warning_amber_rounded,
+          Icon(Icons.warning_amber_rounded,
               size: 16, color: AppColors.warning),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: _font,
                 fontSize: 12,
                 color: AppColors.warning,

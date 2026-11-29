@@ -36,7 +36,7 @@ class PastAppointmentDetailScreen extends StatelessWidget {
                     shape: BoxShape.circle,
                     border: Border.all(color: AppColors.successBorder, width: 2),
                   ),
-                  child: const Icon(Icons.check_rounded,
+                  child: Icon(Icons.check_rounded,
                       color: AppColors.success, size: 36),
                 ),
                 const SizedBox(height: 12),
@@ -143,7 +143,7 @@ class _DetailRow extends StatelessWidget {
       decoration: BoxDecoration(
         border: isLast
             ? null
-            : const Border(
+            : Border(
                 bottom: BorderSide(color: AppColors.border)),
       ),
       child: Row(

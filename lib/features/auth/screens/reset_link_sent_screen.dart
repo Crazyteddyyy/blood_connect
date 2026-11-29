@@ -28,7 +28,7 @@ class ResetLinkSentScreen extends StatelessWidget {
                   color: AppColors.successLight,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.mark_email_read_outlined,
                   color: AppColors.success,
                   size: 44,
@@ -36,7 +36,7 @@ class ResetLinkSentScreen extends StatelessWidget {
               ),
               const SizedBox(height: 32),
 
-              const Text(
+              Text(
                 'Check your inbox',
                 style: TextStyle(
                   fontFamily: 'Inter',
@@ -50,7 +50,7 @@ class ResetLinkSentScreen extends StatelessWidget {
               Text(
                 'We sent a password reset link to\n$email',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 15,
                   color: AppColors.textSecondary,
@@ -58,7 +58,7 @@ class ResetLinkSentScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'The link expires in 30 minutes.',
                 textAlign: TextAlign.center,
                 style: TextStyle(

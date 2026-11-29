@@ -13,8 +13,8 @@ class PanelHeader extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFF1F1), Color(0xFFFFE3E3)],
+        gradient: LinearGradient(
+          colors: [AppColors.tableHeader, AppColors.errorLight],
         ),
         border: Border.all(color: AppColors.errorBorder),
         borderRadius: BorderRadius.circular(16),

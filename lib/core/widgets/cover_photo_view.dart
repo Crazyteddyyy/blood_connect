@@ -1,7 +1,8 @@
-import 'dart:typed_data';
+﻿import 'dart:typed_data';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import '../theme/app_colors.dart';
 
 /// Shows a whole photo, centered, inside a box of any shape.
 ///
@@ -19,7 +20,7 @@ class CoverPhotoView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget broken(BuildContext c, Object e, StackTrace? s) =>
-        errorBuilder?.call(c) ?? const ColoredBox(color: Color(0xFFE5E7EB));
+        errorBuilder?.call(c) ?? ColoredBox(color: AppColors.border);
 
     return Stack(
       fit: StackFit.expand,

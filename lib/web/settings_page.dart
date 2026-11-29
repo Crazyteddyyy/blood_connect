@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/theme/app_colors.dart';
 import '../core/utils/validators.dart';
 import '../core/widgets/confirmation_dialog.dart';
+import '../core/widgets/theme_mode_picker.dart';
 import '../features/auth/auth_provider.dart';
 import 'widgets/page_banner.dart';
 
@@ -88,9 +89,21 @@ class SettingsPage extends StatelessWidget {
                 onTap: () => _changePassword(context),
               ),
               const Divider(height: 1),
+              const ListTile(
+                leading: Icon(Icons.dark_mode_outlined),
+                title: Text('Appearance'),
+                subtitle: Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: ThemeModePicker(),
+                  ),
+                ),
+              ),
+              const Divider(height: 1),
               ListTile(
-                leading: const Icon(Icons.logout, color: AppColors.error),
-                title: const Text(
+                leading: Icon(Icons.logout, color: AppColors.error),
+                title: Text(
                   'Log Out',
                   style: TextStyle(color: AppColors.error),
                 ),
@@ -195,7 +208,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(_error!,
-                      style: const TextStyle(color: AppColors.error)),
+                      style: TextStyle(color: AppColors.error)),
                 ),
             ],
           ),

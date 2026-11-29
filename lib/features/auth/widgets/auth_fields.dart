@@ -12,7 +12,7 @@ class AuthLabel extends StatelessWidget {
         padding: const EdgeInsets.only(left: 4, bottom: 8),
         child: Text(
           text,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: 'Inter',
             fontSize: 14,
             fontWeight: FontWeight.w600,
@@ -34,13 +34,13 @@ OutlineInputBorder _border(Color c, [double w = 1]) => OutlineInputBorder(
 InputDecoration authFieldDecoration({String? hint, Widget? suffix}) =>
     InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(
+      hintStyle: TextStyle(
         fontFamily: 'Inter',
         fontSize: 15,
         color: AppColors.textHint,
       ),
       filled: true,
-      fillColor: const Color(0xFFF2F2F5),
+      fillColor: AppColors.field,
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       suffixIcon: suffix,
       errorMaxLines: 2,

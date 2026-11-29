@@ -23,7 +23,7 @@ class SocialButton extends StatelessWidget {
       label: 'Continue with $label',
       child: Material(
         color: AppColors.surface,
-        shape: const CircleBorder(
+        shape: CircleBorder(
           side: BorderSide(color: AppColors.border),
         ),
         clipBehavior: Clip.antiAlias,

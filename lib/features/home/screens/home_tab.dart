@@ -37,7 +37,7 @@ class HomeTab extends StatelessWidget {
           // Greeting
           Text(
             'Hello, $name 👋',
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 22,
               fontWeight: FontWeight.w700,
@@ -45,7 +45,7 @@ class HomeTab extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Ready to save a life today?',
             style: TextStyle(
               fontFamily: 'Inter',
@@ -84,7 +84,7 @@ class HomeTab extends StatelessWidget {
           const SizedBox(height: 16),
 
           // Quick actions
-          const Text(
+          Text(
             'Quick Actions',
             style: TextStyle(
               fontFamily: 'Inter',
@@ -146,7 +146,7 @@ class HomeTab extends StatelessWidget {
           const SizedBox(height: 24),
 
           // Your impact: donor level + stats (counted like History and Profile)
-          const Text(
+          Text(
             'Your Impact',
             style: TextStyle(
               fontFamily: 'Inter',
@@ -169,7 +169,7 @@ class HomeTab extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'Nearby Centres',
                 style: TextStyle(
                   fontFamily: 'Inter',
@@ -181,7 +181,7 @@ class HomeTab extends StatelessWidget {
               TextButton(
                 onPressed: () =>
                     Navigator.pushNamed(context, AppConstants.routeNearbyMap),
-                child: const Text(
+                child: Text(
                   'View map',
                   style: TextStyle(
                     fontFamily: 'Inter',
@@ -224,7 +224,7 @@ class _EmergencyBanner extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             colors: [AppColors.primary, AppColors.primaryDark],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -382,7 +382,7 @@ class _Stat extends StatelessWidget {
         children: [
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 22,
               fontWeight: FontWeight.w700,
@@ -392,7 +392,7 @@ class _Stat extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 11,
               color: AppColors.textSecondary,

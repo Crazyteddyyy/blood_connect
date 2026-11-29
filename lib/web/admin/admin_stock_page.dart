@@ -114,7 +114,7 @@ class _AdminStockPageState extends State<AdminStockPage> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               admin.stockError!,
-              style: const TextStyle(color: AppColors.error),
+              style: TextStyle(color: AppColors.error),
             ),
           ),
         PageBanner(
@@ -129,7 +129,7 @@ class _AdminStockPageState extends State<AdminStockPage> {
           short == 0
               ? 'All 8 blood types are in good supply.'
               : '$short of 8 blood types are low or critical.',
-          style: const TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: AppColors.textSecondary),
         ),
         const SizedBox(height: 12),
         _section(
@@ -187,7 +187,7 @@ class _AdminStockPageState extends State<AdminStockPage> {
             ),
           ),
         ),
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(bottom: 12),
           child: Text(
             'Good is 15 or more units, Low is 5 to 14, Critical is under 5. '
@@ -200,7 +200,7 @@ class _AdminStockPageState extends State<AdminStockPage> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               admin.orderError!,
-              style: const TextStyle(color: AppColors.error),
+              style: TextStyle(color: AppColors.error),
             ),
           ),
         _section(
@@ -260,7 +260,7 @@ class _AdminStockPageState extends State<AdminStockPage> {
                   ),
                 ),
               if (answered.length > 10)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(12),
                   child: Text(
                     'Showing the latest 10.',
@@ -379,7 +379,7 @@ class _WaitingTile extends StatelessWidget {
                 ),
                 Text(
                   '${timeAgo(o.askedAt)}. In stock: $inStock.',
-                  style: const TextStyle(color: AppColors.textSecondary),
+                  style: TextStyle(color: AppColors.textSecondary),
                 ),
               ],
             ),

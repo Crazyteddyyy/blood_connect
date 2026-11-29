@@ -58,7 +58,7 @@ class BloodTypeTag extends StatelessWidget {
       ),
       child: Text(
         type,
-        style: const TextStyle(
+        style: TextStyle(
           fontWeight: FontWeight.w800,
           color: AppColors.primary,
         ),

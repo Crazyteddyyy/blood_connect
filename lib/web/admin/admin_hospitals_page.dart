@@ -192,17 +192,17 @@ class _AdminHospitalsPageState extends State<AdminHospitalsPage> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               admin.hospitalError!,
-              style: const TextStyle(color: AppColors.error),
+              style: TextStyle(color: AppColors.error),
             ),
           ),
         Text(
           '${admin.activeHospitalCount} of ${hospitals.length} active',
-          style: const TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: AppColors.textSecondary),
         ),
         const SizedBox(height: 12),
         _section(context, admin, active: true),
         _section(context, admin, active: false),
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(top: 12),
           child: Text(
             'Hospital staff cannot sign up on their own. You create the '
@@ -318,7 +318,7 @@ class _AddHospitalDialogState extends State<_AddHospitalDialog> {
                 padding: const EdgeInsets.only(top: 12),
                 child: Text(
                   _error!,
-                  style: const TextStyle(color: AppColors.error),
+                  style: TextStyle(color: AppColors.error),
                 ),
               ),
           ],

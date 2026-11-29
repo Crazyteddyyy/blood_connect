@@ -63,7 +63,7 @@ class StaffRail extends StatelessWidget {
                           fontWeight: FontWeight.w800, fontSize: 15)),
                   if (roleLabel != null)
                     Text(roleLabel!,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 11, color: AppColors.textSecondary)),
                 ],
               ),

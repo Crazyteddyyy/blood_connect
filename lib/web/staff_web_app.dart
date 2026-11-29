@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:provider/provider.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
+import '../core/theme/theme_controller.dart';
 import '../features/admin/admin_provider.dart';
 import '../features/admin/demo_data_seeder.dart';
 import '../features/admin/staff_account_creator.dart';
@@ -44,6 +46,10 @@ class StaffWebApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(
+          create: (_) => ThemeController(storage: const FlutterSecureStorage())
+            ..load(),
+        ),
+        ChangeNotifierProvider(
           create: (_) =>
               auth ??
               (AuthProvider(surface: AppSurface.web, backend: backend)
@@ -56,11 +62,16 @@ class StaffWebApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => hospital ?? HospitalProvider()),
         ChangeNotifierProvider(create: (_) => admin ?? AdminProvider()),
       ],
-      child: MaterialApp(
-        title: 'Blood Connect Staff',
-        debugShowCheckedModeBanner: false,
-        theme: _webTheme(),
-        home: const _AuthGate(),
+      child: Builder(
+        builder: (context) => ThemeScope(
+          controller: context.read<ThemeController>(),
+          builder: (context, _) => MaterialApp(
+            title: 'Blood Connect Staff',
+            debugShowCheckedModeBanner: false,
+            theme: _webTheme(),
+            home: const _AuthGate(),
+          ),
+        ),
       ),
     );
   }
@@ -75,7 +86,7 @@ class StaffWebApp extends StatelessWidget {
         (s ?? const ButtonStyle()).copyWith(minimumSize: size);
     return base.copyWith(
       // A light grey page, so the white cards stand out.
-      scaffoldBackgroundColor: const Color(0xFFF4F5F7),
+      scaffoldBackgroundColor: AppColors.pageBackground,
       textTheme: base.textTheme.copyWith(
         headlineSmall: base.textTheme.headlineSmall?.copyWith(
           fontWeight: FontWeight.w800,
@@ -85,8 +96,8 @@ class StaffWebApp extends StatelessWidget {
           fontWeight: FontWeight.w700,
         ),
       ),
-      navigationRailTheme: const NavigationRailThemeData(
-        backgroundColor: Colors.white,
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: AppColors.surface,
         elevation: 0,
         indicatorColor: AppColors.errorLight,
         indicatorShape: RoundedRectangleBorder(
@@ -100,26 +111,26 @@ class StaffWebApp extends StatelessWidget {
       ),
       dataTableTheme: DataTableThemeData(
         // A soft red header, and a light highlight on the row under the mouse.
-        headingRowColor: const WidgetStatePropertyAll(Color(0xFFFFF1F1)),
-        headingTextStyle: const TextStyle(
+        headingRowColor: WidgetStatePropertyAll(AppColors.tableHeader),
+        headingTextStyle: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w800,
             color: AppColors.primaryDark),
         dataRowColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.hovered)
-              ? const Color(0xFFFFF8F8)
+              ? AppColors.rowHover
               : null,
         ),
         dividerThickness: 0.6,
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: AppColors.errorBorder),
+          side: BorderSide(color: AppColors.errorBorder),
         ),
-        titleTextStyle: const TextStyle(
+        titleTextStyle: TextStyle(
           fontFamily: 'Inter',
           fontSize: 20,
           fontWeight: FontWeight.w800,
@@ -129,7 +140,7 @@ class StaffWebApp extends StatelessWidget {
       chipTheme: base.chipTheme.copyWith(
         selectedColor: AppColors.errorLight,
         checkmarkColor: AppColors.primary,
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: AppColors.border),
         secondarySelectedColor: AppColors.errorLight,
         labelStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
@@ -138,18 +149,18 @@ class StaffWebApp extends StatelessWidget {
           backgroundColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.selected)
                 ? AppColors.errorLight
-                : Colors.white,
+                : AppColors.surface,
           ),
           foregroundColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.selected)
                 ? AppColors.primary
                 : AppColors.textSecondary,
           ),
-          side: const WidgetStatePropertyAll(
+          side: WidgetStatePropertyAll(
               BorderSide(color: AppColors.errorBorder)),
         ),
       ),
-      dividerTheme: const DividerThemeData(color: AppColors.border),
+      dividerTheme: DividerThemeData(color: AppColors.border),
       elevatedButtonTheme:
           ElevatedButtonThemeData(style: compact(base.elevatedButtonTheme.style)),
       filledButtonTheme:

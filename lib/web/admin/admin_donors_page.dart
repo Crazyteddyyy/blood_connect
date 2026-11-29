@@ -126,7 +126,7 @@ class _AdminDonorsPageState extends State<AdminDonorsPage> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               admin.donorError!,
-              style: const TextStyle(color: AppColors.error),
+              style: TextStyle(color: AppColors.error),
             ),
           ),
         PageBanner(

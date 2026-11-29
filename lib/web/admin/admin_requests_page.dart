@@ -115,7 +115,7 @@ class _AdminRequestsPageState extends State<AdminRequestsPage> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               context.watch<AdminProvider>().requestError!,
-              style: const TextStyle(color: AppColors.error),
+              style: TextStyle(color: AppColors.error),
             ),
           ),
         PageBanner(
@@ -139,11 +139,11 @@ class _AdminRequestsPageState extends State<AdminRequestsPage> {
         const SizedBox(height: 12),
         Text(
           '${admin.totalRequests} requests',
-          style: const TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: AppColors.textSecondary),
         ),
         const SizedBox(height: 12),
         for (final s in RequestStatus.values) _section(admin, s),
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(top: 12),
           child: Text(
             'Click a request to see who is answering.',

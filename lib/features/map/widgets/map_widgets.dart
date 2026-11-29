@@ -139,11 +139,11 @@ class LocationPermissionPrompt extends StatelessWidget {
             Container(
               width: 80,
               height: 80,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.infoLight,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.location_on_outlined,
+              child: Icon(Icons.location_on_outlined,
                   size: 40, color: AppColors.info),
             ),
             const SizedBox(height: 20),

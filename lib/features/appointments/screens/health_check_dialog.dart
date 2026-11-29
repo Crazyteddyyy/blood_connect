@@ -76,7 +76,7 @@ class _HealthCheckDialogState extends State<HealthCheckDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Answer honestly. It keeps you and the patient safe. '
             'The centre staff make the final call.',
             style: TextStyle(color: AppColors.textSecondary),
@@ -131,7 +131,7 @@ class _HealthCheckDialogState extends State<HealthCheckDialog> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.info_outline,
+                Icon(Icons.info_outline,
                     size: 18, color: AppColors.warning),
                 const SizedBox(width: 8),
                 Expanded(
@@ -140,7 +140,7 @@ class _HealthCheckDialogState extends State<HealthCheckDialog> {
               ],
             ),
           ),
-        const Text(
+        Text(
           'Thank you for checking first. Your booking was not made.',
           style: TextStyle(color: AppColors.textSecondary),
         ),

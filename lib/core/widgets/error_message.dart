@@ -23,7 +23,7 @@ class ErrorMessage extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
+          Icon(
             Icons.error_outline,
             color: AppColors.error,
             size: 20,
@@ -35,7 +35,7 @@ class ErrorMessage extends StatelessWidget {
               children: [
                 Text(
                   message,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 14,
                     color: AppColors.error,
@@ -45,7 +45,7 @@ class ErrorMessage extends StatelessWidget {
                   const SizedBox(height: 8),
                   GestureDetector(
                     onTap: onRetry,
-                    child: const Text(
+                    child: Text(
                       'Try again',
                       style: TextStyle(
                         fontFamily: 'Inter',

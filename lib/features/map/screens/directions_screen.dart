@@ -481,7 +481,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                     width: 44,
                     height: 44,
                     alignment: Alignment.topCenter,
-                    child: const Icon(
+                    child: Icon(
                       Icons.location_on,
                       size: 44,
                       color: AppColors.primary,
@@ -579,7 +579,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
         ] else if (_error != null) ...[
           Row(
             children: [
-              const Icon(Icons.error_outline, color: AppColors.error, size: 20),
+              Icon(Icons.error_outline, color: AppColors.error, size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(_error!,
@@ -648,7 +648,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
           onPressed: _end,
           style: OutlinedButton.styleFrom(
             foregroundColor: AppColors.error,
-            side: const BorderSide(color: AppColors.error),
+            side: BorderSide(color: AppColors.error),
             minimumSize: const Size(88, 44),
           ),
           child: const Text('End'),
@@ -661,7 +661,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Icon(Icons.check_circle, color: AppColors.success, size: 48),
+        Icon(Icons.check_circle, color: AppColors.success, size: 48),
         const SizedBox(height: 8),
         Text("You've arrived",
             textAlign: TextAlign.center, style: AppTextStyles.headlineLarge),

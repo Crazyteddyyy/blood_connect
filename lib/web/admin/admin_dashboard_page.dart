@@ -116,7 +116,7 @@ class AdminDashboardPage extends StatelessWidget {
         _Section(
           title: 'Needs attention',
           child: attention.isEmpty
-              ? const ListTile(
+              ? ListTile(
                   leading: Icon(Icons.check_circle, color: AppColors.success),
                   title: Text('All clear'),
                   subtitle: Text('Nothing needs you right now.'),

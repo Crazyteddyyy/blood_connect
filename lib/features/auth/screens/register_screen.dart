@@ -53,7 +53,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       helpText: 'Date of Birth',
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.light(primary: AppColors.primary),
+          colorScheme: ColorScheme.light(primary: AppColors.primary),
         ),
         child: child!,
       ),
@@ -129,7 +129,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     row(
-                      const Text(
+                      Text(
                         'Sign up',
                         style: TextStyle(
                           fontFamily: 'Inter',
@@ -219,7 +219,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 isExpanded: true,
                                 decoration: authFieldDecoration(hint: 'Select'),
                                 borderRadius: BorderRadius.circular(16),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: 'Inter',
                                   fontSize: 15,
                                   color: AppColors.textPrimary,
@@ -323,7 +323,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         child: Wrap(
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            const Text(
+                            Text(
                               'Already have an account? ',
                               style: TextStyle(
                                 fontFamily: 'Inter',
@@ -333,7 +333,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                             GestureDetector(
                               onTap: () => Navigator.maybePop(context),
-                              child: const Padding(
+                              child: Padding(
                                 padding: EdgeInsets.symmetric(vertical: 8),
                                 child: Text(
                                   'Log in',

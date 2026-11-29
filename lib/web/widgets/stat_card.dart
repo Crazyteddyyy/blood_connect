@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 
@@ -8,7 +8,7 @@ class StatCard extends StatelessWidget {
   final String label;
   final String value;
   final IconData? icon;
-  final Color color;
+  final Color? color;
   final VoidCallback? onTap;
 
   const StatCard({
@@ -16,12 +16,13 @@ class StatCard extends StatelessWidget {
     required this.label,
     required this.value,
     this.icon,
-    this.color = AppColors.primary,
+    this.color,
     this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final color = this.color ?? AppColors.primary;
     return SizedBox(
       width: 230,
       child: Card(
@@ -47,7 +48,7 @@ class StatCard extends StatelessWidget {
                                   fontWeight: FontWeight.w800)),
                       const SizedBox(height: 4),
                       Text(label,
-                          style: const TextStyle(
+                          style: TextStyle(
                               color: AppColors.textSecondary, fontSize: 13)),
                     ],
                   ),

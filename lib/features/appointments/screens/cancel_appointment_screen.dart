@@ -91,7 +91,7 @@ class _CancelAppointmentScreenState extends State<CancelAppointmentScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.block_rounded,
+                  Icon(Icons.block_rounded,
                       color: AppColors.primary, size: 18),
                   const SizedBox(width: 10),
                   Expanded(
@@ -129,18 +129,18 @@ class _CancelAppointmentScreenState extends State<CancelAppointmentScreen> {
               initialValue: _reason,
               decoration: InputDecoration(
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: AppColors.surface,
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                 border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.border)),
+                    borderSide: BorderSide(color: AppColors.border)),
                 enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.border)),
+                    borderSide: BorderSide(color: AppColors.border)),
                 focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(
+                    borderSide: BorderSide(
                         color: AppColors.primary, width: 1.5)),
               ),
               items: _reasons
@@ -157,9 +157,9 @@ class _CancelAppointmentScreenState extends State<CancelAppointmentScreen> {
                   : () => _confirm(appt),
               style: OutlinedButton.styleFrom(
                 side: const BorderSide(color: Color(0xFFC62828)),
-                foregroundColor: const Color(0xFFC62828),
+                foregroundColor: AppColors.error,
                 disabledForegroundColor:
-                    const Color(0xFFC62828).withValues(alpha: 0.4),
+                    AppColors.error.withValues(alpha: 0.4),
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 textStyle: AppTextStyles.labelLarge,
               ),

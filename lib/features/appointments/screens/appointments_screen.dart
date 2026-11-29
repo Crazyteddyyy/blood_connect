@@ -44,7 +44,7 @@ class AppointmentsScreen extends StatelessWidget {
         automaticallyImplyLeading: false,
         backgroundColor: AppColors.surface,
         centerTitle: false,
-        title: const Text(
+        title: Text(
           'Appointments',
           style: TextStyle(
             fontFamily: _font,
@@ -118,7 +118,7 @@ class _NextUpCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           colors: [AppColors.primary, AppColors.primaryDark],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -149,12 +149,12 @@ class _NextUpCard extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.schedule,
+                    Icon(Icons.schedule,
                         size: 13, color: AppColors.primary),
                     const SizedBox(width: 4),
                     Text(
                       countdownLabel(a.dateTime),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: _font,
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
@@ -329,7 +329,7 @@ class _DateTile extends StatelessWidget {
         children: [
           Text(
             month,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: _font,
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -339,7 +339,7 @@ class _DateTile extends StatelessWidget {
           ),
           Text(
             '${date.day}',
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: _font,
               fontSize: 24,
               fontWeight: FontWeight.w800,
@@ -439,7 +439,7 @@ class _GetReadyCardState extends State<_GetReadyCard> {
               const Spacer(),
               Text(
                 '$count of ${_items.length} done',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: _font,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -455,7 +455,7 @@ class _GetReadyCardState extends State<_GetReadyCard> {
               value: count / _items.length,
               minHeight: 6,
               backgroundColor: AppColors.divider,
-              valueColor: const AlwaysStoppedAnimation(AppColors.success),
+              valueColor: AlwaysStoppedAnimation(AppColors.success),
             ),
           ),
           const SizedBox(height: 4),
@@ -552,7 +552,7 @@ class _BookTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.errorBorder),
           ),
-          child: const Row(
+          child: Row(
             children: [
               CircleAvatar(
                 radius: 18,
@@ -610,15 +610,15 @@ class _EmptyUpcoming extends StatelessWidget {
           Container(
             width: 72,
             height: 72,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.errorLight,
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.event_available,
+            child: Icon(Icons.event_available,
                 size: 34, color: AppColors.primary),
           ),
           const SizedBox(height: 14),
-          const Text(
+          Text(
             'No upcoming appointment',
             style: TextStyle(
               fontFamily: _font,
@@ -628,7 +628,7 @@ class _EmptyUpcoming extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'One donation can save up to 3 lives.',
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -726,7 +726,7 @@ class _ApptCard extends StatelessWidget {
                         a.centreName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: _font,
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -737,7 +737,7 @@ class _ApptCard extends StatelessWidget {
                       Text(
                         '${weekdayDate(a.dateTime)} ${a.dateTime.year} · '
                         '${timeLabel(a.dateTime)}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: _font,
                           fontSize: 12,
                           color: AppColors.textSecondary,
@@ -758,7 +758,7 @@ class _ApptCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 _StatusBadge(a.status),
-                const Icon(Icons.chevron_right, color: AppColors.textHint),
+                Icon(Icons.chevron_right, color: AppColors.textHint),
               ],
             ),
           ),
@@ -821,7 +821,7 @@ class _Header extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: _font,
               fontSize: 16,
               fontWeight: FontWeight.w700,
@@ -846,7 +846,7 @@ class _Note extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: _font,
           fontSize: 13,
           color: AppColors.textSecondary,

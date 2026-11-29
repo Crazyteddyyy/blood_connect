@@ -428,7 +428,7 @@ class _CentreTile extends StatelessWidget {
                   color: AppColors.errorLight,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.local_hospital_outlined,
+                child: Icon(Icons.local_hospital_outlined,
                     color: AppColors.primary, size: 22),
               ),
               const SizedBox(width: 12),
@@ -452,7 +452,7 @@ class _CentreTile extends StatelessWidget {
               IconButton(
                 tooltip: 'Directions',
                 onPressed: onDirections,
-                icon: const Icon(Icons.directions, color: AppColors.primary),
+                icon: Icon(Icons.directions, color: AppColors.primary),
               ),
             ],
           ),

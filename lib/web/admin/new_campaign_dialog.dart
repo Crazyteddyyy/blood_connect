@@ -181,13 +181,13 @@ class _NewCampaignDialogState extends State<NewCampaignDialog> {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   _days == 1 ? 'One day only.' : 'Ends ${weekdayDate(_end)}.',
-                  style: const TextStyle(color: AppColors.textSecondary),
+                  style: TextStyle(color: AppColors.textSecondary),
                 ),
               ),
               const SizedBox(height: 16),
               Text('Blood types needed',
                   style: Theme.of(context).textTheme.labelLarge),
-              const Text('Pick none to ask for any type.',
+              Text('Pick none to ask for any type.',
                   style: TextStyle(color: AppColors.textSecondary)),
               const SizedBox(height: 8),
               Wrap(
@@ -246,7 +246,7 @@ class _NewCampaignDialogState extends State<NewCampaignDialog> {
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(_error!,
-                      style: const TextStyle(color: AppColors.error)),
+                      style: TextStyle(color: AppColors.error)),
                 ),
             ],
           ),
