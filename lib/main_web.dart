@@ -15,6 +15,7 @@ import 'data/hospital/firestore_donor_directory.dart';
 import 'data/requests/firestore_request_repository.dart';
 import 'features/hospital/hospital_provider.dart';
 import 'features/admin/admin_provider.dart';
+import 'features/admin/demo_data_seeder.dart';
 import 'firebase_options.dart';
 import 'web/staff_web_app.dart';
 
@@ -30,7 +31,8 @@ Future<void> main() async {
     StaffWebApp(
       backend: FirebaseAuthBackend(),
       staffCreator: FirebaseStaffCreator(),
-      demoSeeder: FirebaseDemoSeeder(),
+      // Only in development builds. The live site has no Demo data menu.
+      demoSeeder: kDemoTools ? FirebaseDemoSeeder() : null,
       admin: AdminProvider(
         hospitalRepository: FirestoreHospitalRepository(),
         requestRepository: requests,

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/widgets/confirmation_dialog.dart';
-import '../../data/demo/demo_donors.dart';
 import '../../features/admin/demo_data_seeder.dart';
 
 /// A "Demo data" button for the Donors page: fills the database with pretend
@@ -19,11 +18,11 @@ class DemoDataMenu extends StatelessWidget {
       context,
       title: load ? 'Load demo data?' : 'Remove demo data?',
       message: load
-          ? 'This fills your real database with ${demoDonors.length} pretend '
+          ? 'This fills your real database with ${seeder.donorCount} pretend '
                 'donors (with logins and photos), hospitals, blood stock, '
                 'emergency requests, campaigns with pictures, and '
                 'appointments. The donors all use the password '
-                '$demoPassword. It takes a few minutes.'
+                '${seeder.password}. It takes a few minutes.'
           : 'This deletes the pretend donors, their logins, and everything '
                 'made for the demo. Real accounts and real data are not '
                 'touched.',

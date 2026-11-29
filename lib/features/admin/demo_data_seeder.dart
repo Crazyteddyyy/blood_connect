@@ -1,3 +1,12 @@
+/// Whether the demo tools are in this build. They are on while developing
+/// (flutter run) and off in a release build, so the live website has no Demo
+/// data menu and no demo password inside it. To keep them in a release build,
+/// build with --dart-define=DEMO_TOOLS=true.
+const bool kDemoTools = bool.fromEnvironment(
+  'DEMO_TOOLS',
+  defaultValue: !bool.fromEnvironment('dart.vm.product'),
+);
+
 /// What happened when demo data was loaded or removed.
 class DemoSeedResult {
   /// Donors made (or removed) now.
@@ -30,6 +39,11 @@ abstract class DemoDataSeeder {
   /// False when there is no real database (tests, offline work).
   bool get isAvailable;
 
+  /// How many pretend donors [load] makes, and the password they all use.
+  /// The menu shows them, so the web code need not hold them itself.
+  int get donorCount;
+  String get password;
+
   /// Makes the donors (with logins and photos), hospitals, blood stock,
   /// emergency requests with replies, campaigns with covers, and appointments.
   Future<DemoSeedResult> load({void Function(String, int, int)? onProgress});
@@ -44,6 +58,12 @@ class NoDemoDataSeeder implements DemoDataSeeder {
 
   @override
   bool get isAvailable => false;
+
+  @override
+  int get donorCount => 0;
+
+  @override
+  String get password => '';
 
   @override
   Future<DemoSeedResult> load({

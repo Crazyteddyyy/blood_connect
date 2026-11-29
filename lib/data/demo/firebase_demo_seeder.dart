@@ -44,6 +44,12 @@ class FirebaseDemoSeeder implements DemoDataSeeder {
   @override
   bool get isAvailable => true;
 
+  @override
+  int get donorCount => demoDonors.length;
+
+  @override
+  String get password => demoPassword;
+
   Future<void> _ready() async {
     if (_auth != null && _donorDb != null) return;
     FirebaseApp app;
