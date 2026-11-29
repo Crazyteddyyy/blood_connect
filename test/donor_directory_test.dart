@@ -99,7 +99,6 @@ void main() {
 
     await repo.recordDonation(
       user.id,
-      count: 1,
       at: DateTime(2026, 11, 1),
       type: DonationType.plasma,
     );

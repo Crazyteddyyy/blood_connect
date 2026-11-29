@@ -1,5 +1,5 @@
 import { describe, it, before, beforeEach, after } from 'node:test';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp, increment } from 'firebase/firestore';
 import { startEnv, reset, as, anon, ok, no } from './helpers.js';
 
 let env;
@@ -115,4 +115,13 @@ describe('users: deleting', () => {
     no(deleteDoc(doc(anon(env), 'users', 'donor-1'))));
   it('a donor cannot delete a demo donor', () =>
     no(deleteDoc(doc(as(env, 'donor-1'), 'users', 'demo-donor'))));
+});
+
+describe('users: donation count', () => {
+  it('an admin can add one with an increment', () =>
+    ok(updateDoc(doc(as(env, 'admin-1'), 'users', 'donor-1'), { donationCount: increment(1) })));
+  it('a donor cannot raise their own count', () =>
+    no(updateDoc(doc(as(env, 'donor-1'), 'users', 'donor-1'), { donationCount: increment(1) })));
+  it('hospital staff cannot change it', () =>
+    no(updateDoc(doc(as(env, 'staff-hkl'), 'users', 'donor-1'), { donationCount: increment(1) })));
 });

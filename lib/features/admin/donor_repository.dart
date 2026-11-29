@@ -1,4 +1,4 @@
-﻿import '../appointments/appointment_model.dart';
+import '../appointments/appointment_model.dart';
 import 'admin_models.dart';
 
 /// Where the admin's donor list is kept.
@@ -15,11 +15,14 @@ abstract class DonorRepository {
   /// Deletes the donor's profile, public record and campaign joins.
   Future<void> remove(String donorId);
 
-  /// Saves the result of a donation: how many, when, and what kind.
+  /// Saves a donation: adds one to the donor's count, and records when and what
+  /// kind. Adding is done by the server, so two admins at once cannot lose a
+  /// count. With [appointmentId], the booking is marked completed in the same
+  /// step, and nothing is added if it was already completed.
   Future<void> recordDonation(
     String donorId, {
-    required int count,
     required DateTime at,
     required DonationType type,
+    String? appointmentId,
   });
 }

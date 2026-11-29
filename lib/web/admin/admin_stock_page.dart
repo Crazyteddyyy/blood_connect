@@ -63,6 +63,17 @@ class _AdminStockPageState extends State<AdminStockPage> {
     );
   }
 
+  void _step(BuildContext context, BankStock s, int change) {
+    if (s.units + change < 0 || s.units + change > AdminProvider.maxStockUnits) {
+      return;
+    }
+    context.read<AdminProvider>().adjustStock(
+      s.bloodGroup,
+      change,
+      by: _admin(context),
+    );
+  }
+
   void _say(BuildContext context, String message) =>
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -165,13 +176,13 @@ class _AdminStockPageState extends State<AdminStockPage> {
                             IconButton(
                               tooltip: 'One less ${s.bloodGroup}',
                               onPressed: s.units > 0
-                                  ? () => _change(context, s, s.units - 1)
+                                  ? () => _step(context, s, -1)
                                   : null,
                               icon: const Icon(Icons.remove_circle_outline),
                             ),
                             IconButton(
                               tooltip: 'One more ${s.bloodGroup}',
-                              onPressed: () => _change(context, s, s.units + 1),
+                              onPressed: () => _step(context, s, 1),
                               icon: const Icon(Icons.add_circle_outline),
                             ),
                             TextButton(

@@ -47,13 +47,12 @@ void main() {
     await repo.setActive('d1', false);
     await repo.recordDonation(
       'd1',
-      count: 3,
       at: DateTime(2026, 11, 1),
       type: DonationType.platelets,
     );
     final d = (await repo.watch().first).single;
     expect(d.isActive, false);
-    expect(d.donationCount, 3);
+    expect(d.donationCount, 1);
     expect(d.lastDonation, DateTime(2026, 11, 1));
     expect(d.lastDonationType, DonationType.platelets);
     final raw = (await db.collection('users').doc('d1').get()).data()!;

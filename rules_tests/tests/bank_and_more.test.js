@@ -1,6 +1,6 @@
 import { describe, it, before, beforeEach, after } from 'node:test';
 import {
-  doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp,
+  doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, increment,
 } from 'firebase/firestore';
 import { startEnv, reset, as, anon, ok, no, ts, DAY, HOUR } from './helpers.js';
 
@@ -134,6 +134,14 @@ describe('blood stock', () => {
   it('only real blood types', () => no(stock('admin-1', { 'Z+': 3 })));
   it('only the stock document', () => no(stock('admin-1', { 'O+': 1 }, 'other')));
   it('hospital staff cannot change it', () => no(stock('staff-hkl', { 'O+': 1 })));
+  it('an admin can add units with an increment', () =>
+    ok(updateDoc(doc(as(env, 'admin-1'), 'bloodBank', 'stock'), { 'units.O+': increment(1) })));
+  it('an increment cannot take the units below 0', () =>
+    no(updateDoc(doc(as(env, 'admin-1'), 'bloodBank', 'stock'), { 'units.O+': increment(-11) })));
+  it('an increment cannot pass 9999', () =>
+    no(updateDoc(doc(as(env, 'admin-1'), 'bloodBank', 'stock'), { 'units.O+': increment(9999) })));
+  it('hospital staff cannot use an increment', () =>
+    no(updateDoc(doc(as(env, 'staff-hkl'), 'bloodBank', 'stock'), { 'units.O+': increment(1) })));
   it('it cannot be deleted', () =>
     no(deleteDoc(doc(as(env, 'admin-1'), 'bloodBank', 'stock'))));
 });

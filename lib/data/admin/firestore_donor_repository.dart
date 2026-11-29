@@ -80,14 +80,25 @@ class FirestoreDonorRepository implements DonorRepository {
   @override
   Future<void> recordDonation(
     String donorId, {
-    required int count,
     required DateTime at,
     required DonationType type,
+    String? appointmentId,
   }) async {
-    await _users.doc(donorId).update({
-      'donationCount': count,
-      'lastDonation': Timestamp.fromDate(at),
-      'lastDonationType': type.name,
+    // One transaction: the booking turns completed and the count goes up by
+    // one, or neither happens. A booking already completed adds nothing, so a
+    // second admin cannot count the same donation twice.
+    await _db.runTransaction((tx) async {
+      if (appointmentId != null) {
+        final ref = _db.collection('appointments').doc(appointmentId);
+        final a = await tx.get(ref);
+        if (a.data()?['status'] == 'completed') return;
+        tx.update(ref, {'status': 'completed'});
+      }
+      tx.update(_users.doc(donorId), {
+        'donationCount': FieldValue.increment(1),
+        'lastDonation': Timestamp.fromDate(at),
+        'lastDonationType': type.name,
+      });
     });
     await _syncDirectory(donorId);
   }

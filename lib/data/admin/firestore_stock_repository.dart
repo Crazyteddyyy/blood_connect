@@ -1,4 +1,4 @@
-﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../features/admin/stock_repository.dart';
 
@@ -24,6 +24,11 @@ class FirestoreStockRepository implements StockRepository {
               e.key as String: (e.value as num).toInt(),
         };
       });
+
+  @override
+  Future<void> adjust(String bloodGroup, int change) => _doc.set({
+        'units': {bloodGroup: FieldValue.increment(change)},
+      }, SetOptions(merge: true));
 
   @override
   Future<void> set(String bloodGroup, int units) => _doc.set({

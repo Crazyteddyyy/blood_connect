@@ -148,8 +148,10 @@ class AdminProvider extends ChangeNotifier {
   }
 
   void _saveOrder(Future<void>? write) {
-    write?.catchError((Object _) {
-      _orderError = 'Could not save. Check your connection and try again.';
+    write?.catchError((Object e) {
+      _orderError = e is OrderConflict
+          ? '${e.message} Nothing was changed.'
+          : 'Could not save. Check your connection and try again.';
       notifyListeners();
     });
   }
@@ -191,6 +193,30 @@ class AdminProvider extends ChangeNotifier {
   List<BankStock> get stock => [
         for (final t in BloodCompatibility.types) BankStock(t, _stock[t] ?? 0),
       ];
+
+  /// Adds [change] units to one type (negative takes away). The server does the
+  /// adding, so two admins pressing at once both count. Throws [ArgumentError]
+  /// for a bad type, or if the result would be below 0 or above the maximum.
+  void adjustStock(String bloodGroup, int change, {required String by}) {
+    final type = BloodCompatibility.normalize(bloodGroup);
+    if (type == null) {
+      throw ArgumentError.value(bloodGroup, 'bloodGroup', 'Not a blood type');
+    }
+    final before = _stock[type] ?? 0;
+    final after = before + change;
+    if (change == 0) return;
+    if (after < 0 || after > maxStockUnits) {
+      throw ArgumentError.value(
+          after, 'units', 'Must be 0 to $maxStockUnits');
+    }
+    _stock = {..._stock, type: after};
+    _stockRepo?.adjust(type, change).catchError((Object _) {
+      _stockError = 'Could not save. Check your connection and try again.';
+      notifyListeners();
+    });
+    _log('Stock $type: $before to $after units', by);
+    notifyListeners();
+  }
 
   /// Sets one type's units. Throws [ArgumentError] for a bad type or number.
   void setStock(String bloodGroup, int units, {required String by}) {
@@ -801,9 +827,9 @@ class AdminProvider extends ChangeNotifier {
     final when = a.dateTime.isAfter(now) ? now : a.dateTime;
     _saveDonor(_donorRepo?.recordDonation(
       d.id,
-      count: d.donationCount + 1,
       at: when,
       type: a.type,
+      appointmentId: a.id,
     ));
     _donors = [
       for (final x in _donors)
