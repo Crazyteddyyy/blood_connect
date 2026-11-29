@@ -33,6 +33,7 @@ dev_dependencies:
   firebase_auth_mocks: ^0.16.0
   fake_cloud_firestore: ^4.5.0
   mock_exceptions: ^0.8.2
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
@@ -53,3 +54,18 @@ flutter:
         - asset: assets/fonts/Inter_18pt-Bold.ttf
           weight: 700
 
+
+# The app icon. Run `dart run flutter_launcher_icons` after changing the
+# pictures in assets/icon.
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/app_icon.png"
+  adaptive_icon_background: "#C62828"
+  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+  remove_alpha_ios: true
+  web:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+    background_color: "#C62828"
+    theme_color: "#C62828"
