@@ -16,7 +16,7 @@ import 'appointment_repository.dart';
 /// list when it does not (tests, offline work).
 class AppointmentFeed extends ChangeNotifier {
   AppointmentFeed(this._repo, {DateTime Function()? clock})
-      : _now = clock ?? DateTime.now;
+    : _now = clock ?? DateTime.now;
 
   final AppointmentRepository _repo;
   final DateTime Function() _now;
@@ -42,19 +42,21 @@ class AppointmentFeed extends ChangeNotifier {
     _error = null;
     if (donor == null) return;
     // No notify here: this runs while the app is building.
-    _sub = _repo.watchForDonor(donor.id).listen(
-      (list) {
-        _all = list;
-        _loaded = true;
-        _error = null;
-        notifyListeners();
-      },
-      onError: (Object _) {
-        _loaded = true;
-        _error = 'Could not load your appointments.';
-        notifyListeners();
-      },
-    );
+    _sub = _repo
+        .watchForDonor(donor.id)
+        .listen(
+          (list) {
+            _all = list;
+            _loaded = true;
+            _error = null;
+            notifyListeners();
+          },
+          onError: (Object _) {
+            _loaded = true;
+            _error = 'Could not load your appointments.';
+            notifyListeners();
+          },
+        );
   }
 
   AppointmentModel _model(AdminAppointment a) {
@@ -77,15 +79,15 @@ class AppointmentFeed extends ChangeNotifier {
 
   /// Booked and still to come, soonest first.
   List<AppointmentModel> get upcoming => [
-        for (final a in _all)
-          if (a.status == AppointmentOutcome.confirmed) _model(a),
-      ]..sort((a, b) => a.dateTime.compareTo(b.dateTime));
+    for (final a in _all)
+      if (a.status == AppointmentOutcome.confirmed) _model(a),
+  ]..sort((a, b) => a.dateTime.compareTo(b.dateTime));
 
   /// Donations that happened, newest first.
   List<AppointmentModel> get past => [
-        for (final a in _all)
-          if (a.status == AppointmentOutcome.completed) _model(a),
-      ]..sort((a, b) => b.dateTime.compareTo(a.dateTime));
+    for (final a in _all)
+      if (a.status == AppointmentOutcome.completed) _model(a),
+  ]..sort((a, b) => b.dateTime.compareTo(a.dateTime));
 
   /// Volume of one donation, by type, for the History page.
   static const _volumeMl = {
@@ -97,18 +99,18 @@ class AppointmentFeed extends ChangeNotifier {
   /// Donations that happened (completed appointments), newest first. Feeds
   /// History, the rest-period countdown and the profile numbers.
   List<DonationRecord> get donations => [
-        for (final a in _all)
-          if (a.status == AppointmentOutcome.completed)
-            DonationRecord(
-              id: a.id,
-              centreName: CentreModel.byId(a.centreId)?.name ?? a.centreId,
-              centreAddress: CentreModel.byId(a.centreId)?.address ?? '',
-              dateTime: a.dateTime,
-              donationType: a.type,
-              volumeMl: _volumeMl[a.type]!,
-              bloodGroup: _donor?.bloodGroup ?? '',
-            ),
-      ]..sort((a, b) => b.dateTime.compareTo(a.dateTime));
+    for (final a in _all)
+      if (a.status == AppointmentOutcome.completed)
+        DonationRecord(
+          id: a.id,
+          centreName: CentreModel.byId(a.centreId)?.name ?? a.centreId,
+          centreAddress: CentreModel.byId(a.centreId)?.address ?? '',
+          dateTime: a.dateTime,
+          donationType: a.type,
+          volumeMl: _volumeMl[a.type]!,
+          bloodGroup: _donor?.bloodGroup ?? '',
+        ),
+  ]..sort((a, b) => b.dateTime.compareTo(a.dateTime));
 
   /// Books a slot. Returns the new appointment, or null (with [error] set).
   Future<AppointmentModel?> book(BookingRequest r) async {
@@ -116,6 +118,12 @@ class AppointmentFeed extends ChangeNotifier {
     if (donor == null) return null;
     if (!r.at.isAfter(_now())) {
       _error = 'Pick a time in the future.';
+      notifyListeners();
+      return null;
+    }
+    // One booking at a time. The server checks this again for certain.
+    if (upcoming.any((m) => m.dateTime.isAfter(_now()))) {
+      _error = _haveBooking;
       notifyListeners();
       return null;
     }
@@ -131,6 +139,14 @@ class AppointmentFeed extends ChangeNotifier {
       await _repo.book(a);
       _error = null;
       return _model(a);
+    } on AlreadyBooked {
+      _error = _haveBooking;
+      notifyListeners();
+      return null;
+    } on SlotFull {
+      _error = _slotFull;
+      notifyListeners();
+      return null;
     } catch (e) {
       _error = 'Could not book${_code(e)}. Please try again.';
       notifyListeners();
@@ -138,9 +154,14 @@ class AppointmentFeed extends ChangeNotifier {
     }
   }
 
+  static const _haveBooking =
+      'You already have an appointment coming up. '
+      'Change or cancel it first, then book a new one.';
+  static const _slotFull =
+      'That time is full. Please pick another time or day.';
+
   /// ' (permission-denied)' for a Firebase error, so a failure can be told apart.
-  static String _code(Object e) =>
-      e is FirebaseException ? ' (${e.code})' : '';
+  static String _code(Object e) => e is FirebaseException ? ' (${e.code})' : '';
 
   Future<bool> reschedule(String id, DateTime to) =>
       _change(() => _repo.reschedule(id, to));
@@ -153,8 +174,13 @@ class AppointmentFeed extends ChangeNotifier {
       await write();
       _error = null;
       return true;
+    } on SlotFull {
+      _error = _slotFull;
+      notifyListeners();
+      return false;
     } catch (e) {
-      _error = 'Could not save the change${_code(e)}. It may be too close to '
+      _error =
+          'Could not save the change${_code(e)}. It may be too close to '
           'the appointment. Please try again.';
       notifyListeners();
       return false;
@@ -169,8 +195,10 @@ class AppointmentFeed extends ChangeNotifier {
 }
 
 /// The live feed, or null when there is none (tests, offline work).
-AppointmentFeed? appointmentFeedOf(BuildContext context,
-    {bool listen = false}) {
+AppointmentFeed? appointmentFeedOf(
+  BuildContext context, {
+  bool listen = false,
+}) {
   try {
     return Provider.of<AppointmentFeed>(context, listen: listen);
   } on ProviderNotFoundException {
@@ -181,8 +209,11 @@ AppointmentFeed? appointmentFeedOf(BuildContext context,
 /// The donor's donations: real ones when the feed exists, otherwise
 /// [fallback] (the fixed list while working offline). Pass listen: false
 /// from a button handler.
-List<DonationRecord> donationsOf(BuildContext context,
-        {List<DonationRecord>? fallback, bool listen = true}) =>
+List<DonationRecord> donationsOf(
+  BuildContext context, {
+  List<DonationRecord>? fallback,
+  bool listen = true,
+}) =>
     appointmentFeedOf(context, listen: listen)?.donations ??
     fallback ??
     DonationRecord.mock;

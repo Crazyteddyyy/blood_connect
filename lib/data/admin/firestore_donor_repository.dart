@@ -92,7 +92,13 @@ class FirestoreDonorRepository implements DonorRepository {
         final ref = _db.collection('appointments').doc(appointmentId);
         final a = await tx.get(ref);
         if (a.data()?['status'] == 'completed') return;
+        // The donor may book again: free their booking lock.
+        final lockRef = _db.collection('bookingLocks').doc(donorId);
+        final lock = await tx.get(lockRef);
         tx.update(ref, {'status': 'completed'});
+        if (lock.data()?['appointmentId'] == appointmentId) {
+          tx.delete(lockRef);
+        }
       }
       tx.update(_users.doc(donorId), {
         'donationCount': FieldValue.increment(1),

@@ -234,8 +234,113 @@ service cloud.firestore {
           // ...or the joins of a donor whose profile was deleted.
           || !existsAfter(/databases/$(database)/documents/users/$(resource.data.donorId))));
     }
-    // Appointments. A donor books and changes their own, up to 48 hours before.
-    // Admins see all of them and record what happened.
+    // One booking at a time, and a limit on each time slot.
+    //
+    // bookingLocks/{donorId} points at the donor's current booking. It is made
+    // in the same batch as the booking, so a donor cannot hold two at once. A
+    // new lock may replace an old one only when the old booking is over,
+    // cancelled or done.
+    //
+    // appointmentSlots/{centreId}_{milliseconds} counts the bookings in one
+    // time slot, up to 5. A donor can raise it by 1 only for their own booking
+    // in the same batch, and lower it by 1 only when that booking is cancelled
+    // or moved.
+    function apptPath(id) {
+      return /databases/$(database)/documents/appointments/$(id);
+    }
+
+    function lockPath(uid) {
+      return /databases/$(database)/documents/bookingLocks/$(uid);
+    }
+
+    function slotKey(a) {
+      return a.centreId + '_' + string(a.dateTime.toMillis());
+    }
+
+    // The booking is over: gone, not confirmed any more, or its time passed.
+    function apptStale(id) {
+      return !exists(apptPath(id))
+        || get(apptPath(id)).data.status != 'confirmed'
+        || get(apptPath(id)).data.dateTime < request.time;
+    }
+
+    // This batch leaves the donor with a confirmed booking of their own.
+    function ownConfirmedAfter(id) {
+      return existsAfter(apptPath(id))
+        && getAfter(apptPath(id)).data.donorId == request.auth.uid
+        && getAfter(apptPath(id)).data.status == 'confirmed';
+    }
+
+    // This batch takes a place in [slotId] for the donor's new booking.
+    function claimsSlot(slotId) {
+      return existsAfter(lockPath(request.auth.uid))
+        && ownConfirmedAfter(getAfter(lockPath(request.auth.uid)).data.appointmentId)
+        && slotKey(getAfter(apptPath(
+            getAfter(lockPath(request.auth.uid)).data.appointmentId)).data) == slotId;
+    }
+
+    // This batch gives back a place in [slotId]: the donor's current booking
+    // sits there, and the batch cancels it or moves it.
+    function freesSlot(slotId) {
+      let lock = lockPath(request.auth.uid);
+      return exists(lock)
+        && exists(apptPath(get(lock).data.appointmentId))
+        && existsAfter(apptPath(get(lock).data.appointmentId))
+        && slotKey(get(apptPath(get(lock).data.appointmentId)).data) == slotId
+        && (getAfter(apptPath(get(lock).data.appointmentId)).data.status != 'confirmed'
+          || getAfter(apptPath(get(lock).data.appointmentId)).data.dateTime
+              != get(apptPath(get(lock).data.appointmentId)).data.dateTime);
+    }
+
+    match /bookingLocks/{donorId} {
+      allow read: if isOwner(donorId) || isAdmin();
+
+      allow create: if isActiveDonor() && isOwner(donorId)
+        && request.resource.data.keys().hasOnly(['appointmentId'])
+        && request.resource.data.appointmentId is string
+        && ownConfirmedAfter(request.resource.data.appointmentId);
+
+      allow update: if isActiveDonor() && isOwner(donorId)
+        && request.resource.data.keys().hasOnly(['appointmentId'])
+        && request.resource.data.appointmentId is string
+        && ownConfirmedAfter(request.resource.data.appointmentId)
+        && apptStale(resource.data.appointmentId);
+
+      // A donor frees their own lock when the booking is cancelled in the
+      // same batch, or was already over. An admin can free any.
+      allow delete: if isAdmin()
+        || (isOwner(donorId)
+          && (!existsAfter(apptPath(resource.data.appointmentId))
+            || getAfter(apptPath(resource.data.appointmentId)).data.status != 'confirmed'
+            || apptStale(resource.data.appointmentId)));
+    }
+
+    match /appointmentSlots/{slotId} {
+      allow read: if isActiveDonor() || isAdmin();
+
+      allow create: if isActiveDonor()
+        && request.resource.data.keys().hasOnly(['count'])
+        && request.resource.data.count == 1
+        && claimsSlot(slotId);
+
+      allow update: if (isActiveDonor()
+          && request.resource.data.keys().hasOnly(['count'])
+          && ((request.resource.data.count == resource.data.count + 1
+              && request.resource.data.count <= 5
+              && claimsSlot(slotId))
+            || (request.resource.data.count == resource.data.count - 1
+              && request.resource.data.count >= 0
+              && freesSlot(slotId))))
+        || (isAdmin()
+          && request.resource.data.keys().hasOnly(['count'])
+          && request.resource.data.count is int
+          && request.resource.data.count >= 0
+          && request.resource.data.count <= 5);
+
+      allow delete: if false;
+    }
+
+    // Appointments. A donor books and changes their own, up to 48 hours before.    // Admins see all of them and record what happened.
     match /appointments/{appointmentId} {
       allow read: if isAdmin()
         || (isActiveDonor() && resource.data.donorId == request.auth.uid);
@@ -252,7 +357,10 @@ service cloud.firestore {
         && request.resource.data.centreId is string
         && request.resource.data.type in ['wholeBlood', 'platelets', 'plasma']
         && request.resource.data.dateTime is timestamp
-        && request.resource.data.dateTime > request.time;
+        && request.resource.data.dateTime > request.time
+        // The same batch must hold the donor's booking lock: one at a time.
+        && existsAfter(lockPath(request.auth.uid))
+        && getAfter(lockPath(request.auth.uid)).data.appointmentId == appointmentId;
 
       // Pretend demo bookings (id starts with demo-) can be made by an admin,
       // in the past too, so the history and charts have something in them.

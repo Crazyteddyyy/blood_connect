@@ -1,5 +1,5 @@
 import { describe, it, before, beforeEach, after } from 'node:test';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch } from 'firebase/firestore';
 import { startEnv, reset, as, ok, no, ts, DAY, HOUR } from './helpers.js';
 
 let env;
@@ -21,8 +21,14 @@ describe('appointments', () => {
   }));
 
   describe('booking', () => {
-    const book = (uid, data, id = 'new') =>
-      setDoc(doc(as(env, uid), 'appointments', id), data);
+    // A booking comes with the donor's booking lock, in one batch.
+    const book = (uid, data, id = 'new') => {
+      const db = as(env, uid);
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'appointments', id), data);
+      batch.set(doc(db, 'bookingLocks', uid), { appointmentId: id });
+      return batch.commit();
+    };
     it('a donor can book for a future time', () => ok(book('donor-1', booking())));
     it('without the health check field too', () => {
       const data = booking();
