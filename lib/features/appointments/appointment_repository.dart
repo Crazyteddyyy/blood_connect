@@ -41,6 +41,11 @@ abstract class AppointmentRepository {
   /// One donor's own appointments.
   Stream<List<AdminAppointment>> watchForDonor(String donorId);
 
+  /// How many donors are booked in each time slot of [day] at [centreId], as
+  /// slot start (milliseconds since 1970) to count. A time missing from the
+  /// map has nobody booked. Changes live as others book.
+  Stream<Map<int, int>> watchSlots(String centreId, DateTime day);
+
   /// A new id no other appointment has.
   String newId();
 

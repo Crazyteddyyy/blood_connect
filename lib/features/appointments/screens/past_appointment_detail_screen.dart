@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../app/routes.dart';
@@ -9,8 +10,9 @@ class PastAppointmentDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appt = ModalRoute.of(context)!.settings.arguments as AppointmentModel?
-        ?? AppointmentModel.mockPast.first;
+    final appt =
+        ModalRoute.of(context)!.settings.arguments as AppointmentModel? ??
+        AppointmentModel.mockPast.first;
 
     final dateLabel =
         '${appt.dateTime.day} ${_monthFull(appt.dateTime.month)} ${appt.dateTime.year}';
@@ -34,30 +36,45 @@ class PastAppointmentDetailScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AppColors.successLight,
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.successBorder, width: 2),
+                    border: Border.all(
+                      color: AppColors.successBorder,
+                      width: 2,
+                    ),
                   ),
-                  child: Icon(Icons.check_rounded,
-                      color: AppColors.success, size: 36),
+                  child: Icon(
+                    Icons.check_rounded,
+                    color: AppColors.success,
+                    size: 36,
+                  ),
                 ),
                 const SizedBox(height: 12),
-                Text(dateLabel,
-                    style: AppTextStyles.displayMedium,
-                    textAlign: TextAlign.center),
-                Text('$weekday · $timeLabel',
-                    style: AppTextStyles.bodySmall,
-                    textAlign: TextAlign.center),
+                Text(
+                  dateLabel,
+                  style: AppTextStyles.displayMedium,
+                  textAlign: TextAlign.center,
+                ),
+                Text(
+                  '$weekday · $timeLabel',
+                  style: AppTextStyles.bodySmall,
+                  textAlign: TextAlign.center,
+                ),
                 const SizedBox(height: 10),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.successLight,
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: Text('Completed',
-                      style: AppTextStyles.labelSmall.copyWith(
-                          color: AppColors.success,
-                          fontWeight: FontWeight.w700)),
+                  child: Text(
+                    'Completed',
+                    style: AppTextStyles.labelSmall.copyWith(
+                      color: AppColors.success,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -67,16 +84,24 @@ class PastAppointmentDetailScreen extends StatelessWidget {
             Card(
               elevation: 1,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16)),
+                borderRadius: BorderRadius.circular(16),
+              ),
               child: Column(
                 children: [
                   _DetailRow('Location', appt.centreName),
                   _DetailRow('Donation Type', appt.donationType.label),
                   _DetailRow('Amount', '500 mL'),
-                  _DetailRow('Blood Type', appt.bloodGroup,
-                      valueColor: AppColors.primary),
-                  _DetailRow('Next Eligible', 'Now eligible ✅',
-                      valueColor: AppColors.success, isLast: true),
+                  _DetailRow(
+                    'Blood Type',
+                    appt.bloodGroup,
+                    valueColor: AppColors.primary,
+                  ),
+                  _DetailRow(
+                    'Next Eligible',
+                    'Now eligible ✅',
+                    valueColor: AppColors.success,
+                    isLast: true,
+                  ),
                 ],
               ),
             ),
@@ -103,9 +128,12 @@ class PastAppointmentDetailScreen extends StatelessWidget {
                 });
                 if (!found) Navigator.pushNamed(context, AppRoutes.history);
               },
-              child: Text('View in History',
-                  style: AppTextStyles.labelLarge
-                      .copyWith(color: AppColors.textSecondary)),
+              child: Text(
+                'View in History',
+                style: AppTextStyles.labelLarge.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
             ),
           ],
         ),
@@ -113,13 +141,32 @@ class PastAppointmentDetailScreen extends StatelessWidget {
     );
   }
 
-  static String _monthFull(int m) =>
-      ['', 'January', 'February', 'March', 'April', 'May', 'June',
-       'July', 'August', 'September', 'October', 'November', 'December'][m];
+  static String _monthFull(int m) => [
+    '',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ][m];
 
-  static String _weekday(int w) =>
-      ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
-       'Sunday'][w];
+  static String _weekday(int w) => [
+    '',
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ][w];
 
   static String _time12(DateTime dt) {
     final h = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
@@ -133,8 +180,12 @@ class _DetailRow extends StatelessWidget {
   final String value;
   final Color? valueColor;
   final bool isLast;
-  const _DetailRow(this.label, this.value,
-      {this.valueColor, this.isLast = false});
+  const _DetailRow(
+    this.label,
+    this.value, {
+    this.valueColor,
+    this.isLast = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -143,19 +194,24 @@ class _DetailRow extends StatelessWidget {
       decoration: BoxDecoration(
         border: isLast
             ? null
-            : Border(
-                bottom: BorderSide(color: AppColors.border)),
+            : Border(bottom: BorderSide(color: AppColors.border)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label,
-              style: AppTextStyles.bodySmall
-                  .copyWith(color: AppColors.textSecondary)),
-          Text(value,
-              style: AppTextStyles.labelMedium.copyWith(
-                  color: valueColor ?? AppColors.textPrimary,
-                  fontWeight: FontWeight.w600)),
+          Text(
+            label,
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+          Text(
+            value,
+            style: AppTextStyles.labelMedium.copyWith(
+              color: valueColor ?? AppColors.textPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ],
       ),
     );

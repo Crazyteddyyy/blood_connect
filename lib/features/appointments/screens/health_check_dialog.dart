@@ -41,7 +41,9 @@ class _HealthCheckDialogState extends State<HealthCheckDialog> {
   Widget build(BuildContext context) {
     final blocked = _blocked;
     return AlertDialog(
-      title: Text(blocked == null ? 'Quick health check' : 'Please wait a little'),
+      title: Text(
+        blocked == null ? 'Quick health check' : 'Please wait a little',
+      ),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
@@ -54,10 +56,7 @@ class _HealthCheckDialogState extends State<HealthCheckDialog> {
                 onPressed: () => Navigator.pop(context, false),
                 child: const Text('Cancel'),
               ),
-              FilledButton(
-                onPressed: _continue,
-                child: const Text('Continue'),
-              ),
+              FilledButton(onPressed: _continue, child: const Text('Continue')),
             ]
           : [
               TextButton(
@@ -73,37 +72,37 @@ class _HealthCheckDialogState extends State<HealthCheckDialog> {
   }
 
   Widget _questions() => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Answer honestly. It keeps you and the patient safe. '
-            'The centre staff make the final call.',
-            style: TextStyle(color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 8),
-          for (final q in HealthCheck.questions)
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(q.text, style: const TextStyle(fontSize: 14)),
-              subtitle: Text(
-                _yes.contains(q.id) ? 'Yes' : 'No',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: _yes.contains(q.id)
-                      ? AppColors.error
-                      : AppColors.textSecondary,
-                ),
-              ),
-              value: _yes.contains(q.id),
-              activeThumbColor: Colors.white,
-              activeTrackColor: AppColors.error,
-              onChanged: (v) => setState(() {
-                v ? _yes.add(q.id) : _yes.remove(q.id);
-              }),
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        'Answer honestly. It keeps you and the patient safe. '
+        'The centre staff make the final call.',
+        style: TextStyle(color: AppColors.textSecondary),
+      ),
+      const SizedBox(height: 8),
+      for (final q in HealthCheck.questions)
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(q.text, style: const TextStyle(fontSize: 14)),
+          subtitle: Text(
+            _yes.contains(q.id) ? 'Yes' : 'No',
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: _yes.contains(q.id)
+                  ? AppColors.error
+                  : AppColors.textSecondary,
             ),
-        ],
-      );
+          ),
+          value: _yes.contains(q.id),
+          activeThumbColor: Colors.white,
+          activeTrackColor: AppColors.error,
+          onChanged: (v) => setState(() {
+            v ? _yes.add(q.id) : _yes.remove(q.id);
+          }),
+        ),
+    ],
+  );
 
   Widget _result(HealthResult r) {
     final again = r.tryAgainOn!;
@@ -131,12 +130,9 @@ class _HealthCheckDialogState extends State<HealthCheckDialog> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.info_outline,
-                    size: 18, color: AppColors.warning),
+                Icon(Icons.info_outline, size: 18, color: AppColors.warning),
                 const SizedBox(width: 8),
-                Expanded(
-                  child: Text('${q.hint} (about ${q.waitDays} days)'),
-                ),
+                Expanded(child: Text('${q.hint} (about ${q.waitDays} days)')),
               ],
             ),
           ),

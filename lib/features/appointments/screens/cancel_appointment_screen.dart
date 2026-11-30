@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../appointment_feed.dart';
@@ -8,7 +9,8 @@ class CancelAppointmentScreen extends StatefulWidget {
   const CancelAppointmentScreen({super.key});
 
   @override
-  State<CancelAppointmentScreen> createState() => _CancelAppointmentScreenState();
+  State<CancelAppointmentScreen> createState() =>
+      _CancelAppointmentScreenState();
 }
 
 class _CancelAppointmentScreenState extends State<CancelAppointmentScreen> {
@@ -35,8 +37,9 @@ class _CancelAppointmentScreenState extends State<CancelAppointmentScreen> {
       if (!mounted) return;
       setState(() => _busy = false);
       if (!ok) {
-        messenger.showSnackBar(SnackBar(
-            content: Text(feed.error ?? 'Could not cancel.')));
+        messenger.showSnackBar(
+          SnackBar(content: Text(feed.error ?? 'Could not cancel.')),
+        );
         return;
       }
     }
@@ -46,8 +49,9 @@ class _CancelAppointmentScreenState extends State<CancelAppointmentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final appt = ModalRoute.of(context)!.settings.arguments as AppointmentModel?
-        ?? AppointmentModel.mockUpcoming.first;
+    final appt =
+        ModalRoute.of(context)!.settings.arguments as AppointmentModel? ??
+        AppointmentModel.mockUpcoming.first;
 
     final dateLabel =
         '${appt.dateTime.day} ${_monthShort(appt.dateTime.month)} ${appt.dateTime.year}';
@@ -64,13 +68,18 @@ class _CancelAppointmentScreenState extends State<CancelAppointmentScreen> {
             // Icon + heading
             const SizedBox(height: 8),
             const Center(
-              child: Icon(Icons.warning_amber_rounded,
-                  size: 56, color: Color(0xFFE65100)),
+              child: Icon(
+                Icons.warning_amber_rounded,
+                size: 56,
+                color: Color(0xFFE65100),
+              ),
             ),
             const SizedBox(height: 12),
-            Text('Cancel this appointment?',
-                style: AppTextStyles.headlineMedium,
-                textAlign: TextAlign.center),
+            Text(
+              'Cancel this appointment?',
+              style: AppTextStyles.headlineMedium,
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 6),
             Text(
               '${appt.centreName} · $dateLabel · $timeLabel',
@@ -91,23 +100,26 @@ class _CancelAppointmentScreenState extends State<CancelAppointmentScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.block_rounded,
-                      color: AppColors.primary, size: 18),
+                  Icon(Icons.block_rounded, color: AppColors.primary, size: 18),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('48-Hour Policy',
-                            style: AppTextStyles.labelMedium.copyWith(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.w700)),
+                        Text(
+                          '48-Hour Policy',
+                          style: AppTextStyles.labelMedium.copyWith(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                         const SizedBox(height: 2),
                         Text(
                           'Cancellations within 48 hours of the appointment are not permitted. '
                           'After cancellation, the slot is freed for another donor.',
-                          style: AppTextStyles.bodySmall
-                              .copyWith(color: AppColors.textSecondary),
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ],
                     ),
@@ -119,29 +131,36 @@ class _CancelAppointmentScreenState extends State<CancelAppointmentScreen> {
             // Reason
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
-              child: Text('REASON FOR CANCELLATION',
-                  style: AppTextStyles.labelSmall.copyWith(
-                      color: AppColors.textSecondary,
-                      letterSpacing: 0.3,
-                      fontWeight: FontWeight.w600)),
+              child: Text(
+                'REASON FOR CANCELLATION',
+                style: AppTextStyles.labelSmall.copyWith(
+                  color: AppColors.textSecondary,
+                  letterSpacing: 0.3,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
             DropdownButtonFormField<String>(
               initialValue: _reason,
               decoration: InputDecoration(
                 filled: true,
                 fillColor: AppColors.surface,
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 14,
+                ),
                 border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: AppColors.border)),
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: AppColors.border),
+                ),
                 enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: AppColors.border)),
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: AppColors.border),
+                ),
                 focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(
-                        color: AppColors.primary, width: 1.5)),
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+                ),
               ),
               items: _reasons
                   .map((r) => DropdownMenuItem(value: r, child: Text(r)))
@@ -158,8 +177,7 @@ class _CancelAppointmentScreenState extends State<CancelAppointmentScreen> {
               style: OutlinedButton.styleFrom(
                 side: const BorderSide(color: Color(0xFFC62828)),
                 foregroundColor: AppColors.error,
-                disabledForegroundColor:
-                    AppColors.error.withValues(alpha: 0.4),
+                disabledForegroundColor: AppColors.error.withValues(alpha: 0.4),
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 textStyle: AppTextStyles.labelLarge,
               ),
@@ -186,7 +204,19 @@ class _CancelAppointmentScreenState extends State<CancelAppointmentScreen> {
     return '$h:$m ${dt.hour < 12 ? 'AM' : 'PM'}';
   }
 
-  static String _monthShort(int m) =>
-      ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m];
+  static String _monthShort(int m) => [
+    '',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ][m];
 }

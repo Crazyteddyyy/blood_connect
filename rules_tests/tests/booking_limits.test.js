@@ -1,5 +1,7 @@
 import { describe, it, before, beforeEach, after } from 'node:test';
-import { doc, setDoc, updateDoc, deleteDoc, writeBatch } from 'firebase/firestore';
+import {
+  doc, setDoc, updateDoc, deleteDoc, writeBatch, collection, getDocs, query, where, documentId,
+} from 'firebase/firestore';
 import { startEnv, reset, as, ok, no, ts, DAY } from './helpers.js';
 
 let env;
@@ -169,6 +171,19 @@ describe('slot limit', () => {
     const { getDoc } = await import('firebase/firestore');
     await ok(getDoc(doc(as(env, 'donor-1'), 'appointmentSlots', slotId())));
     await no(getDoc(doc(as(env, 'staff-hkl'), 'appointmentSlots', slotId())));
+  });
+
+  it('a donor can list one centre and one day of slots', async () => {
+    await reset(env, { [`appointmentSlots/${slotId()}`]: { count: 2 } });
+    const q = query(collection(as(env, 'donor-1'), 'appointmentSlots'),
+      where(documentId(), '>=', `pdn_${WHEN - DAY}`),
+      where(documentId(), '<', `pdn_${WHEN + DAY}`));
+    await ok(getDocs(q));
+  });
+  it('hospital staff cannot list slots', async () => {
+    const q = query(collection(as(env, 'staff-hkl'), 'appointmentSlots'),
+      where(documentId(), '>=', 'pdn_0'));
+    await no(getDocs(q));
   });
 
   it('a slot is never deleted', async () => {

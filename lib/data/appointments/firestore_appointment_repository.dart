@@ -64,6 +64,29 @@ class FirestoreAppointmentRepository implements AppointmentRepository {
   CollectionReference<Map<String, dynamic>> get _locks =>
       _db.collection('bookingLocks');
 
+  @override
+  Stream<Map<int, int>> watchSlots(String centreId, DateTime day) {
+    // Slot ids are "centre_milliseconds", so one day is a range of ids.
+    final start = DateTime(day.year, day.month, day.day);
+    final end = start.add(const Duration(days: 1));
+    final from = AppointmentSlots.idFor(centreId, start);
+    final to = AppointmentSlots.idFor(centreId, end);
+    return _slots
+        .where(FieldPath.documentId, isGreaterThanOrEqualTo: from)
+        .where(FieldPath.documentId, isLessThan: to)
+        .snapshots()
+        .map((snap) {
+          final counts = <int, int>{};
+          for (final d in snap.docs) {
+            final ms = int.tryParse(d.id.split('_').last);
+            if (ms != null) {
+              counts[ms] = (d.data()['count'] as num?)?.toInt() ?? 0;
+            }
+          }
+          return counts;
+        });
+  }
+
   static int _count(DocumentSnapshot<Map<String, dynamic>> s) =>
       (s.data()?['count'] as num?)?.toInt() ?? 0;
 

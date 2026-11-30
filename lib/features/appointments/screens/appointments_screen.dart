@@ -30,10 +30,11 @@ class AppointmentsScreen extends StatelessWidget {
         body: const Center(child: CircularProgressIndicator()),
       );
     }
-    final up = (upcoming ?? feed?.upcoming ?? AppointmentModel.mockUpcoming)
-        .where((a) => a.status == AppointmentStatus.confirmed)
-        .toList()
-      ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
+    final up =
+        (upcoming ?? feed?.upcoming ?? AppointmentModel.mockUpcoming)
+            .where((a) => a.status == AppointmentStatus.confirmed)
+            .toList()
+          ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
     final done = (past ?? feed?.past ?? AppointmentModel.mockPast).toList()
       ..sort((a, b) => b.dateTime.compareTo(a.dateTime));
     final next = up.isEmpty ? null : up.first;
@@ -110,10 +111,10 @@ class _NextUpCard extends StatelessWidget {
         ?.id;
 
     void openDetail() => Navigator.pushNamed(
-          context,
-          AppRoutes.appointmentDetail,
-          arguments: {'appt': a, 'from': 'appointments'},
-        );
+      context,
+      AppRoutes.appointmentDetail,
+      arguments: {'appt': a, 'from': 'appointments'},
+    );
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -140,8 +141,10 @@ class _NextUpCard extends StatelessWidget {
               const _GlassPill(text: 'NEXT DONATION'),
               const Spacer(),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(99),
@@ -149,8 +152,7 @@ class _NextUpCard extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.schedule,
-                        size: 13, color: AppColors.primary),
+                    Icon(Icons.schedule, size: 13, color: AppColors.primary),
                     const SizedBox(width: 4),
                     Text(
                       countdownLabel(a.dateTime),
@@ -237,7 +239,7 @@ class _NextUpCard extends StatelessWidget {
                   child: Text(
                     a.canModify
                         ? 'You can change or cancel until '
-                            '${weekdayDate(deadline)}, ${timeLabel(deadline)}'
+                              '${weekdayDate(deadline)}, ${timeLabel(deadline)}'
                         : 'Less than 48 hours to go. Changes are closed.',
                     style: const TextStyle(
                       fontFamily: _font,
@@ -263,7 +265,8 @@ class _NextUpCard extends StatelessWidget {
                       backgroundColor: Colors.white,
                       foregroundColor: AppColors.primary,
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       textStyle: const TextStyle(
                         fontFamily: _font,
                         fontSize: 14,
@@ -290,7 +293,8 @@ class _NextUpCard extends StatelessWidget {
                         foregroundColor: Colors.white,
                         side: const BorderSide(color: Colors.white70),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                         textStyle: const TextStyle(
                           fontFamily: _font,
                           fontSize: 14,
@@ -420,7 +424,8 @@ class _GetReadyCardState extends State<_GetReadyCard> {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-            color: allDone ? AppColors.successBorder : AppColors.border),
+          color: allDone ? AppColors.successBorder : AppColors.border,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -465,7 +470,8 @@ class _GetReadyCardState extends State<_GetReadyCard> {
               label: _items[i].$2,
               done: _done.contains(i),
               onTap: () => setState(
-                  () => _done.contains(i) ? _done.remove(i) : _done.add(i)),
+                () => _done.contains(i) ? _done.remove(i) : _done.add(i),
+              ),
             ),
         ],
       ),
@@ -502,8 +508,11 @@ class _CheckRow extends StatelessWidget {
                 color: done ? AppColors.successLight : AppColors.infoLight,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon,
-                  size: 18, color: done ? AppColors.success : AppColors.info),
+              child: Icon(
+                icon,
+                size: 18,
+                color: done ? AppColors.success : AppColors.info,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -614,8 +623,11 @@ class _EmptyUpcoming extends StatelessWidget {
               color: AppColors.errorLight,
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.event_available,
-                size: 34, color: AppColors.primary),
+            child: Icon(
+              Icons.event_available,
+              size: 34,
+              color: AppColors.primary,
+            ),
           ),
           const SizedBox(height: 14),
           Text(
@@ -646,7 +658,8 @@ class _EmptyUpcoming extends StatelessWidget {
                   Navigator.pushNamed(context, AppRoutes.bookAppointment),
               style: FilledButton.styleFrom(
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14)),
+                  borderRadius: BorderRadius.circular(14),
+                ),
                 textStyle: const TextStyle(
                   fontFamily: _font,
                   fontSize: 15,
@@ -672,10 +685,10 @@ class _ApptCard extends StatelessWidget {
 
   /// Same colours as the History timeline.
   static Color _typeColor(DonationType t) => switch (t) {
-        DonationType.wholeBlood => AppColors.primary,
-        DonationType.platelets => AppColors.info,
-        DonationType.plasma => AppColors.warning,
-      };
+    DonationType.wholeBlood => AppColors.primary,
+    DonationType.platelets => AppColors.info,
+    DonationType.plasma => AppColors.warning,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -775,12 +788,24 @@ class _StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg, label, icon) = switch (status) {
-      AppointmentStatus.confirmed =>
-        (AppColors.infoLight, AppColors.info, 'Booked', Icons.event),
-      AppointmentStatus.completed =>
-        (AppColors.successLight, AppColors.success, 'Done', Icons.check),
-      AppointmentStatus.cancelled =>
-        (AppColors.errorLight, AppColors.primary, 'Cancelled', Icons.close),
+      AppointmentStatus.confirmed => (
+        AppColors.infoLight,
+        AppColors.info,
+        'Booked',
+        Icons.event,
+      ),
+      AppointmentStatus.completed => (
+        AppColors.successLight,
+        AppColors.success,
+        'Done',
+        Icons.check,
+      ),
+      AppointmentStatus.cancelled => (
+        AppColors.errorLight,
+        AppColors.primary,
+        'Cancelled',
+        Icons.close,
+      ),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

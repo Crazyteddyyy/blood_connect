@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../appointment_feed.dart';
 import '../appointment_model.dart';
+import '../widgets/slot_time_picker.dart';
 
 class RescheduleScreen extends StatefulWidget {
   const RescheduleScreen({super.key});
@@ -24,6 +26,9 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
   String _time = '10:00 AM';
   bool _busy = false;
 
+  /// True when every time on the picked day is full.
+  bool _dayFull = false;
+
   /// Saves the new day and time, then closes with true (see the Detail
   /// screen). With no feed (tests, offline) nothing is saved.
   Future<void> _confirm(AppointmentModel appt) async {
@@ -36,19 +41,22 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
       if (!mounted) return;
       setState(() => _busy = false);
       if (!ok) {
-        messenger.showSnackBar(SnackBar(
-            content: Text(feed.error ?? 'Could not reschedule.')));
+        messenger.showSnackBar(
+          SnackBar(content: Text(feed.error ?? 'Could not reschedule.')),
+        );
         return;
       }
     }
     nav.pop(true);
   }
+
   String _reason = 'Select a reason…';
 
   @override
   Widget build(BuildContext context) {
-    final appt = ModalRoute.of(context)!.settings.arguments as AppointmentModel?
-        ?? AppointmentModel.mockUpcoming.first;
+    final appt =
+        ModalRoute.of(context)!.settings.arguments as AppointmentModel? ??
+        AppointmentModel.mockUpcoming.first;
 
     // If within 48h of the appointment, show the blocked state — no form.
     if (!appt.canModify) {
@@ -72,7 +80,8 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
               bg: AppColors.warningLight,
               border: AppColors.warningBorder,
               title: '48-Hour Policy',
-              body: 'Rescheduling closes 48h before your appointment. '
+              body:
+                  'Rescheduling closes 48h before your appointment. '
                   'You have $hoursLeft hours left to reschedule.',
             ),
             const SizedBox(height: 16),
@@ -81,7 +90,10 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
             GestureDetector(
               onTap: _pickDate,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 14,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   border: Border.all(color: AppColors.border),
@@ -95,8 +107,11 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
                         style: AppTextStyles.bodyMedium,
                       ),
                     ),
-                    Icon(Icons.calendar_today_outlined,
-                        color: AppColors.textSecondary, size: 18),
+                    Icon(
+                      Icons.calendar_today_outlined,
+                      color: AppColors.textSecondary,
+                      size: 18,
+                    ),
                   ],
                 ),
               ),
@@ -104,11 +119,14 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
             const SizedBox(height: 14),
 
             _FormLabel('NEW TIME'),
-            DropdownButtonFormField<String>(
-              initialValue: _time,
+            SlotTimePicker(
+              centreId: appt.centreId,
+              day: _newDate,
+              times: bookingTimes,
+              value: _time,
               decoration: _inputDeco(),
-              items: bookingTimes.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
-              onChanged: (v) => setState(() => _time = v!),
+              onChanged: (v) => setState(() => _time = v),
+              onDayFull: (full) => setState(() => _dayFull = full),
             ),
             const SizedBox(height: 14),
 
@@ -116,7 +134,9 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
             DropdownButtonFormField<String>(
               initialValue: _reason,
               decoration: _inputDeco(),
-              items: _reasons.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
+              items: _reasons
+                  .map((r) => DropdownMenuItem(value: r, child: Text(r)))
+                  .toList(),
               onChanged: (v) => setState(() => _reason = v!),
             ),
             const SizedBox(height: 24),
@@ -124,7 +144,7 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
             ElevatedButton(
               // Pop with true so AppointmentDetailScreen knows rescheduling happened
               // and can hide the Reschedule button.
-              onPressed: _busy ? null : () => _confirm(appt),
+              onPressed: (_busy || _dayFull) ? null : () => _confirm(appt),
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 textStyle: AppTextStyles.labelLarge,
@@ -134,9 +154,12 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
             const SizedBox(height: 10),
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: Text('Keep My Appointment',
-                  style: AppTextStyles.labelLarge
-                      .copyWith(color: AppColors.textSecondary)),
+              child: Text(
+                'Keep My Appointment',
+                style: AppTextStyles.labelLarge.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
             ),
           ],
         ),
@@ -155,23 +178,38 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
   }
 
   InputDecoration _inputDeco() => InputDecoration(
-        filled: true,
-        fillColor: AppColors.surface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: AppColors.border)),
-        enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: AppColors.border)),
-        focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: AppColors.primary, width: 1.5)),
-      );
+    filled: true,
+    fillColor: AppColors.surface,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: AppColors.border),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: AppColors.border),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+    ),
+  );
 
-  static String _monthFull(int m) =>
-      ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m];
+  static String _monthFull(int m) => [
+    '',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ][m];
 }
 
 // ── Blocked state: shown when within 48h ─────────────────────────────────────
@@ -194,18 +232,24 @@ class _BlockedView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Center(
-              child: Icon(Icons.lock_clock_rounded,
-                  size: 56, color: Color(0xFFE65100)),
+              child: Icon(
+                Icons.lock_clock_rounded,
+                size: 56,
+                color: Color(0xFFE65100),
+              ),
             ),
             const SizedBox(height: 16),
-            Text('Rescheduling Closed',
-                style: AppTextStyles.headlineMedium,
-                textAlign: TextAlign.center),
+            Text(
+              'Rescheduling Closed',
+              style: AppTextStyles.headlineMedium,
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 8),
             Text(
               'The 48-hour window to reschedule this appointment has passed.',
-              style: AppTextStyles.bodySmall
-                  .copyWith(color: AppColors.textSecondary),
+              style: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.textSecondary,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 20),
@@ -218,7 +262,10 @@ class _BlockedView extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  _InfoRow('Appointment', '${appt.dateTime.day} ${_monthShort(appt.dateTime.month)} · ${_time12(appt.dateTime)}'),
+                  _InfoRow(
+                    'Appointment',
+                    '${appt.dateTime.day} ${_monthShort(appt.dateTime.month)} · ${_time12(appt.dateTime)}',
+                  ),
                   const Divider(height: 16),
                   _InfoRow('Reschedule deadline was', deadlineLabel),
                 ],
@@ -245,9 +292,21 @@ class _BlockedView extends StatelessWidget {
     return '$h:$m ${dt.hour < 12 ? 'AM' : 'PM'}';
   }
 
-  static String _monthShort(int m) =>
-      ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m];
+  static String _monthShort(int m) => [
+    '',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ][m];
 }
 
 class _InfoRow extends StatelessWidget {
@@ -259,10 +318,19 @@ class _InfoRow extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
-        Text(value,
-            style: AppTextStyles.labelMedium.copyWith(
-                color: AppColors.primary, fontWeight: FontWeight.w700)),
+        Text(
+          label,
+          style: AppTextStyles.bodySmall.copyWith(
+            color: AppColors.textSecondary,
+          ),
+        ),
+        Text(
+          value,
+          style: AppTextStyles.labelMedium.copyWith(
+            color: AppColors.primary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ],
     );
   }
@@ -273,34 +341,39 @@ class _FormLabel extends StatelessWidget {
   const _FormLabel(this.text);
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Text(text,
-            style: AppTextStyles.labelSmall.copyWith(
-                color: AppColors.textSecondary,
-                letterSpacing: 0.3,
-                fontWeight: FontWeight.w600)),
-      );
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Text(
+      text,
+      style: AppTextStyles.labelSmall.copyWith(
+        color: AppColors.textSecondary,
+        letterSpacing: 0.3,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
 }
 
 class _NoticeCard extends StatelessWidget {
   final IconData icon;
   final Color color, bg, border;
   final String title, body;
-  const _NoticeCard(
-      {required this.icon,
-      required this.color,
-      required this.bg,
-      required this.border,
-      required this.title,
-      required this.body});
+  const _NoticeCard({
+    required this.icon,
+    required this.color,
+    required this.bg,
+    required this.border,
+    required this.title,
+    required this.body,
+  });
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-          color: bg,
-          border: Border.all(color: border),
-          borderRadius: BorderRadius.circular(12)),
+        color: bg,
+        border: Border.all(color: border),
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -310,13 +383,20 @@ class _NoticeCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title,
-                    style: AppTextStyles.labelMedium
-                        .copyWith(color: color, fontWeight: FontWeight.w700)),
+                Text(
+                  title,
+                  style: AppTextStyles.labelMedium.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(body,
-                    style: AppTextStyles.bodySmall
-                        .copyWith(color: AppColors.textSecondary)),
+                Text(
+                  body,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
               ],
             ),
           ),

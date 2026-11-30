@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../app/routes.dart';
@@ -7,6 +8,7 @@ import '../../map/centre_model.dart';
 import '../appointment_feed.dart';
 import '../appointment_model.dart';
 import '../appointment_repository.dart';
+import '../widgets/slot_time_picker.dart';
 import 'health_check_dialog.dart';
 
 class BookAppointmentScreen extends StatefulWidget {
@@ -23,12 +25,17 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     'Hospital Selayang',
   ];
 
-
   String _centre = _centres.first;
   DonationType _donationType = DonationType.wholeBlood;
   DateTime _date = DateTime.now().add(const Duration(days: 7));
   String _time = '10:00 AM';
   bool _busy = false;
+
+  /// True when every time on the picked day is full.
+  bool _dayFull = false;
+
+  String get _centreId =>
+      CentreModel.mock.firstWhere((c) => c.name == _centre).id;
 
   /// The times still ahead on [day]. Today only has the later slots.
   List<String> _slots(DateTime day) => bookableTimes(day, DateTime.now());
@@ -46,8 +53,8 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     if (_startDayChosen) return;
     _startDayChosen = true;
     final asked = ModalRoute.of(context)?.settings.arguments;
-    final readyOn =
-        EligibilityStatus(donationsOf(context, listen: false)).nextDate;
+    final readyOn = EligibilityStatus(donationsOf(context, listen: false))
+        .nextDate;
     var day = asked is DateTime ? asked : _date;
     if (readyOn != null && day.isBefore(readyOn)) day = readyOn;
     final start = DateTime(day.year, day.month, day.day);
@@ -61,9 +68,14 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     final rest = EligibilityStatus(donationsOf(context, listen: false));
     final readyOn = rest.nextDate;
     if (!rest.canDonate && readyOn != null && _at.isBefore(readyOn)) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('You are still resting. Pick ${shortDate(readyOn)} '
-              'or a later day.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'You are still resting. Pick ${shortDate(readyOn)} '
+            'or a later day.',
+          ),
+        ),
+      );
       return;
     }
     // A few yes/no questions first. A donor who should wait goes no further.
@@ -87,17 +99,22 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
       );
     } else {
       setState(() => _busy = true);
-      booked = await feed.book(BookingRequest(
-        centreId: centreId,
-        type: _donationType,
-        at: _at,
-        healthChecked: true,
-      ));
+      booked = await feed.book(
+        BookingRequest(
+          centreId: centreId,
+          type: _donationType,
+          at: _at,
+          healthChecked: true,
+        ),
+      );
       if (!mounted) return;
       setState(() => _busy = false);
       if (booked == null) {
-        messenger.showSnackBar(SnackBar(
-            content: Text(feed.error ?? 'Could not book. Please try again.')));
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(feed.error ?? 'Could not book. Please try again.'),
+          ),
+        );
         return;
       }
     }
@@ -115,9 +132,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     final rest = EligibilityStatus(donationsOf(context));
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Book Appointment'),
-      ),
+      appBar: AppBar(title: const Text('Book Appointment')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -134,8 +149,8 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
                 body: rest.last == null
                     ? 'No donation on record yet.'
                     : 'Last donation ${shortDate(rest.last!.dateTime)} '
-                        '${rest.last!.dateTime.year}. '
-                        'Your ${rest.totalDays}-day rest is over.',
+                          '${rest.last!.dateTime.year}. '
+                          'Your ${rest.totalDays}-day rest is over.',
               )
             else
               _NoticeCard(
@@ -144,7 +159,8 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
                 bg: AppColors.warningLight,
                 border: AppColors.warning,
                 title: 'You are still resting',
-                body: 'You can donate again on ${shortDate(rest.nextDate!)} '
+                body:
+                    'You can donate again on ${shortDate(rest.nextDate!)} '
                     '${rest.nextDate!.year}. Pick that day or later.',
               ),
             const SizedBox(height: 16),
@@ -166,8 +182,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
               initialValue: _donationType,
               decoration: _inputDecoration(),
               items: DonationType.values
-                  .map((t) =>
-                      DropdownMenuItem(value: t, child: Text(t.label)))
+                  .map((t) => DropdownMenuItem(value: t, child: Text(t.label)))
                   .toList(),
               onChanged: (v) => setState(() => _donationType = v!),
             ),
@@ -178,7 +193,10 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
             GestureDetector(
               onTap: _pickDate,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 14,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   border: Border.all(color: AppColors.border),
@@ -192,8 +210,11 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
                         style: AppTextStyles.bodyMedium,
                       ),
                     ),
-                    Icon(Icons.calendar_today_outlined,
-                        color: AppColors.textSecondary, size: 18),
+                    Icon(
+                      Icons.calendar_today_outlined,
+                      color: AppColors.textSecondary,
+                      size: 18,
+                    ),
                   ],
                 ),
               ),
@@ -202,20 +223,19 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
 
             // Time
             _FormLabel('PREFERRED TIME'),
-            DropdownButtonFormField<String>(
-              // New key when the day changes, so the list is built again.
-              key: ValueKey(_date),
-              initialValue: _time,
+            SlotTimePicker(
+              centreId: _centreId,
+              day: _date,
+              times: _slots(_date),
+              value: _time,
               decoration: _inputDecoration(),
-              items: _slots(_date)
-                  .map((t) => DropdownMenuItem(value: t, child: Text(t)))
-                  .toList(),
-              onChanged: (v) => setState(() => _time = v!),
+              onChanged: (v) => setState(() => _time = v),
+              onDayFull: (full) => setState(() => _dayFull = full),
             ),
             const SizedBox(height: 24),
 
             ElevatedButton(
-              onPressed: _busy ? null : _confirm,
+              onPressed: (_busy || _dayFull) ? null : _confirm,
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 textStyle: AppTextStyles.labelLarge,
@@ -225,9 +245,12 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
             const SizedBox(height: 10),
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: Text('Cancel',
-                  style: AppTextStyles.labelLarge
-                      .copyWith(color: AppColors.textSecondary)),
+              child: Text(
+                'Cancel',
+                style: AppTextStyles.labelLarge.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
             ),
           ],
         ),
@@ -242,8 +265,8 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     final soonest = _slots(now).isNotEmpty
         ? now
         : now.add(const Duration(days: 1));
-    final readyOn =
-        EligibilityStatus(donationsOf(context, listen: false)).nextDate;
+    final readyOn = EligibilityStatus(donationsOf(context, listen: false))
+        .nextDate;
     final first = (readyOn != null && readyOn.isAfter(soonest))
         ? readyOn
         : soonest;
@@ -263,27 +286,38 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
   }
 
   InputDecoration _inputDecoration() => InputDecoration(
-        filled: true,
-        fillColor: AppColors.surface,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: AppColors.border),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: AppColors.border),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: AppColors.primary, width: 1.5),
-        ),
-      );
+    filled: true,
+    fillColor: AppColors.surface,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: AppColors.border),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: AppColors.border),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+    ),
+  );
 
-  static String _monthFull(int m) =>
-      ['', 'January', 'February', 'March', 'April', 'May', 'June',
-       'July', 'August', 'September', 'October', 'November', 'December'][m];
+  static String _monthFull(int m) => [
+    '',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ][m];
 }
 
 class _FormLabel extends StatelessWidget {
@@ -335,13 +369,20 @@ class _NoticeCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title,
-                    style: AppTextStyles.labelMedium
-                        .copyWith(color: color, fontWeight: FontWeight.w700)),
+                Text(
+                  title,
+                  style: AppTextStyles.labelMedium.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(body,
-                    style: AppTextStyles.bodySmall
-                        .copyWith(color: AppColors.textSecondary)),
+                Text(
+                  body,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
               ],
             ),
           ),

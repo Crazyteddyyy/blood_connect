@@ -112,6 +112,11 @@ class AppointmentFeed extends ChangeNotifier {
         ),
   ]..sort((a, b) => b.dateTime.compareTo(a.dateTime));
 
+  /// How full each time is on [day] at [centreId]. See
+  /// [AppointmentRepository.watchSlots].
+  Stream<Map<int, int>> slotCounts(String centreId, DateTime day) =>
+      _repo.watchSlots(centreId, day);
+
   /// Books a slot. Returns the new appointment, or null (with [error] set).
   Future<AppointmentModel?> book(BookingRequest r) async {
     final donor = _donor;

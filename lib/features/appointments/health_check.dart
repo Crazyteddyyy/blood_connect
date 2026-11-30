@@ -40,7 +40,8 @@ class HealthCheck {
   static const questions = [
     HealthQuestion(
       id: 'unwell',
-      text: 'Do you feel unwell today, or have you had a fever, cold or '
+      text:
+          'Do you feel unwell today, or have you had a fever, cold or '
           'cough in the last 7 days?',
       hint: 'Come back when you are fully well.',
       waitDays: 7,
@@ -53,7 +54,8 @@ class HealthCheck {
     ),
     HealthQuestion(
       id: 'dental',
-      text: 'Did you have a tooth taken out or other dental work in the '
+      text:
+          'Did you have a tooth taken out or other dental work in the '
           'last 7 days?',
       hint: 'A simple clean or check-up does not count.',
       waitDays: 7,
@@ -72,14 +74,16 @@ class HealthCheck {
     ),
     HealthQuestion(
       id: 'tattoo',
-      text: 'Did you get a tattoo, piercing or acupuncture in the last '
+      text:
+          'Did you get a tattoo, piercing or acupuncture in the last '
           '6 months?',
       hint: 'This protects patients from infection.',
       waitDays: 180,
     ),
     HealthQuestion(
       id: 'pregnant',
-      text: 'Are you pregnant, breastfeeding, or did you give birth in the '
+      text:
+          'Are you pregnant, breastfeeding, or did you give birth in the '
           'last 6 months?',
       hint: 'Answer "No" if this does not apply to you.',
       waitDays: 180,
