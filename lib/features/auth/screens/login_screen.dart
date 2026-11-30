@@ -11,7 +11,6 @@ import '../auth_provider.dart';
 import '../widgets/auth_header.dart';
 import '../widgets/auth_fields.dart';
 import '../widgets/auth_motion.dart';
-import '../widgets/social_buttons.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -110,18 +109,6 @@ class _LoginScreenState extends State<LoginScreen>
     FocusScope.of(context).unfocus();
     _leaving = true;
     Navigator.pushReplacement(context, homeRoute());
-  }
-
-  // TODO(backend): real Facebook / Google / Apple sign-in.
-  void _comingSoon(String provider) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('$provider sign-in is coming soon.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
   }
 
   // Offline test login (hidden when Firebase is connected).
@@ -273,57 +260,6 @@ class _LoginScreenState extends State<LoginScreen>
                           ),
                         ),
                 ),
-              ),
-              const SizedBox(height: 20),
-
-              Row(
-                children: [
-                  Expanded(child: Divider(color: AppColors.border)),
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 12),
-                    child: Text(
-                      'Or',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 13,
-                        color: AppColors.textHint,
-                      ),
-                    ),
-                  ),
-                  Expanded(child: Divider(color: AppColors.border)),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SocialButton(
-                    label: 'Facebook',
-                    onTap: () => _comingSoon('Facebook'),
-                    child: const Icon(
-                      Icons.facebook,
-                      color: Color(0xFF1877F2),
-                      size: 26,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  SocialButton(
-                    label: 'Google',
-                    onTap: () => _comingSoon('Google'),
-                    child: const GoogleLogo(size: 22),
-                  ),
-                  const SizedBox(width: 16),
-                  SocialButton(
-                    label: 'Apple',
-                    onTap: () => _comingSoon('Apple'),
-                    child: Icon(
-                      Icons.apple,
-                      color: AppColors.textPrimary,
-                      size: 26,
-                    ),
-                  ),
-                ],
               ),
               const SizedBox(height: 20),
 

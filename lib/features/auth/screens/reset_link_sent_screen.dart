@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/primary_button.dart';
-import '../../../core/widgets/secondary_button.dart';
 
 class ResetLinkSentScreen extends StatelessWidget {
   const ResetLinkSentScreen({super.key});
@@ -77,14 +76,6 @@ class ResetLinkSentScreen extends StatelessWidget {
                   AppConstants.routeLogin,
                   (route) => false,
                 ),
-              ),
-              const SizedBox(height: 12),
-
-              SecondaryButton(
-                label: 'Open Email App',
-                onPressed: () {
-                  // URL launcher wired when backend is ready
-                },
               ),
               const SizedBox(height: 32),
             ],

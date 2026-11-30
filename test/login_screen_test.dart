@@ -7,6 +7,7 @@ import 'package:blood_connect/app/blood_connect_app.dart';
 import 'package:blood_connect/core/constants/app_constants.dart';
 import 'package:blood_connect/features/auth/auth_provider.dart';
 import 'package:blood_connect/features/auth/screens/login_screen.dart';
+import 'package:blood_connect/features/auth/screens/reset_link_sent_screen.dart';
 import 'package:blood_connect/features/home/screens/home_screen.dart';
 import 'package:blood_connect/features/auth/widgets/auth_header.dart';
 
@@ -23,20 +24,19 @@ void _phone(WidgetTester tester, {double h = 2400}) {
 }
 
 Widget _login({bool intro = false}) => ChangeNotifierProvider(
-      create: (_) => AuthProvider(),
-      child: MaterialApp(
-        home: LoginScreen(playIntro: intro),
-        routes: {
-          AppConstants.routeHome: (_) => const Scaffold(body: Text('HOME')),
-        },
-      ),
-    );
+  create: (_) => AuthProvider(),
+  child: MaterialApp(
+    home: LoginScreen(playIntro: intro),
+    routes: {AppConstants.routeHome: (_) => const Scaffold(body: Text('HOME'))},
+  ),
+);
 
 void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
 
-  testWidgets('splash shows name and slogan, then intro ends on Login',
-      (tester) async {
+  testWidgets('splash shows name and slogan, then intro ends on Login', (
+    tester,
+  ) async {
     _phone(tester);
     await _loadInter();
     await tester.pumpWidget(const BloodConnectApp());
@@ -63,8 +63,9 @@ void main() {
     expect(small, lessThan(300));
   });
 
-  testWidgets('reopening the app from the background replays the intro',
-      (tester) async {
+  testWidgets('reopening the app from the background replays the intro', (
+    tester,
+  ) async {
     _phone(tester);
     await tester.pumpWidget(_login());
     expect(tester.getSize(find.byType(AuthHeader)).height, lessThan(300));
@@ -90,15 +91,23 @@ void main() {
     expect(tester.getSize(find.byType(AuthHeader)).height, lessThan(300));
   });
 
-  testWidgets('social buttons say coming soon', (tester) async {
+  testWidgets('Login has no Facebook, Google or Apple buttons', (tester) async {
     _phone(tester);
     await tester.pumpWidget(_login());
     for (final p in ['Facebook', 'Google', 'Apple']) {
-      await tester.tap(find.bySemanticsLabel('Continue with $p'));
-      await tester.pump();
-      expect(find.text('$p sign-in is coming soon.'), findsOneWidget);
+      expect(find.bySemanticsLabel('Continue with $p'), findsNothing);
     }
-    expect(find.byType(HomeScreen), findsNothing);
+    expect(find.text('Or'), findsNothing);
+  });
+
+  testWidgets('the reset link page has no Open Email App button', (
+    tester,
+  ) async {
+    _phone(tester);
+    await tester.pumpWidget(const MaterialApp(home: ResetLinkSentScreen()));
+    expect(find.text('Check your inbox'), findsOneWidget);
+    expect(find.text('Back to Sign In'), findsOneWidget);
+    expect(find.text('Open Email App'), findsNothing);
   });
 
   testWidgets('Dev Login: Home fades in over Login', (tester) async {
@@ -110,10 +119,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 450));
     // Mid-fade: both screens are there, Home part-way visible.
     expect(find.byType(LoginScreen), findsOneWidget);
-    final fade = tester.widget<FadeTransition>(find
-        .ancestor(
-            of: find.byType(HomeScreen), matching: find.byType(FadeTransition))
-        .first);
+    final fade = tester.widget<FadeTransition>(
+      find
+          .ancestor(
+            of: find.byType(HomeScreen),
+            matching: find.byType(FadeTransition),
+          )
+          .first,
+    );
     expect(fade.opacity.value, inExclusiveRange(0.2, 0.8));
 
     await tester.pump(const Duration(milliseconds: 600));
