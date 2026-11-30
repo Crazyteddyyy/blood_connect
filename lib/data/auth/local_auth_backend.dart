@@ -69,6 +69,13 @@ class LocalAuthBackend implements AuthBackend {
   }) async {} // pretend accounts: the in-memory user is the record
 
   @override
+  Future<void> savePreferences({
+    required String userId,
+    required bool alertsOn,
+    required bool remindersOn,
+  }) async {} // pretend accounts: the in-memory user is the record
+
+  @override
   Future<void> changePassword({
     required String currentPassword,
     required String newPassword,

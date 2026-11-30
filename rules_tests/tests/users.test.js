@@ -125,3 +125,15 @@ describe('users: donation count', () => {
   it('hospital staff cannot change it', () =>
     no(updateDoc(doc(as(env, 'staff-hkl'), 'users', 'donor-1'), { donationCount: increment(1) })));
 });
+
+describe('users: Profile switches', () => {
+  const mine = () => doc(as(env, 'donor-1'), 'users', 'donor-1');
+  it('a donor can turn their two switches on or off', () =>
+    ok(updateDoc(mine(), { alertsOn: false, remindersOn: false })));
+  it('a switch must be true or false', () =>
+    no(updateDoc(mine(), { alertsOn: 'maybe' })));
+  it('a donor cannot add a switch that does not exist', () =>
+    no(updateDoc(mine(), { alertsOff: true })));
+  it("a donor cannot change another donor's switches", () =>
+    no(updateDoc(doc(as(env, 'donor-1'), 'users', 'donor-2'), { alertsOn: false })));
+});

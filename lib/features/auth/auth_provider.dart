@@ -206,6 +206,37 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Turns the Profile switches on or off. The screen changes at once and is
+  /// put back if saving fails. False (with [errorMessage]) then.
+  Future<bool> setPreferences({bool? alertsOn, bool? remindersOn}) async {
+    final before = _user;
+    if (before == null) return false;
+    final next = before.copyWith(alertsOn: alertsOn, remindersOn: remindersOn);
+    if (next.alertsOn == before.alertsOn &&
+        next.remindersOn == before.remindersOn) {
+      return true;
+    }
+    _clearError();
+    _user = next;
+    notifyListeners();
+    try {
+      await _backend.savePreferences(
+        userId: before.id,
+        alertsOn: next.alertsOn,
+        remindersOn: next.remindersOn,
+      );
+      return true;
+    } on AuthFailure catch (e) {
+      _user = before;
+      _setError(e.message);
+      return false;
+    } catch (_) {
+      _user = before;
+      _setError('Could not save the setting. Please try again.');
+      return false;
+    }
+  }
+
   /// Changes the logged-in person's password. False (with [errorMessage]) if
   /// the current password is wrong or Firebase refuses the new one.
   Future<bool> changePassword({

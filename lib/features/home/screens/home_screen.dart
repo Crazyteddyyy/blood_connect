@@ -195,9 +195,17 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
+  /// How many new alerts to show on the bell and the Emergency tab. The donor's
+  /// Emergency Alerts switch (Profile) turns the count off.
+  int _alertCount(EmergencyFeed? feed) {
+    if (feed == null) return 0;
+    final on = context.watch<AuthProvider>().user?.alertsOn ?? true;
+    return on ? feed.unseenCount : 0;
+  }
+
   /// The Emergency icon, with a red count when there is something new.
   Widget _emergencyIcon() {
-    final n = _feedOf(context)?.unseenCount ?? 0;
+    final n = _alertCount(_feedOf(context));
     const icon = Icon(Icons.emergency_outlined);
     return n == 0 ? icon : Badge(label: Text('$n'), child: icon);
   }
@@ -209,11 +217,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               backgroundColor: AppColors.surface,
               title: Row(
                 children: [
-                  Icon(
-                    Icons.bloodtype,
-                    color: AppColors.primary,
-                    size: 24,
-                  ),
+                  Icon(Icons.bloodtype, color: AppColors.primary, size: 24),
                   const SizedBox(width: 8),
                   Text(
                     'Blood Connect',
@@ -232,14 +236,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 // is new. Tapping it drops down the alerts list.
                 if (_feedOf(context) case final feed?)
                   Tooltip(
-                    message: feed.unseenCount > 0
+                    message: _alertCount(feed) > 0
                         ? 'New emergency requests'
                         : 'Alerts',
                     child: IconButton(
                       onPressed: () => _openAlerts(feed),
-                      icon: feed.unseenCount > 0
+                      icon: _alertCount(feed) > 0
                           ? Badge(
-                              label: Text('${feed.unseenCount}'),
+                              label: Text('${_alertCount(feed)}'),
                               child: Icon(
                                 Icons.notifications_active_outlined,
                                 color: AppColors.primary,

@@ -76,11 +76,16 @@ service cloud.firestore {
           'name', 'email', 'role', 'isActive', 'hospitalId'
         ]);
 
-      // You can change only your name, phone and photo. Admins can change all.
-      // The photo is a small picture saved as text inside the profile.
+      // You can change only your name, phone, photo and the two Profile
+      // switches. Admins can change all. The photo is a small picture saved as
+      // text inside the profile.
       allow update: if (isOwner(uid)
           && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['name', 'phone', 'photoUrl'])
+              .hasOnly(['name', 'phone', 'photoUrl', 'alertsOn', 'remindersOn'])
+          && (!('alertsOn' in request.resource.data)
+              || request.resource.data.alertsOn is bool)
+          && (!('remindersOn' in request.resource.data)
+              || request.resource.data.remindersOn is bool)
           && (!('photoUrl' in request.resource.data)
               || (request.resource.data.photoUrl is string
                   && request.resource.data.photoUrl.size() <= 350000

@@ -264,6 +264,22 @@ class FirebaseAuthBackend implements AuthBackend {
   }
 
   @override
+  Future<void> savePreferences({
+    required String userId,
+    required bool alertsOn,
+    required bool remindersOn,
+  }) async {
+    try {
+      await _db.collection(usersCollection).doc(userId).update({
+        'alertsOn': alertsOn,
+        'remindersOn': remindersOn,
+      });
+    } on FirebaseException catch (e) {
+      throw AuthFailure(_dataMessageFor(e));
+    }
+  }
+
+  @override
   Future<void> changePassword({
     required String currentPassword,
     required String newPassword,

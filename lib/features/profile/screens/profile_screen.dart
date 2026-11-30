@@ -40,19 +40,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final ok = await sharing.setEnabled(on);
     if (!ok && on) {
-      messenger.showSnackBar(SnackBar(
-        content: Text(switch (sharing.problem) {
-          LocationAccess.deniedForever =>
-            'Location is blocked. Allow it in your phone or browser settings.',
-          LocationAccess.serviceOff =>
-            'Location is switched off on this device.',
-          _ => 'We could not get your location. Please allow it and try again.',
-        }),
-      ));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(switch (sharing.problem) {
+            LocationAccess.deniedForever => 'Location is blocked. Allow it in your phone or browser settings.',
+            LocationAccess.serviceOff =>
+              'Location is switched off on this device.',
+            _ =>
+              'We could not get your location. Please allow it and try again.',
+          }),
+        ),
+      );
     }
   }
-  bool _emergencyAlerts = true;
-  bool _appointmentReminders = true;
 
   @override
   void initState() {
@@ -67,11 +67,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final auth = context.read<AuthProvider>();
     final messenger = ScaffoldMessenger.of(context);
     final ok = await auth.sendVerificationEmail();
-    messenger.showSnackBar(SnackBar(
-      content: Text(ok
-          ? 'Email sent. Open the link, then tap "I have verified".'
-          : auth.errorMessage ?? 'Could not send the email.'),
-    ));
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Email sent. Open the link, then tap "I have verified".'
+              : auth.errorMessage ?? 'Could not send the email.',
+        ),
+      ),
+    );
   }
 
   Future<void> _checkVerified() async {
@@ -79,9 +83,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final messenger = ScaffoldMessenger.of(context);
     await auth.refreshEmailVerified();
     if (auth.emailVerified != true) {
-      messenger.showSnackBar(const SnackBar(
-        content: Text('Not verified yet. Open the link in the email first.'),
-      ));
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Not verified yet. Open the link in the email first.'),
+        ),
+      );
     }
   }
 
@@ -108,6 +114,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await context.read<AuthProvider>().logout();
     // Clear the whole stack so Back can't return to the logged-in app.
     nav.pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
+  }
+
+  /// Saves a Profile switch. The switch moves at once. If saving fails it
+  /// moves back and says why.
+  Future<void> _savePreference({bool? alertsOn, bool? remindersOn}) async {
+    final auth = context.read<AuthProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await auth.setPreferences(
+      alertsOn: alertsOn,
+      remindersOn: remindersOn,
+    );
+    if (!ok && mounted) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(auth.errorMessage ?? 'Could not save the setting.'),
+        ),
+      );
+    }
   }
 
   @override
@@ -261,20 +285,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 color: AppColors.primary,
                 label: 'Emergency Alerts',
                 subtitle: 'When a patient near you needs your blood type',
-                value: _emergencyAlerts,
-                onChanged: (v) => setState(() => _emergencyAlerts = v),
+                value: user.alertsOn,
+                onChanged: (v) => _savePreference(alertsOn: v),
               ),
               _SwitchRow(
                 icon: Icons.event_outlined,
                 color: AppColors.warning,
                 label: 'Appointment Reminders',
                 subtitle: 'The day before each booking',
-                value: _appointmentReminders,
-                onChanged: (v) => setState(() => _appointmentReminders = v),
+                value: user.remindersOn,
+                onChanged: (v) => _savePreference(remindersOn: v),
               ),
             ],
           ),
-          if (!_emergencyAlerts)
+          if (!user.alertsOn)
             const _Warning('With alerts off, you may miss urgent requests.'),
 
           const _SectionHeader('Privacy'),
@@ -287,7 +311,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 subtitle: sharing == null
                     ? 'Matches you with requests and centres near you'
                     : 'Hospitals see your area (about 1 km), never your '
-                        'exact spot',
+                          'exact spot',
                 value: shareOn,
                 onChanged: _toggleSharing,
               ),
@@ -295,7 +319,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           if (!shareOn)
             const _Warning(
-                'With location off, we can\'t find requests near you.'),
+              'With location off, we can\'t find requests near you.',
+            ),
 
           const SizedBox(height: 24),
           _Group(
@@ -378,8 +403,11 @@ class _IdentityCard extends StatelessWidget {
                         shape: BoxShape.circle,
                         border: Border.all(color: AppColors.border),
                       ),
-                      child: Icon(Icons.photo_camera_outlined,
-                          size: 16, color: AppColors.textSecondary),
+                      child: Icon(
+                        Icons.photo_camera_outlined,
+                        size: 16,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   ),
                 ],
@@ -627,11 +655,7 @@ class _RowText extends StatelessWidget {
   final String? subtitle;
   final Color? color;
 
-  const _RowText({
-    required this.label,
-    this.subtitle,
-    this.color,
-  });
+  const _RowText({required this.label, this.subtitle, this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -755,7 +779,9 @@ class _SwitchRow extends StatelessWidget {
             children: [
               _RowIcon(icon, color),
               const SizedBox(width: 14),
-              Expanded(child: _RowText(label: label, subtitle: subtitle)),
+              Expanded(
+                child: _RowText(label: label, subtitle: subtitle),
+              ),
               const SizedBox(width: 8),
               Switch(
                 value: value,
@@ -782,8 +808,7 @@ class _Warning extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.warning_amber_rounded,
-              size: 16, color: AppColors.warning),
+          Icon(Icons.warning_amber_rounded, size: 16, color: AppColors.warning),
           const SizedBox(width: 6),
           Expanded(
             child: Text(

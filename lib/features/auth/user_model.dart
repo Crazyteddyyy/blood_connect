@@ -21,6 +21,12 @@ class UserModel {
   /// For now, the path of a photo picked on this phone.
   final String? photoUrl;
 
+  /// The donor's two Profile switches, kept in their profile online.
+  /// Alerts off hides the red count on the bell. Reminders off turns off the
+  /// reminder note on a booking.
+  final bool alertsOn;
+  final bool remindersOn;
+
   const UserModel({
     required this.id,
     required this.name,
@@ -34,6 +40,8 @@ class UserModel {
     this.photoUrl,
     this.hospitalId,
     this.hospitalName,
+    this.alertsOn = true,
+    this.remindersOn = true,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -50,23 +58,27 @@ class UserModel {
       photoUrl: json['photoUrl'] as String?,
       hospitalId: json['hospitalId'] as String?,
       hospitalName: json['hospitalName'] as String?,
+      alertsOn: json['alertsOn'] as bool? ?? true,
+      remindersOn: json['remindersOn'] as bool? ?? true,
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'email': email,
-        'phone': phone,
-        'icNumber': icNumber,
-        'bloodGroup': bloodGroup,
-        'dateOfBirth': dateOfBirth,
-        'role': role,
-        'isEligible': isEligible,
-        'photoUrl': photoUrl,
-        'hospitalId': hospitalId,
-        'hospitalName': hospitalName,
-      };
+    'id': id,
+    'name': name,
+    'email': email,
+    'phone': phone,
+    'icNumber': icNumber,
+    'bloodGroup': bloodGroup,
+    'dateOfBirth': dateOfBirth,
+    'role': role,
+    'isEligible': isEligible,
+    'photoUrl': photoUrl,
+    'hospitalId': hospitalId,
+    'hospitalName': hospitalName,
+    'alertsOn': alertsOn,
+    'remindersOn': remindersOn,
+  };
 
   /// [removePhoto] clears [photoUrl], since passing null keeps the old one.
   UserModel copyWith({
@@ -81,6 +93,8 @@ class UserModel {
     bool? isEligible,
     String? photoUrl,
     bool removePhoto = false,
+    bool? alertsOn,
+    bool? remindersOn,
   }) {
     return UserModel(
       id: id ?? this.id,
@@ -95,6 +109,8 @@ class UserModel {
       photoUrl: removePhoto ? null : (photoUrl ?? this.photoUrl),
       hospitalId: hospitalId,
       hospitalName: hospitalName,
+      alertsOn: alertsOn ?? this.alertsOn,
+      remindersOn: remindersOn ?? this.remindersOn,
     );
   }
 }

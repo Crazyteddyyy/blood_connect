@@ -1,25 +1,39 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../app/routes.dart';
+import '../../auth/auth_provider.dart';
 import '../appointment_model.dart';
 
 class AppointmentDetailScreen extends StatefulWidget {
   const AppointmentDetailScreen({super.key});
 
   @override
-  State<AppointmentDetailScreen> createState() => _AppointmentDetailScreenState();
+  State<AppointmentDetailScreen> createState() =>
+      _AppointmentDetailScreenState();
 }
 
 class _AppointmentDetailScreenState extends State<AppointmentDetailScreen> {
   // Set to true after a successful reschedule so the action buttons disappear.
   bool _rescheduled = false;
 
+  /// The donor's Appointment Reminders switch (Profile). On when unknown.
+  static bool _remindersOn(BuildContext context) {
+    try {
+      return Provider.of<AuthProvider>(context).user?.remindersOn ?? true;
+    } on ProviderNotFoundException {
+      return true;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final args =
         ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>?;
-    final appt = args?['appt'] as AppointmentModel? ??
+    final appt =
+        args?['appt'] as AppointmentModel? ??
         AppointmentModel.mockUpcoming.first;
     final from = args?['from'] as String? ?? 'home';
 
@@ -29,7 +43,8 @@ class _AppointmentDetailScreenState extends State<AppointmentDetailScreen> {
     final timeLabel = _timeLabel(appt.dateTime);
 
     // Show action buttons only when confirmed, not yet rescheduled, and window is open.
-    final showActions = appt.status == AppointmentStatus.confirmed && !_rescheduled;
+    final showActions =
+        appt.status == AppointmentStatus.confirmed && !_rescheduled;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -41,7 +56,10 @@ class _AppointmentDetailScreenState extends State<AppointmentDetailScreen> {
           onPressed: () {
             if (from == 'home') {
               Navigator.pushNamedAndRemoveUntil(
-                  context, AppRoutes.home, (r) => false);
+                context,
+                AppRoutes.home,
+                (r) => false,
+              );
             } else {
               Navigator.pop(context);
             }
@@ -56,26 +74,39 @@ class _AppointmentDetailScreenState extends State<AppointmentDetailScreen> {
             // Hero date
             Column(
               children: [
-                Icon(Icons.calendar_month_rounded,
-                    size: 52, color: AppColors.primary),
+                Icon(
+                  Icons.calendar_month_rounded,
+                  size: 52,
+                  color: AppColors.primary,
+                ),
                 const SizedBox(height: 10),
-                Text(dateLabel,
-                    style: AppTextStyles.displayMedium,
-                    textAlign: TextAlign.center),
-                Text('$weekday · $timeLabel',
-                    style: AppTextStyles.bodySmall,
-                    textAlign: TextAlign.center),
+                Text(
+                  dateLabel,
+                  style: AppTextStyles.displayMedium,
+                  textAlign: TextAlign.center,
+                ),
+                Text(
+                  '$weekday · $timeLabel',
+                  style: AppTextStyles.bodySmall,
+                  textAlign: TextAlign.center,
+                ),
                 const SizedBox(height: 10),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     _Chip(
                       _rescheduled ? 'Rescheduled' : appt.status.label,
-                      _rescheduled ? AppColors.infoLight : _statusBg(appt.status),
+                      _rescheduled
+                          ? AppColors.infoLight
+                          : _statusBg(appt.status),
                       _rescheduled ? AppColors.info : _statusFg(appt.status),
                     ),
                     const SizedBox(width: 6),
-                    _Chip(appt.donationType.label, AppColors.infoLight, AppColors.info),
+                    _Chip(
+                      appt.donationType.label,
+                      AppColors.infoLight,
+                      AppColors.info,
+                    ),
                   ],
                 ),
               ],
@@ -86,18 +117,29 @@ class _AppointmentDetailScreenState extends State<AppointmentDetailScreen> {
             Card(
               elevation: 1,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16)),
+                borderRadius: BorderRadius.circular(16),
+              ),
               child: Column(
                 children: [
                   _DetailRow('Location', appt.centreName),
-                  _DetailRow('Address', appt.centreAddress.isEmpty
-                      ? 'Jalan Tun Razak, KL'
-                      : appt.centreAddress),
+                  _DetailRow(
+                    'Address',
+                    appt.centreAddress.isEmpty
+                        ? 'Jalan Tun Razak, KL'
+                        : appt.centreAddress,
+                  ),
                   _DetailRow('Donation Type', appt.donationType.label),
                   _DetailRow('Duration', '~45 minutes'),
-                  _DetailRow('Blood Type', appt.bloodGroup,
-                      valueColor: AppColors.primary),
-                  _DetailRow('Reminder', '1 day before ✅', isLast: true),
+                  _DetailRow(
+                    'Blood Type',
+                    appt.bloodGroup,
+                    valueColor: AppColors.primary,
+                  ),
+                  _DetailRow(
+                    'Reminder',
+                    _remindersOn(context) ? '1 day before' : 'Off',
+                    isLast: true,
+                  ),
                 ],
               ),
             ),
@@ -113,8 +155,7 @@ class _AppointmentDetailScreenState extends State<AppointmentDetailScreen> {
                 ),
                 child: Column(
                   children: [
-                    Text('Your check-in code',
-                        style: AppTextStyles.labelSmall),
+                    Text('Your check-in code', style: AppTextStyles.labelSmall),
                     const SizedBox(height: 4),
                     Text(
                       checkInCode(appt.id),
@@ -126,8 +167,10 @@ class _AppointmentDetailScreenState extends State<AppointmentDetailScreen> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text('Show this at the centre desk',
-                        style: AppTextStyles.labelSmall),
+                    Text(
+                      'Show this at the centre desk',
+                      style: AppTextStyles.labelSmall,
+                    ),
                   ],
                 ),
               ),
@@ -150,14 +193,18 @@ class _AppointmentDetailScreenState extends State<AppointmentDetailScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.local_hospital_rounded,
-                        color: AppColors.success, size: 28),
+                    Icon(
+                      Icons.local_hospital_rounded,
+                      color: AppColors.success,
+                      size: 28,
+                    ),
                     const SizedBox(height: 4),
                     Text(
                       appt.centreName,
                       style: AppTextStyles.labelSmall.copyWith(
-                          color: AppColors.success,
-                          fontWeight: FontWeight.w700),
+                        color: AppColors.success,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ],
                 ),
@@ -225,14 +272,18 @@ class _AppointmentDetailScreenState extends State<AppointmentDetailScreen> {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.check_circle_outline_rounded,
-                        color: AppColors.info, size: 18),
+                    Icon(
+                      Icons.check_circle_outline_rounded,
+                      color: AppColors.info,
+                      size: 18,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         'Reschedule requested. You will receive a confirmation.',
-                        style: AppTextStyles.bodySmall
-                            .copyWith(color: AppColors.info),
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.info,
+                        ),
                       ),
                     ),
                   ],
@@ -268,13 +319,32 @@ class _AppointmentDetailScreenState extends State<AppointmentDetailScreen> {
     }
   }
 
-  static String _monthFull(int m) =>
-      ['', 'January', 'February', 'March', 'April', 'May', 'June',
-       'July', 'August', 'September', 'October', 'November', 'December'][m];
+  static String _monthFull(int m) => [
+    '',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ][m];
 
-  static String _weekday(int w) =>
-      ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
-       'Sunday'][w];
+  static String _weekday(int w) => [
+    '',
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ][w];
 
   static String _timeLabel(DateTime dt) {
     final h = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
@@ -301,8 +371,12 @@ class _DetailRow extends StatelessWidget {
   final String value;
   final Color? valueColor;
   final bool isLast;
-  const _DetailRow(this.label, this.value,
-      {this.valueColor, this.isLast = false});
+  const _DetailRow(
+    this.label,
+    this.value, {
+    this.valueColor,
+    this.isLast = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -316,9 +390,12 @@ class _DetailRow extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label,
-              style: AppTextStyles.bodySmall
-                  .copyWith(color: AppColors.textSecondary)),
+          Text(
+            label,
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
           Flexible(
             child: Text(
               value,
@@ -347,9 +424,13 @@ class _Chip extends StatelessWidget {
         color: bg,
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(label,
-          style: AppTextStyles.labelSmall
-              .copyWith(color: fg, fontWeight: FontWeight.w700)),
+      child: Text(
+        label,
+        style: AppTextStyles.labelSmall.copyWith(
+          color: fg,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
     );
   }
 }

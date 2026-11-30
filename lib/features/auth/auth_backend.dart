@@ -60,6 +60,14 @@ abstract class AuthBackend {
     String? photo,
   });
 
+  /// Saves the donor's Profile switches. Throws [AuthFailure] with a readable
+  /// message.
+  Future<void> savePreferences({
+    required String userId,
+    required bool alertsOn,
+    required bool remindersOn,
+  });
+
   /// Changes the logged-in person's password. Needs the current one, to be
   /// sure it is them. Throws [AuthFailure] with a readable message.
   Future<void> changePassword({
