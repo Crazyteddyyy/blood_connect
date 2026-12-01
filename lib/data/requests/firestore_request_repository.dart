@@ -140,6 +140,7 @@ class FirestoreRequestRepository implements RequestRepository {
           note: d.data()['note'] as String? ?? '',
           postedAt: _time(d.data()['postedAt']) ?? DateTime.now(),
           closedAt: _time(d.data()['closedAt']),
+          filledAt: _time(d.data()['filledAt']),
           alertedDonorIds: ((d.data()['alertedDonorIds'] as List?) ?? const [])
               .whereType<String>()
               .toSet(),
@@ -184,6 +185,10 @@ class FirestoreRequestRepository implements RequestRepository {
     }
     await batch.commit();
   }
+
+  @override
+  Future<void> setFilled(String requestId, DateTime at) =>
+      _requests.doc(requestId).update({'filledAt': Timestamp.fromDate(at)});
 
   @override
   Future<void> setAlerted(String requestId, Set<String> donorIds) =>

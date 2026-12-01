@@ -51,7 +51,7 @@ void main() {
   setUp(() {
     db = FakeFirebaseFirestore();
     repo = FirestoreRequestRepository(firestore: db);
-    feed = EmergencyFeed(repo);
+    feed = EmergencyFeed(repo, clock: () => DateTime(2026, 11, 14, 10));
   });
 
   tearDown(() => feed.dispose());

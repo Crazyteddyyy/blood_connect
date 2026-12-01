@@ -170,3 +170,29 @@ describe('responses (donor answers)', () => {
       ok(deleteDoc(doc(as(env, 'admin-1'), 'responses', 'demo-req-1_donor-2'))));
   });
 });
+
+describe('requests: filled', () => {
+  beforeEach(() => reset(env, {
+    'requests/req-1': request(),
+    'requests/req-full': request({ filledAt: ts(-HOUR) }),
+  }));
+
+  const mark = (uid, data) =>
+    updateDoc(doc(as(env, uid), 'requests', 'req-1'), data);
+
+  it('the hospital can mark its own request filled', () =>
+    ok(mark('staff-hkl', { filledAt: ts() })));
+  it('an admin can mark it filled', () =>
+    ok(mark('admin-1', { filledAt: ts() })));
+  it('another hospital cannot', () =>
+    no(mark('staff-sel', { filledAt: ts() })));
+  it('a donor cannot', () =>
+    no(mark('donor-1', { filledAt: ts() })));
+  it('the mark must be a time', () =>
+    no(mark('staff-hkl', { filledAt: 'yes' })));
+  it('a donor can still answer an open request', () =>
+    ok(setDoc(doc(as(env, 'donor-1'), 'responses', 'req-1_donor-1'), response())));
+  it('but cannot answer one that is already filled', () =>
+    no(setDoc(doc(as(env, 'donor-1'), 'responses', 'req-full_donor-1'),
+      response({ requestId: 'req-full' }))));
+});

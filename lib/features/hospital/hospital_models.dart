@@ -79,6 +79,11 @@ class HospitalRequest {
   final String note;
   final DateTime postedAt;
   final DateTime? closedAt;
+
+  /// Set when enough donors have given blood. Donors who have not answered
+  /// stop seeing the request. Donors cannot see each other's answers, so the
+  /// staff side writes this for them.
+  final DateTime? filledAt;
   final List<DonorResponse> responses;
 
   /// Donors the hospital alerted by hand from Find Donors.
@@ -98,6 +103,7 @@ class HospitalRequest {
     required this.postedAt,
     this.note = '',
     this.closedAt,
+    this.filledAt,
     this.responses = const [],
     this.alertedDonorIds = const {},
     this.bankUnitsOffered,
@@ -117,6 +123,12 @@ class HospitalRequest {
 
   bool get isClosed => closedAt != null;
 
+  /// When donors stop seeing this request: its time window (from how urgent
+  /// it was) after it was posted.
+  DateTime get expiresAt => postedAt.add(urgency.window);
+
+  bool isExpired(DateTime now) => !now.isBefore(expiresAt);
+
   RequestStatus get status {
     if (isClosed) return RequestStatus.closed;
     if (donated >= donorsNeeded) return RequestStatus.fulfilled;
@@ -130,6 +142,7 @@ class HospitalRequest {
 
   HospitalRequest copyWith({
     DateTime? closedAt,
+    DateTime? filledAt,
     List<DonorResponse>? responses,
     Set<String>? alertedDonorIds,
     int? bankUnitsOffered,
@@ -145,6 +158,7 @@ class HospitalRequest {
         note: note,
         postedAt: postedAt,
         closedAt: closedAt ?? this.closedAt,
+        filledAt: filledAt ?? this.filledAt,
         responses: responses ?? this.responses,
         alertedDonorIds: alertedDonorIds ?? this.alertedDonorIds,
         bankUnitsOffered: bankUnitsOffered ?? this.bankUnitsOffered,

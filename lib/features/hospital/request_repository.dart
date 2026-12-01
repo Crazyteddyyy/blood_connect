@@ -22,6 +22,9 @@ abstract class RequestRepository {
   /// Closes the request, and cancels donors still on the way.
   Future<void> close(HospitalRequest request, DateTime at);
 
+  /// Marks the request as filled: enough donors gave blood.
+  Future<void> setFilled(String requestId, DateTime at);
+
   Future<void> setAlerted(String requestId, Set<String> donorIds);
 
   Future<void> setBank(String requestId, {required int offered});

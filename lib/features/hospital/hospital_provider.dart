@@ -474,7 +474,15 @@ class HospitalProvider extends ChangeNotifier {
     }
     final list = [...r.responses];
     list[i] = list[i].copyWith(status: to);
-    _replace(r.copyWith(responses: list));
+    var updated = r.copyWith(responses: list);
+    // Enough donors gave blood: donors who have not answered stop seeing it.
+    if (to == ResponseStatus.donated &&
+        updated.filledAt == null &&
+        updated.donated >= updated.donorsNeeded) {
+      updated = updated.copyWith(filledAt: _now());
+      _save(_repo?.setFilled(requestId, updated.filledAt!));
+    }
+    _replace(updated);
     _save(_repo?.setResponseStatus(requestId, donorId, to));
   }
 

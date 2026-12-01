@@ -131,8 +131,11 @@ service cloud.firestore {
 
       allow update: if (isAdmin() || isStaffOf(resource.data.hospitalId))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'closedAt', 'alertedDonorIds', 'bankAsked', 'bankUnitsOffered'
-        ]);
+          'closedAt', 'filledAt', 'alertedDonorIds', 'bankAsked',
+          'bankUnitsOffered'
+        ])
+        && (!('filledAt' in request.resource.data)
+          || request.resource.data.filledAt is timestamp);
 
       // Only the pretend demo ones (their id starts with demo-).
       allow delete: if isAdmin() && requestId.matches('demo-.*');
@@ -161,6 +164,8 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/requests/$(request.resource.data.requestId)).data.hospitalId
             == request.resource.data.hospitalId
         && !('closedAt' in
+            get(/databases/$(database)/documents/requests/$(request.resource.data.requestId)).data)
+        && !('filledAt' in
             get(/databases/$(database)/documents/requests/$(request.resource.data.requestId)).data);
 
       // Staff move a donor along. A donor can only pull out.

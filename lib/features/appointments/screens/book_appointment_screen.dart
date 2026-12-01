@@ -3,7 +3,12 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../app/routes.dart';
+import '../../auth/auth_provider.dart';
+import '../../eligibility/quiz_memory.dart';
 import '../../home/donor_progress.dart';
+
+import 'package:provider/provider.dart';
+
 import '../../map/centre_model.dart';
 import '../appointment_feed.dart';
 import '../appointment_model.dart';
@@ -45,6 +50,34 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
 
   bool _startDayChosen = false;
 
+  /// What the donor's last eligibility quiz said, if they took it.
+  QuizMemory? _quiz;
+
+  /// The day before which the quiz says not to book, or null.
+  DateTime? get _quizHold => _quiz?.holdUntil(DateTime.now());
+
+  Future<void> _loadQuiz() async {
+    String? id;
+    try {
+      id = Provider.of<AuthProvider>(context, listen: false).user?.id;
+    } on ProviderNotFoundException {
+      return;
+    }
+    if (id == null) return;
+    final m = await QuizMemory.recall(id);
+    if (!mounted || m == null) return;
+    setState(() {
+      _quiz = m;
+      final hold = m.holdUntil(DateTime.now());
+      if (hold != null) {
+        final day = DateTime(hold.year, hold.month, hold.day);
+        if (_date.isBefore(day)) _date = day;
+        final slots = _slots(_date);
+        if (slots.isNotEmpty && !slots.contains(_time)) _time = slots.first;
+      }
+    });
+  }
+
   /// Starts on the day the donor asked for (the "Book for ..." button on
   /// Home sends it), and never on a day before the rest period ends.
   @override
@@ -52,6 +85,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     super.didChangeDependencies();
     if (_startDayChosen) return;
     _startDayChosen = true;
+    _loadQuiz();
     final asked = ModalRoute.of(context)?.settings.arguments;
     final readyOn = EligibilityStatus(donationsOf(context, listen: false))
         .nextDate;
@@ -78,8 +112,26 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
       );
       return;
     }
-    // A few yes/no questions first. A donor who should wait goes no further.
-    if (!await showHealthCheck(context) || !mounted) return;
+    // The quiz already said to wait: no need to ask the questions again.
+    final hold = _quizHold;
+    if (hold != null && (_quiz?.tryAgainOn == null || _at.isBefore(hold))) {
+      final lasting = _quiz?.tryAgainOn == null;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            lasting
+                ? 'Your quiz says you cannot donate right now. Take the quiz '
+                      'again if something has changed.'
+                : 'Your quiz says to wait. Pick ${shortDate(hold)} or a later day.',
+          ),
+        ),
+      );
+      return;
+    }
+    // A few yes/no questions first, unless the donor just took the quiz
+    // (it asked the same ones). A donor who should wait goes no further.
+    final answered = _quiz?.answeredRecently(DateTime.now()) ?? false;
+    if (!answered && (!await showHealthCheck(context) || !mounted)) return;
     final feed = appointmentFeedOf(context);
     final centreId = CentreModel.mock.firstWhere((c) => c.name == _centre).id;
     final nav = Navigator.of(context);
@@ -138,8 +190,21 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Eligibility notice, from the donor's real last donation.
-            if (rest.canDonate)
+            // Eligibility notice: the quiz first, then the last donation.
+            if (_quizHold case final hold?)
+              _NoticeCard(
+                icon: Icons.hourglass_bottom_rounded,
+                color: AppColors.warning,
+                bg: AppColors.warningLight,
+                border: AppColors.warning,
+                title: 'Your quiz says to wait',
+                body: _quiz?.tryAgainOn == null
+                    ? 'You cannot donate right now. Take the quiz again if '
+                          'something has changed.'
+                    : 'You can try again on ${shortDate(hold)} '
+                          '${hold.year}. Pick that day or later.',
+              )
+            else if (rest.canDonate)
               _NoticeCard(
                 icon: Icons.check_circle_outline_rounded,
                 color: AppColors.success,
@@ -265,8 +330,12 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     final soonest = _slots(now).isNotEmpty
         ? now
         : now.add(const Duration(days: 1));
-    final readyOn = EligibilityStatus(donationsOf(context, listen: false))
+    var readyOn = EligibilityStatus(donationsOf(context, listen: false))
         .nextDate;
+    // The quiz may say to wait longer than the rest period does.
+    if (_quizHold case final hold? when _quiz?.tryAgainOn != null) {
+      if (readyOn == null || hold.isAfter(readyOn)) readyOn = hold;
+    }
     final first = (readyOn != null && readyOn.isAfter(soonest))
         ? readyOn
         : soonest;

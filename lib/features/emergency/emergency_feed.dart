@@ -14,7 +14,7 @@ import '../hospital/request_repository.dart';
 /// known here.
 class EmergencyFeed extends ChangeNotifier {
   EmergencyFeed(this._repo, {DateTime Function()? clock})
-      : _now = clock ?? DateTime.now;
+    : _now = clock ?? DateTime.now;
 
   final RequestRepository _repo;
   final DateTime Function() _now;
@@ -49,41 +49,55 @@ class EmergencyFeed extends ChangeNotifier {
     _focusId = null;
     if (donor == null) return;
     // No notify here: this runs while the app is building.
-    _sub = _repo.watchForDonor(donor.id).listen(
-      (list) {
-        final firstTime = !_loaded;
-        _all = list;
-        _loaded = true;
-        _error = null;
-        final nowOpen = _open;
-        final fresh = [
-          for (final r in nowOpen)
-            if (!_known.contains(r.id)) r,
-        ];
-        _known = {...nowOpen.map((r) => r.id)};
-        if (_viewing) _seen.addAll(_known);
-        notifyListeners();
-        // The first answer is what was already there: no alert for it.
-        if (!firstTime && fresh.isNotEmpty && !_viewing) {
-          onNewRequest?.call(fresh.first);
-        }
-      },
-      onError: (Object _) {
-        _loaded = true;
-        _error = 'Could not load emergency requests.';
-        notifyListeners();
-      },
-    );
+    _sub = _repo
+        .watchForDonor(donor.id)
+        .listen(
+          (list) {
+            final firstTime = !_loaded;
+            _all = list;
+            _loaded = true;
+            _error = null;
+            final nowOpen = _open;
+            final fresh = [
+              for (final r in nowOpen)
+                if (!_known.contains(r.id)) r,
+            ];
+            _known = {...nowOpen.map((r) => r.id)};
+            if (_viewing) _seen.addAll(_known);
+            notifyListeners();
+            // The first answer is what was already there: no alert for it.
+            if (!firstTime && fresh.isNotEmpty && !_viewing) {
+              onNewRequest?.call(fresh.first);
+            }
+          },
+          onError: (Object _) {
+            _loaded = true;
+            _error = 'Could not load emergency requests.';
+            notifyListeners();
+          },
+        );
   }
 
-  /// Open requests this donor's blood can help, newest first.
+  /// Requests this donor's blood can help, newest first. A request drops out
+  /// when it is closed, when its time window has passed, or when enough donors
+  /// gave blood (unless this donor is on the way, and still needs to see it).
   List<HospitalRequest> get _open {
     final donor = _donor;
     if (donor == null) return const [];
+    final now = _now();
+    bool answering(HospitalRequest r) => r.responses.any(
+      (x) =>
+          x.donorId == donor.id &&
+          (x.status == ResponseStatus.onTheWay ||
+              x.status == ResponseStatus.arrived),
+    );
     return _all
         .where((r) => !r.isClosed)
-        .where((r) =>
-            BloodCompatibility.canGive(donor.bloodGroup, r.bloodGroup))
+        .where((r) => !r.isExpired(now))
+        .where((r) => r.filledAt == null || answering(r))
+        .where(
+          (r) => BloodCompatibility.canGive(donor.bloodGroup, r.bloodGroup),
+        )
         .toList()
       ..sort((a, b) => b.postedAt.compareTo(a.postedAt));
   }
@@ -177,7 +191,10 @@ class EmergencyFeed extends ChangeNotifier {
     if (donor == null) return false;
     try {
       await _repo.setResponseStatus(
-          request.id, donor.id, ResponseStatus.cancelled);
+        request.id,
+        donor.id,
+        ResponseStatus.cancelled,
+      );
       _error = null;
       return true;
     } catch (_) {

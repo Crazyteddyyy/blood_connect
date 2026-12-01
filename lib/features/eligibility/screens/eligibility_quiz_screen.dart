@@ -8,6 +8,7 @@ import '../../appointments/health_check.dart';
 import '../../auth/auth_provider.dart';
 import '../../home/donor_progress.dart';
 import '../eligibility_quiz.dart';
+import '../quiz_memory.dart';
 
 /// "Am I eligible?": a short quiz that says if the donor can give blood
 /// today, and if not, why and from when. The app already knows the age and
@@ -47,15 +48,21 @@ class _EligibilityQuizScreenState extends State<EligibilityQuizScreen> {
       donationsOf(context, listen: false),
       now: _today,
     );
+    final result = EligibilityQuiz.evaluate(
+      dateOfBirth: dob,
+      weightKg: EligibilityQuiz.parseWeight(_weight.text)!,
+      rest: rest,
+      yes: _yes,
+      today: _today,
+    );
+    // The Book screen reads this, so it does not ask the same things again.
+    final donorId = context.read<AuthProvider>().user?.id;
+    if (donorId != null) {
+      QuizMemory.remember(QuizMemory.fromResult(donorId, result, _today));
+    }
     setState(() {
       _weightError = null;
-      _result = EligibilityQuiz.evaluate(
-        dateOfBirth: dob,
-        weightKg: EligibilityQuiz.parseWeight(_weight.text)!,
-        rest: rest,
-        yes: _yes,
-        today: _today,
-      );
+      _result = result;
     });
   }
 
