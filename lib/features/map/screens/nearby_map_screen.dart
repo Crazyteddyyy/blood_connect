@@ -115,9 +115,11 @@ class _NearbyMapScreenState extends State<NearbyMapScreen>
       if (_selectedId == null) _moveTo(LatLng(p.latitude, p.longitude), 12);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text("Couldn't find your location. Distances are hidden."),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Couldn't find your location. Distances are hidden."),
+        ),
+      );
     }
   }
 
@@ -129,7 +131,11 @@ class _NearbyMapScreenState extends State<NearbyMapScreen>
     final p = _position;
     if (p == null) return null;
     return LocationService.distanceMetres(
-            p.latitude, p.longitude, c.lat, c.lng) /
+          p.latitude,
+          p.longitude,
+          c.lat,
+          c.lng,
+        ) /
         1000;
   }
 
@@ -146,8 +152,11 @@ class _NearbyMapScreenState extends State<NearbyMapScreen>
     _moveTo(LatLng(c.lat, c.lng), 15);
     // Pulled up high? Drop the sheet back so the picked pin shows.
     if (_sheet.isAttached && _sheet.size > _sheetMid) {
-      _sheet.animateTo(_sheetMid,
-          duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      _sheet.animateTo(
+        _sheetMid,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
     }
   }
 
@@ -162,10 +171,10 @@ class _NearbyMapScreenState extends State<NearbyMapScreen>
 
   /// Opens Blood Connect's own directions screen.
   void _directions(CentreModel c) => Navigator.pushNamed(
-        context,
-        AppConstants.routeDirections,
-        arguments: c.id,
-      );
+    context,
+    AppConstants.routeDirections,
+    arguments: c.id,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -175,8 +184,10 @@ class _NearbyMapScreenState extends State<NearbyMapScreen>
       body: switch (_access) {
         null => const LoadingIndicator(message: 'Checking location access…'),
         LocationAccess.granted => _buildMapView(),
-        final access =>
-          LocationPermissionPrompt(access: access, onAction: _ask),
+        final access => LocationPermissionPrompt(
+          access: access,
+          onAction: _ask,
+        ),
       },
     );
   }
@@ -212,14 +223,14 @@ class _NearbyMapScreenState extends State<NearbyMapScreen>
                 color: AppColors.background,
                 elevation: 8,
                 clipBehavior: Clip.antiAlias,
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(20)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(20),
+                ),
                 child: ListView.separated(
                   controller: scroll,
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   itemCount: centres.length + 1,
-                  separatorBuilder: (_, i) =>
-                      SizedBox(height: i == 0 ? 0 : 10),
+                  separatorBuilder: (_, i) => SizedBox(height: i == 0 ? 0 : 10),
                   itemBuilder: (_, i) {
                     if (i == 0) return _SheetHandle(count: centres.length);
                     final c = centres[i - 1];
@@ -252,8 +263,9 @@ class _NearbyMapScreenState extends State<NearbyMapScreen>
         FlutterMap(
           mapController: _map,
           options: MapOptions(
-            initialCenter:
-                focus != null ? LatLng(focus.lat, focus.lng) : _klCentre,
+            initialCenter: focus != null
+                ? LatLng(focus.lat, focus.lng)
+                : _klCentre,
             initialZoom: focus != null ? 15 : 11,
             minZoom: 5,
             maxZoom: 18,
@@ -263,6 +275,7 @@ class _NearbyMapScreenState extends State<NearbyMapScreen>
           children: [
             osmTileLayer(),
             MarkerLayer(
+              rotate: true,
               markers: [
                 if (me != null)
                   Marker(
@@ -428,8 +441,11 @@ class _CentreTile extends StatelessWidget {
                   color: AppColors.errorLight,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(Icons.local_hospital_outlined,
-                    color: AppColors.primary, size: 22),
+                child: Icon(
+                  Icons.local_hospital_outlined,
+                  color: AppColors.primary,
+                  size: 22,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(

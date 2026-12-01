@@ -671,6 +671,7 @@ class _MapPreview extends StatelessWidget {
                 children: [
                   osmTileLayer(),
                   MarkerLayer(
+                    rotate: true,
                     markers: [
                       Marker(
                         point: point,
@@ -1012,11 +1013,7 @@ class _NoticeCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.warning_amber_rounded,
-            color: AppColors.warning,
-            size: 18,
-          ),
+          Icon(Icons.warning_amber_rounded, color: AppColors.warning, size: 18),
           const SizedBox(width: 10),
           Expanded(
             child: Column(

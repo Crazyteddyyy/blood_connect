@@ -88,8 +88,9 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   DateTime _lastReroute = DateTime(2000);
 
   LatLng get _dest => LatLng(_centre.lat, _centre.lng);
-  LatLng? get _me =>
-      _position == null ? null : LatLng(_position!.latitude, _position!.longitude);
+  LatLng? get _me => _position == null
+      ? null
+      : LatLng(_position!.latitude, _position!.longitude);
   RouteResult? get _route => _routes?[_selected];
 
   @override
@@ -178,7 +179,8 @@ class _DirectionsScreenState extends State<DirectionsScreen>
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = "Couldn't find your location. Try again outside or "
+        _error =
+            "Couldn't find your location. Try again outside or "
             'check that GPS is on.';
         _loading = false;
       });
@@ -193,10 +195,12 @@ class _DirectionsScreenState extends State<DirectionsScreen>
   void _fitRoute() {
     final r = _route;
     if (!_mapReady || r == null || r.points.length < 2) return;
-    _map.fitCamera(CameraFit.coordinates(
-      coordinates: r.points,
-      padding: const EdgeInsets.fromLTRB(40, 40, 40, 40),
-    ));
+    _map.fitCamera(
+      CameraFit.coordinates(
+        coordinates: r.points,
+        padding: const EdgeInsets.fromLTRB(40, 40, 40, 40),
+      ),
+    );
   }
 
   // ── Navigation ─────────────────────────────────────────────────────────────
@@ -245,9 +249,8 @@ class _DirectionsScreenState extends State<DirectionsScreen>
         _progress = NavigationProgress(routes.first);
         _snap = _progress!.update(_me!);
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('New route found')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('New route found')));
     } catch (_) {
       // Keep the old route. We try again after the gap.
     }
@@ -319,20 +322,22 @@ class _DirectionsScreenState extends State<DirectionsScreen>
         appBar: AppBar(title: Text(widget.title)),
         body: switch (_access) {
           null => const LoadingIndicator(message: 'Checking location access…'),
-          LocationAccess.granted => _phase == _Phase.preview
-              ? _buildPreviewLayout()
-              : Column(
-                  children: [
-                    Expanded(child: _keyedMap()),
-                    _buildPanel(),
-                  ],
-                ),
+          LocationAccess.granted =>
+            _phase == _Phase.preview
+                ? _buildPreviewLayout()
+                : Column(
+                    children: [
+                      Expanded(child: _keyedMap()),
+                      _buildPanel(),
+                    ],
+                  ),
           final access => LocationPermissionPrompt(
-              access: access,
-              onAction: _ask,
-              reason: 'Blood Connect needs your location to plan the route '
-                  'and guide you there turn by turn.',
-            ),
+            access: access,
+            onAction: _ask,
+            reason:
+                'Blood Connect needs your location to plan the route '
+                'and guide you there turn by turn.',
+          ),
         },
       ),
     );
@@ -368,14 +373,16 @@ class _DirectionsScreenState extends State<DirectionsScreen>
               maxChildSize: _sheetFit,
               snap: true,
               // Snap back to the start size too, once there's room above it.
-              snapSizes:
-                  _sheetFit > _sheetStart + 0.01 ? const [_sheetStart] : null,
+              snapSizes: _sheetFit > _sheetStart + 0.01
+                  ? const [_sheetStart]
+                  : null,
               builder: (context, scroll) => Material(
                 color: AppColors.surface,
                 elevation: 8,
                 clipBehavior: Clip.antiAlias,
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(20)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(20),
+                ),
                 child: NotificationListener<ScrollMetricsNotification>(
                   onNotification: (n) {
                     _fitSheet(n.metrics, box.maxHeight);
@@ -393,8 +400,10 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                           Center(
                             child: Container(
                               key: const Key('directions-sheet-handle'),
-                              margin:
-                                  const EdgeInsets.only(top: 10, bottom: 12),
+                              margin: const EdgeInsets.only(
+                                top: 10,
+                                bottom: 12,
+                              ),
                               width: 40,
                               height: 5,
                               decoration: BoxDecoration(
@@ -475,6 +484,7 @@ class _DirectionsScreenState extends State<DirectionsScreen>
                 ],
               ),
               MarkerLayer(
+                rotate: true,
                 markers: [
                   Marker(
                     point: _dest,
@@ -518,14 +528,17 @@ class _DirectionsScreenState extends State<DirectionsScreen>
               ],
               FloatingActionButton.small(
                 heroTag: 'directions-recentre',
-                tooltip:
-                    _phase == _Phase.navigating ? 'Follow me' : 'Show route',
+                tooltip: _phase == _Phase.navigating
+                    ? 'Follow me'
+                    : 'Show route',
                 backgroundColor: AppColors.surface,
                 foregroundColor: AppColors.info,
                 onPressed: _recentre,
-                child: Icon(_phase == _Phase.navigating
-                    ? Icons.my_location
-                    : Icons.zoom_out_map),
+                child: Icon(
+                  _phase == _Phase.navigating
+                      ? Icons.my_location
+                      : Icons.zoom_out_map,
+                ),
               ),
             ],
           ),
@@ -566,25 +579,34 @@ class _DirectionsScreenState extends State<DirectionsScreen>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(_centre.name, style: AppTextStyles.titleMedium),
-        Text(_centre.address,
-            style: AppTextStyles.bodySmall
-                .copyWith(color: AppColors.textSecondary)),
+        Text(
+          _centre.address,
+          style: AppTextStyles.bodySmall.copyWith(
+            color: AppColors.textSecondary,
+          ),
+        ),
         const SizedBox(height: 14),
         if (_loading) ...[
           const LinearProgressIndicator(),
           const SizedBox(height: 8),
-          Text('Finding the best route…',
-              style: AppTextStyles.bodySmall
-                  .copyWith(color: AppColors.textSecondary)),
+          Text(
+            'Finding the best route…',
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
         ] else if (_error != null) ...[
           Row(
             children: [
               Icon(Icons.error_outline, color: AppColors.error, size: 20),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(_error!,
-                    style: AppTextStyles.bodySmall
-                        .copyWith(color: AppColors.error)),
+                child: Text(
+                  _error!,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.error,
+                  ),
+                ),
               ),
             ],
           ),
@@ -632,14 +654,18 @@ class _DirectionsScreenState extends State<DirectionsScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(formatDuration(remainingS),
-                  style: AppTextStyles.headlineLarge
-                      .copyWith(color: AppColors.success)),
+              Text(
+                formatDuration(remainingS),
+                style: AppTextStyles.headlineLarge.copyWith(
+                  color: AppColors.success,
+                ),
+              ),
               Text(
                 '${formatDistance(remainingM)} · arrive '
                 '${DateFormat.jm().format(eta)}',
-                style: AppTextStyles.bodySmall
-                    .copyWith(color: AppColors.textSecondary),
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: AppColors.textSecondary,
+                ),
               ),
             ],
           ),
@@ -663,12 +689,18 @@ class _DirectionsScreenState extends State<DirectionsScreen>
       children: [
         Icon(Icons.check_circle, color: AppColors.success, size: 48),
         const SizedBox(height: 8),
-        Text("You've arrived",
-            textAlign: TextAlign.center, style: AppTextStyles.headlineLarge),
-        Text(_centre.name,
-            textAlign: TextAlign.center,
-            style: AppTextStyles.bodyMedium
-                .copyWith(color: AppColors.textSecondary)),
+        Text(
+          "You've arrived",
+          textAlign: TextAlign.center,
+          style: AppTextStyles.headlineLarge,
+        ),
+        Text(
+          _centre.name,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.bodyMedium.copyWith(
+            color: AppColors.textSecondary,
+          ),
+        ),
         const SizedBox(height: 16),
         ElevatedButton(
           onPressed: () => Navigator.maybePop(context),
@@ -707,13 +739,19 @@ class _TurnBanner extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(formatDistance(snap.toNextM),
-                          style: AppTextStyles.headlineLarge
-                              .copyWith(color: Colors.white)),
-                      Text(next.instruction,
-                          style: AppTextStyles.bodyMedium.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600)),
+                      Text(
+                        formatDistance(snap.toNextM),
+                        style: AppTextStyles.headlineLarge.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                      Text(
+                        next.instruction,
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -723,18 +761,24 @@ class _TurnBanner extends StatelessWidget {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Text('Then',
-                      style: AppTextStyles.bodySmall
-                          .copyWith(color: Colors.white70)),
+                  Text(
+                    'Then',
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: Colors.white70,
+                    ),
+                  ),
                   const SizedBox(width: 6),
                   Icon(stepIcon(after), color: Colors.white70, size: 18),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: Text(after.instruction,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.bodySmall
-                            .copyWith(color: Colors.white70)),
+                    child: Text(
+                      after.instruction,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: Colors.white70,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -777,16 +821,21 @@ class _RouteOptionTile extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              Icon(Icons.directions_car_rounded,
-                  color: selected ? AppColors.info : AppColors.textSecondary),
+              Icon(
+                Icons.directions_car_rounded,
+                color: selected ? AppColors.info : AppColors.textSecondary,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(fastest ? 'Fastest route' : 'Other route',
-                        style: AppTextStyles.labelMedium
-                            .copyWith(fontWeight: FontWeight.w700)),
+                    Text(
+                      fastest ? 'Fastest route' : 'Other route',
+                      style: AppTextStyles.labelMedium.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                     Text(
                       [
                         formatDistance(route.distanceM),
@@ -794,17 +843,21 @@ class _RouteOptionTile extends StatelessWidget {
                       ].join(' · '),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodySmall
-                          .copyWith(color: AppColors.textSecondary),
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              Text(formatDuration(route.durationS),
-                  style: AppTextStyles.titleMedium.copyWith(
-                      color: selected ? AppColors.info : AppColors.textPrimary,
-                      fontWeight: FontWeight.w800)),
+              Text(
+                formatDuration(route.durationS),
+                style: AppTextStyles.titleMedium.copyWith(
+                  color: selected ? AppColors.info : AppColors.textPrimary,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ],
           ),
         ),
@@ -824,8 +877,10 @@ class _StepsList extends StatelessWidget {
       data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
       child: ExpansionTile(
         tilePadding: EdgeInsets.zero,
-        title: Text('Route steps (${steps.length})',
-            style: AppTextStyles.labelMedium),
+        title: Text(
+          'Route steps (${steps.length})',
+          style: AppTextStyles.labelMedium,
+        ),
         children: [
           for (final s in steps)
             ListTile(
@@ -834,9 +889,12 @@ class _StepsList extends StatelessWidget {
               leading: Icon(stepIcon(s), color: AppColors.textSecondary),
               title: Text(s.instruction, style: AppTextStyles.bodySmall),
               trailing: s.distanceM > 0
-                  ? Text(formatDistance(s.distanceM),
-                      style: AppTextStyles.bodySmall
-                          .copyWith(color: AppColors.textMuted))
+                  ? Text(
+                      formatDistance(s.distanceM),
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: AppColors.textMuted,
+                      ),
+                    )
                   : null,
             ),
         ],

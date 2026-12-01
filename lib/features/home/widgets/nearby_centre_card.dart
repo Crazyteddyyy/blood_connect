@@ -28,10 +28,10 @@ class NearbyCentreCard extends StatelessWidget {
   });
 
   void _openMap(BuildContext context) => Navigator.pushNamed(
-        context,
-        AppConstants.routeNearbyMap,
-        arguments: centre.id,
-      );
+    context,
+    AppConstants.routeNearbyMap,
+    arguments: centre.id,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -146,20 +146,27 @@ class _CentrePreview extends StatelessWidget {
                         initialZoom: 15,
                         // A still picture. The actions below do the rest.
                         interactionOptions: const InteractionOptions(
-                            flags: InteractiveFlag.none),
+                          flags: InteractiveFlag.none,
+                        ),
                       ),
                       children: [
                         osmTileLayer(),
-                        MarkerLayer(markers: [
-                          Marker(
-                            point: point,
-                            width: 40,
-                            height: 40,
-                            alignment: Alignment.topCenter,
-                            child: Icon(Icons.location_on,
-                                size: 40, color: AppColors.primary),
-                          ),
-                        ]),
+                        MarkerLayer(
+                          rotate: true,
+                          markers: [
+                            Marker(
+                              point: point,
+                              width: 40,
+                              height: 40,
+                              alignment: Alignment.topCenter,
+                              child: Icon(
+                                Icons.location_on,
+                                size: 40,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
                     // Required OpenStreetMap credit.
@@ -168,7 +175,9 @@ class _CentrePreview extends StatelessWidget {
                       bottom: 4,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 4, vertical: 1),
+                          horizontal: 4,
+                          vertical: 1,
+                        ),
                         color: Colors.white.withValues(alpha: 0.8),
                         child: Text(
                           '© OpenStreetMap contributors',
@@ -185,8 +194,11 @@ class _CentrePreview extends StatelessWidget {
               : ColoredBox(
                   color: AppColors.infoLight,
                   child: Center(
-                    child: Icon(Icons.map_outlined,
-                        size: 40, color: AppColors.info),
+                    child: Icon(
+                      Icons.map_outlined,
+                      size: 40,
+                      color: AppColors.info,
+                    ),
                   ),
                 ),
         ),
