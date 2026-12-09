@@ -96,6 +96,9 @@ class AppointmentFeed extends ChangeNotifier {
     DonationType.plasma: 600,
   };
 
+  /// The volume shown for one donation of [type], so every screen agrees.
+  static int volumeFor(DonationType type) => _volumeMl[type]!;
+
   /// Donations that happened (completed appointments), newest first. Feeds
   /// History, the rest-period countdown and the profile numbers.
   List<DonationRecord> get donations => [

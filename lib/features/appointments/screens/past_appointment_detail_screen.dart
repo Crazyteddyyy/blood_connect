@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../app/routes.dart';
+import '../../home/donor_progress.dart';
+import '../appointment_feed.dart';
 import '../appointment_model.dart';
 
 class PastAppointmentDetailScreen extends StatelessWidget {
@@ -18,6 +20,11 @@ class PastAppointmentDetailScreen extends StatelessWidget {
         '${appt.dateTime.day} ${_monthFull(appt.dateTime.month)} ${appt.dateTime.year}';
     final weekday = _weekday(appt.dateTime.weekday);
     final timeLabel = _time12(appt.dateTime);
+    // The next date comes from the donor's newest donation, not this one,
+    // so it matches Home and Profile.
+    final eligibility = EligibilityStatus(donationsOf(context));
+    final next = eligibility.nextDate;
+    final ready = eligibility.canDonate || next == null;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -90,7 +97,10 @@ class PastAppointmentDetailScreen extends StatelessWidget {
                 children: [
                   _DetailRow('Location', appt.centreName),
                   _DetailRow('Donation Type', appt.donationType.label),
-                  _DetailRow('Amount', '500 mL'),
+                  _DetailRow(
+                    'Amount',
+                    '${AppointmentFeed.volumeFor(appt.donationType)} mL',
+                  ),
                   _DetailRow(
                     'Blood Type',
                     appt.bloodGroup,
@@ -98,8 +108,10 @@ class PastAppointmentDetailScreen extends StatelessWidget {
                   ),
                   _DetailRow(
                     'Next Eligible',
-                    'Now eligible ✅',
-                    valueColor: AppColors.success,
+                    ready
+                        ? 'Now eligible ✅'
+                        : '${shortDate(next)} ${next.year}',
+                    valueColor: ready ? AppColors.success : AppColors.warning,
                     isLast: true,
                   ),
                 ],

@@ -40,7 +40,7 @@ class DonationRecord {
           centreAddress: 'Jalan Pahang, Kuala Lumpur',
           dateTime: DateTime(2026, 9, 3, 14, 0),
           donationType: DonationType.wholeBlood,
-          volumeMl: 500,
+          volumeMl: 450,
           bloodGroup: 'O−',
         ),
         DonationRecord(
@@ -58,7 +58,7 @@ class DonationRecord {
           centreAddress: 'Jalan Yaacob Latif, Cheras',
           dateTime: DateTime(2026, 5, 15, 11, 0),
           donationType: DonationType.wholeBlood,
-          volumeMl: 500,
+          volumeMl: 450,
           bloodGroup: 'O−',
         ),
         DonationRecord(
@@ -67,7 +67,7 @@ class DonationRecord {
           centreAddress: 'Jalan Pahang, Kuala Lumpur',
           dateTime: DateTime(2026, 2, 8, 10, 0),
           donationType: DonationType.wholeBlood,
-          volumeMl: 500,
+          volumeMl: 450,
           bloodGroup: 'O−',
         ),
         DonationRecord(
@@ -85,7 +85,7 @@ class DonationRecord {
           centreAddress: 'Lebuhraya Selayang-Kepong, Selangor',
           dateTime: DateTime(2025, 8, 2, 15, 0),
           donationType: DonationType.wholeBlood,
-          volumeMl: 500,
+          volumeMl: 450,
           bloodGroup: 'O−',
         ),
         DonationRecord(
@@ -94,7 +94,7 @@ class DonationRecord {
           centreAddress: 'Jalan Pahang, Kuala Lumpur',
           dateTime: DateTime(2025, 5, 12, 10, 0),
           donationType: DonationType.wholeBlood,
-          volumeMl: 500,
+          volumeMl: 450,
           bloodGroup: 'O−',
         ),
       ];
