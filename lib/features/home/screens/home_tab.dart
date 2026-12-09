@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../auth/auth_provider.dart';
+import '../../emergency/emergency_feed.dart';
 import '../../appointments/appointment_feed.dart';
 import '../../appointments/appointment_model.dart';
 import '../../map/centre_model.dart';
@@ -16,17 +17,28 @@ import 'home_screen.dart';
 class HomeTab extends StatelessWidget {
   const HomeTab({super.key});
 
+  /// True while a request this donor's blood can help is live. Offline
+  /// (no live feed), the Emergency tab shows a sample, so the card stays.
+  static bool _hasEmergency(BuildContext context) {
+    try {
+      final feed = Provider.of<EmergencyFeed>(context);
+      return feed.loaded && feed.current != null;
+    } on ProviderNotFoundException {
+      return true;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
     final name = user?.name.split(' ').first ?? 'Donor';
     final donations = donationsOf(context);
-    final litres =
-        donations.fold<int>(0, (sum, d) => sum + d.volumeMl) / 1000;
+    final litres = donations.fold<int>(0, (sum, d) => sum + d.volumeMl) / 1000;
     final eligibility = EligibilityStatus(donations);
     final upcoming = nextAppointment(
-        appointmentFeedOf(context, listen: true)?.upcoming ??
-            AppointmentModel.mockUpcoming);
+      appointmentFeedOf(context, listen: true)?.upcoming ??
+          AppointmentModel.mockUpcoming,
+    );
 
     return SingleChildScrollView(
       physics: const ClampingScrollPhysics(),
@@ -56,14 +68,17 @@ class HomeTab extends StatelessWidget {
           const SizedBox(height: 24),
 
           // Emergency card: opens the Emergency tab, so the nav bar stays.
-          _EmergencyBanner(
-            onTap: () {
-              if (!HomeScreen.switchTab(context, HomeScreen.emergencyTab)) {
-                Navigator.pushNamed(context, AppConstants.routeEmergency);
-              }
-            },
-          ),
-          const SizedBox(height: 16),
+          // Shown only while a request this donor can help is live.
+          if (_hasEmergency(context)) ...[
+            _EmergencyBanner(
+              onTap: () {
+                if (!HomeScreen.switchTab(context, HomeScreen.emergencyTab)) {
+                  Navigator.pushNamed(context, AppConstants.routeEmergency);
+                }
+              },
+            ),
+            const SizedBox(height: 16),
+          ],
 
           // Next appointment, then when they can donate again
           NextAppointmentCard(appointment: upcoming),
