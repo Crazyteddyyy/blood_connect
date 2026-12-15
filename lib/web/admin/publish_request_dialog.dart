@@ -116,6 +116,18 @@ class _PublishRequestDialogState extends State<PublishRequestDialog> {
                     ChoiceChip(
                       label: Text(t),
                       selected: _type == t,
+                      labelStyle: TextStyle(
+                        color: _type == t
+                            ? Theme.of(context).colorScheme.onPrimary
+                            : Theme.of(context).colorScheme.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      side: BorderSide(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .outline
+                            .withValues(alpha: 0.7),
+                      ),
                       onSelected: (_) => setState(() => _type = t),
                     ),
                 ],
