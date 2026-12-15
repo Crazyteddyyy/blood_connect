@@ -198,6 +198,18 @@ class _NewCampaignDialogState extends State<NewCampaignDialog> {
                     FilterChip(
                       label: Text(t),
                       selected: _types.contains(t),
+                      labelStyle: TextStyle(
+                        color: _types.contains(t)
+                            ? Theme.of(context).colorScheme.onSecondaryContainer
+                            : Theme.of(context).colorScheme.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      side: BorderSide(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .outline
+                            .withValues(alpha: 0.7),
+                      ),
                       onSelected: (on) =>
                           setState(() => on ? _types.add(t) : _types.remove(t)),
                     ),
